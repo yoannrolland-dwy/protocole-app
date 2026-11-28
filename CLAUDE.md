@@ -6,7 +6,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.191.0, commit `ec448c2`, le 28/11/2026 à 18 h 23 (pont JEFFREY : pas du
+- **Installé sur le S25** : v3.192.0, commit `5934517`, le 28/11/2026 à 22 h 23 (pont JEFFREY : notes,
+  contexte permanent et carnet de bord du coach ; partie JEFFREY à faire dans sa session, contrat
+  `docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md`). Avant : v3.191.0, commit `ec448c2`, le 28/11/2026 à 18 h 23 (pont JEFFREY : pas du
   jour relus dans Health Connect avant la réponse, sans écrire `stepsLog`). Avant : v3.190.0, commit `9074b1f`, le 27/11/2026 à 9 h 51 (démonstration 3D du
   rowing machine à disques, assis avec plastron). Avant : v3.189.0, commit `8954775`, le 27/11/2026 à 9 h 41 (démonstration 3D des
   machines à abducteurs). Avant : v3.188.0, commit `da1b7d1`, le 27/11/2026 à 9 h 30 (machines à abducteurs,
