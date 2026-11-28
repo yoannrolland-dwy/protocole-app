@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.190.0, commit `9074b1f`, le 27/11/2026 à 9 h 51 (démonstration 3D du
+- **Installé sur le S25** : v3.191.0, commit `ec448c2`, le 28/11/2026 à 18 h 23 (pont JEFFREY : pas du
+  jour relus dans Health Connect avant la réponse, sans écrire `stepsLog`). Avant : v3.190.0, commit `9074b1f`, le 27/11/2026 à 9 h 51 (démonstration 3D du
   rowing machine à disques, assis avec plastron). Avant : v3.189.0, commit `8954775`, le 27/11/2026 à 9 h 41 (démonstration 3D des
   machines à abducteurs). Avant : v3.188.0, commit `da1b7d1`, le 27/11/2026 à 9 h 30 (machines à abducteurs,
   poulie et disque, dans « Ajouter un exercice »). Avant : v3.187.0, commit `da43076`, le 26/11/2026 à 23 h 34 (recettes : une valeur
@@ -32,7 +33,7 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 434 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 440 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
