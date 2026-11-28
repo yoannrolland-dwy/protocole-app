@@ -107,6 +107,16 @@ test("contexte_vu : empreinte périmée refusée ; bonne empreinte → signal é
   assert.equal(ctx.markContextSeen({ empreinte: r.empreinte }, { now: NOW }).code, "rien_a_revoir");
 });
 
+test("scénario 8 : jamais de signal pendant une séance en cours, même avec revue: true ; sinon seulement sur demande", () => {
+  assert.deepEqual(ctx.reviewNow().raisons, ["jamais_date"], "il y a bien un signal à donner");
+  assert.deepEqual(ctx.reviewFor({ sujet: "brief", revue: true }, null).raisons, ["jamais_date"]);
+  assert.equal(ctx.reviewFor({ sujet: "brief" }, null), null, "pas demandé");
+  assert.equal(ctx.reviewFor({ sujet: "brief", revue: "oui" }, null), null, "seulement true");
+  assert.equal(ctx.reviewFor({ sujet: "sport_du_jour", revue: true }, { type: "Upper A", exos: [] }), null, "séance de musculation ouverte");
+  assert.equal(ctx.reviewFor({ sujet: "macros", revue: true }, { type: "Basket" }), null, "toute séance ouverte");
+  assert.ok(ctx.reviewFor({ sujet: "brief", revue: true }, { type: null }), "brouillon vide : pas de séance");
+});
+
 // --- Carnet versé par JEFFREY ---------------------------------------------------------------------
 
 const AI = { provider: "anthropic", apiKey: "cle-de-test", model: "claude-opus-5-5" };
@@ -170,10 +180,10 @@ test("branchements du pont : opérations, signal dans lire (jamais pour la séan
   const b = readFileSync(new URL("../src/lib/bridge.js", import.meta.url), "utf8");
   assert.match(b, /if \(op === "contexte_vu"\) return \{ ok: true, json: markContextSeen\(args\) \};/);
   assert.match(b, /if \(op === "verser"\) return \{ ok: true, json: await runVerseOp\(args, transport\) \};/);
-  assert.match(b, /revue: args\?\.revue === true \? reviewNow\(\) : null,/, "signal sur demande seulement");
+  assert.match(b, /revue: reviewFor\(args, readDraft\(\)\),/, "signal sur demande, jamais en séance (reviewFor)");
   // Scénario 8 : la lecture de la séance en cours rend avant tout calcul du signal.
   const read = b.slice(b.indexOf("export function readSubject"));
-  assert.ok(read.indexOf('if (sujet === "seance") return') < read.indexOf("reviewNow()"));
+  assert.ok(read.indexOf('if (sujet === "seance") return') < read.indexOf("reviewFor("));
   assert.match(b, /action === "modifier_contexte" \? \(\) => contextEditCheck\(parametres, \{ now \}\)/);
   assert.match(b, /\.\.\.\(res\.garde \? \{ garde: res\.garde \} : \{\}\)/);
   assert.match(b, /capacites: BRIDGE_CAPACITES/);

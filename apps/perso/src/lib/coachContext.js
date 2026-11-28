@@ -53,6 +53,17 @@ export function reviewNow() {
   });
 }
 
+/**
+ * Signal joint à une lecture du pont : seulement si JEFFREY le demande (`revue: true`) et jamais
+ * pendant une séance en cours (scénario 8 du cadrage ; JEFFREY ne sait pas qu'une séance est ouverte,
+ * PROTOCOLE si : un brouillon `trainingDraft` avec un type, même règle que l'app pour refuser d'ouvrir
+ * une séance par-dessus une autre). `draft` : le brouillon lu à l'instant. → signal ou null.
+ */
+export function reviewFor(args, draft) {
+  if (args?.revue !== true || draft?.type) return null;
+  return reviewNow();
+}
+
 /** Ce que la lecture `contexte` montre : le texte et ses dates. */
 export function contextInfo() {
   const at = getSync(PROFILE_AT_KEY, null);

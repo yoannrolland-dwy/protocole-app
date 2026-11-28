@@ -19,7 +19,7 @@ Tests : `packages/core/test/coachContext.test.mjs`, `apps/perso/test/coachContex
 | `version` | `capacites` : `["jour","periode","notes_7j","contexte","carnet","modifier_contexte","contexte_a_revoir","contexte_vu","verser"]` |
 | `lire` (`sport_du_jour`, `forme`, `brief`) | `faits.notes_7j` |
 | `lire { sujet: "periode" }` | colonne `note` dans les lignes passées et d'aujourd'hui |
-| `lire { …, revue: true }` (tous les sujets sauf `seance`) | `contexte_a_revoir` en tête de réponse, **seulement** si JEFFREY le demande et qu'il y a lieu |
+| `lire { …, revue: true }` (tous les sujets sauf `seance`) | `contexte_a_revoir` en tête de réponse, **seulement** si JEFFREY le demande, qu'il y a lieu et qu'aucune séance n'est en cours |
 | `lire { sujet: "contexte" }` | nouveau : texte du contexte permanent, ses phrases, ses dates |
 | `lire { sujet: "carnet" }` | nouveau : carnet de bord et derniers jours versés |
 | `agir { action: "modifier_contexte" }` | nouveau : ajouter, retirer, remplacer une phrase, ou tout réécrire |
@@ -118,8 +118,11 @@ L'écriture date la modification et note la revue : `contexte_a_revoir` dispara�
 Dans une réponse `lire` (tous les sujets sauf `seance`) **dont la question porte `"revue": true`**, au
 même niveau que `date`, `regles`, `faits`, `manque`, **seulement** quand il y a lieu (sinon la clé est
 absente). Sur demande : le JEFFREY d'aujourd'hui, qui ne connaît ni `modifier_contexte` ni `contexte_vu`,
-ne reçoit ni le signal ni sa règle ; le nouveau JEFFREY envoie `revue: true` à chaque lecture, **sauf
-pendant une séance en cours** (scénario 8). Exemple de question : `{ "sujet": "brief", "revue": true }`.
+ne reçoit ni le signal ni sa règle ; le nouveau JEFFREY envoie `revue: true` à **chaque** lecture, sans
+condition. **Pendant une séance en cours, PROTOCOLE n'envoie ni le signal ni sa règle, même avec
+`revue: true`** (scénario 8 : PROTOCOLE sait qu'une séance est ouverte, JEFFREY non ; séance en cours =
+brouillon de séance ouvert dans PROTOCOLE, à la voix ou à l'écran). Exemple de question :
+`{ "sujet": "brief", "revue": true }`.
 ```json
 "contexte_a_revoir": {
   "empreinte": "1x8k2fq",
@@ -226,7 +229,8 @@ signal et les règles étant les mêmes dans chaque lecture, n'en garder qu'un e
 - `protocole_lire` : sujets `contexte` et `carnet` ; la description de l'outil dit que les notes de
   Monsieur comptent dans le conseil (scénario 1) ; « Qu'est-ce que le coach sait de mes objectifs ? »
   (scénario 4) et « Lis-moi le carnet du coach » (scénario 7) : résumé, texte entier sur demande.
-- `protocole_lire` : ajouter `"revue": true` à chaque question, sauf pendant une séance en cours.
+- `protocole_lire` : ajouter `"revue": true` à chaque question, sans condition (pendant une séance en
+  cours, PROTOCOLE ne renvoie pas le signal).
 - Proposition proactive (scénarios 2, 3, 8) : `contexte_a_revoir` présent → proposer en une phrase la
   correction (au plus une fois par conversation, jamais pendant une séance en cours) ; « oui » →
   `modifier_contexte` ; « non » → `contexte_vu` avec l'`empreinte` ; ne pas reproposer dans la

@@ -30,7 +30,7 @@ import { aiMissing, recordSpend } from "./ai.js";
 import { planForDate } from "./plan.js";
 import { withFreshSteps } from "@rawcare/core/healthMerge";
 // Contexte permanent et carnet de bord (28/11/2026, contrat docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md).
-import { reviewNow, contextInfo, contextEditCheck, markContextSeen, readVerse } from "./coachContext.js";
+import { reviewFor, contextInfo, contextEditCheck, markContextSeen, readVerse } from "./coachContext.js";
 import { runVerse } from "./carnetVerse.js";
 
 /** Erreur du pont : un code court, jamais un texte technique ni une donnée. */
@@ -77,9 +77,10 @@ export function readSubject(sujet, args = {}, { freshSteps = null } = {}) {
     demande: args || {},
     // 28/11/2026 : signal « contexte à revoir » (lu seulement, rien n'est écrit), SUR DEMANDE
     // (`revue: true` dans la question) : un JEFFREY qui ne connaît pas encore modifier_contexte ni
-    // contexte_vu ne le reçoit pas ; le nouveau le demande, sauf pendant une séance. Le contexte et
-    // ses dates (sujet contexte), les jours versés au carnet (sujet carnet).
-    revue: args?.revue === true ? reviewNow() : null,
+    // contexte_vu ne le reçoit pas. Jamais pendant une séance en cours, même demandé (scénario 8 :
+    // PROTOCOLE sait qu'une séance est ouverte, JEFFREY non ; lib/coachContext.js, reviewFor). Le
+    // contexte et ses dates (sujet contexte), les jours versés au carnet (sujet carnet).
+    revue: reviewFor(args, readDraft()),
     contexte: sujet === "contexte" ? contextInfo() : null,
     verse: sujet === "carnet" ? readVerse() : null,
   });
