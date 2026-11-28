@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.192.0, commit `5934517`, le 28/11/2026 à 22 h 23 (pont JEFFREY : notes,
+- **Installé sur le S25** : v3.193.0, commit `1445884`, le 28/11/2026 à 23 h 03 (pont JEFFREY : jamais de
+  signal « contexte à revoir » pendant une séance). Avant : v3.192.0, commit `5934517`, le 28/11/2026 à 22 h 23 (pont JEFFREY : notes,
   contexte permanent et carnet de bord du coach ; partie JEFFREY à faire dans sa session, contrat
   `docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md`). Avant : v3.191.0, commit `ec448c2`, le 28/11/2026 à 18 h 23 (pont JEFFREY : pas du
   jour relus dans Health Connect avant la réponse, sans écrire `stepsLog`). Avant : v3.190.0, commit `9074b1f`, le 27/11/2026 à 9 h 51 (démonstration 3D du
@@ -29,8 +30,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` = `origin/dev` (poussé le 23/11/2026), dossier propre, aucune autre branche
-  de travail, aucun worktree, rien de mis de côté. `main` a été aligné sur `dev` le 23/11/2026 (`9bd5814`),
+- **Git** : `dev` en avance sur `origin/dev` depuis le 28/11/2026 (v3.192.0 et v3.193.0 ramenées sur `dev`,
+  pas encore poussées), dossier propre, rien de mis de côté. `main` a été aligné sur `dev` le 23/11/2026 (`9bd5814`),
   à la demande de Yoann : il ne déclenche plus rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
