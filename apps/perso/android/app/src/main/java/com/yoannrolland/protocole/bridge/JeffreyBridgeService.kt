@@ -20,7 +20,12 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.yoannrolland.protocole.BriefService
+import com.yoannrolland.protocole.WidgetStepsRefresher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.time.LocalDate
 import java.io.ByteArrayInputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,6 +52,39 @@ object BridgeCaller {
     const val JEFFREY_PACKAGE = "fr.yrolland.jeffrey"
     fun allowed(packages: Array<String>?, sameSignature: Boolean): Boolean =
         sameSignature && packages != null && packages.contains(JEFFREY_PACKAGE)
+}
+
+/**
+ * Pas du jour relus pour le pont (28/11/2026) : quand JEFFREY demande une lecture qui porte les pas
+ * d'aujourd'hui, le service relit Health Connect juste avant de lancer la page (même lecture que le
+ * widget et la montre, WidgetStepsRefresher.readTodaySteps), au plus READ_MS. Trop lent, refusé ou
+ * en erreur : la page répond avec le chiffre rangé, comme avant. Pur (testé).
+ */
+object BridgeSteps {
+    const val READ_MS = 2_500L
+    private val SUBJECTS = setOf("forme", "brief", "point", "bilan")
+
+    /** Vrai si la réponse à cette question porte les pas d'aujourd'hui (`today` = AAAA-MM-JJ).
+     *  Jamais pour agir, version, brief_fait, la séance, un jour passé ou une période sans aujourd'hui. */
+    fun wanted(op: String, json: String, today: String): Boolean {
+        if (op == "analyse") return true
+        if (op != "lire") return false
+        val q = runCatching { JSONObject(json) }.getOrNull() ?: return false
+        return when (q.optString("sujet")) {
+            in SUBJECTS -> true
+            "jour" -> q.isNull("date") || q.optString("date").let { it.isEmpty() || it == today }
+            "periode" -> {
+                val du = if (q.isNull("du")) "" else q.optString("du")
+                val au = if (q.isNull("au")) "" else q.optString("au")
+                du.isNotEmpty() && au.isNotEmpty() && du <= today && today <= au
+            }
+            else -> false
+        }
+    }
+
+    /** Délai laissé à la page : la relecture est prise sur le délai de l'opération, jamais en plus
+     *  (JEFFREY attend 20 s une lecture). */
+    fun pageTimeout(totalMs: Long, spentMs: Long): Long = (totalMs - spentMs.coerceAtLeast(0L)).coerceAtLeast(0L)
 }
 
 class JeffreyBridgeService : Service() {
@@ -87,7 +125,32 @@ class JeffreyBridgeService : Service() {
         if (busy) return reply(to, id, null, "occupe")
         busy = true
         val t0 = SystemClock.elapsedRealtime()
-        BridgePage.run(applicationContext, op, json, if (op == "analyse") ANALYSE_MS else LIRE_MS) { result ->
+        // Date prise AVANT la relecture : si minuit passe pendant, la page écarte le chiffre.
+        val today = LocalDate.now().toString()
+        if (!BridgeSteps.wanted(op, json, today)) return startPage(to, id, op, json, null, t0)
+        // Pas du jour relus dans Health Connect, au plus READ_MS ; le premier des deux (lecture finie
+        // ou délai) lance la page, une seule fois, sur le fil principal.
+        val main = Handler(Looper.getMainLooper())
+        val started = AtomicBoolean(false)
+        val go: (JSONObject?) -> Unit = { pas ->
+            if (started.compareAndSet(false, true)) main.post {
+                // Journal : relus ou non, et la durée. Jamais le chiffre.
+                Log.i(TAG, "pas ${if (pas != null) "relus" else "non relus"} en ${SystemClock.elapsedRealtime() - t0} ms")
+                startPage(to, id, op, json, pas, t0)
+            }
+        }
+        val job = CoroutineScope(Dispatchers.IO).launch {
+            val n = try { WidgetStepsRefresher.readTodaySteps(applicationContext) } catch (e: Exception) { null }
+            go(n?.let { JSONObject().put("date", today).put("count", it) })
+        }
+        main.postDelayed({ job.cancel(); go(null) }, BridgeSteps.READ_MS)
+    }
+
+    /** Lance la page pour la question ; `pas` = { date, count } relus à l'instant, ou null. */
+    private fun startPage(to: Messenger, id: String, op: String, json: String, pas: JSONObject?, t0: Long) {
+        val limit = if (op == "analyse") ANALYSE_MS else LIRE_MS
+        val timeout = BridgeSteps.pageTimeout(limit, SystemClock.elapsedRealtime() - t0)
+        BridgePage.run(applicationContext, op, json, timeout, pas) { result ->
             busy = false
             // G3 : la page a pu écrire (agir, analyse, brief_fait) ; l'app ouverte relit ses données.
             com.yoannrolland.protocole.ExternalWrites.notifyApp()
@@ -122,13 +185,13 @@ object BridgePage {
     private const val TAG = "JeffreyBridge"
     private val pool = Executors.newCachedThreadPool()
 
-    fun run(context: Context, op: String, json: String, timeoutMs: Long, done: (String) -> Unit) {
+    fun run(context: Context, op: String, json: String, timeoutMs: Long, pas: JSONObject? = null, done: (String) -> Unit) {
         val handler = Handler(Looper.getMainLooper())
-        handler.post { start(context, handler, op, json, timeoutMs, done) }
+        handler.post { start(context, handler, op, json, timeoutMs, pas, done) }
     }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    private fun start(context: Context, handler: Handler, op: String, json: String, timeoutMs: Long, done: (String) -> Unit) {
+    private fun start(context: Context, handler: Handler, op: String, json: String, timeoutMs: Long, pas: JSONObject?, done: (String) -> Unit) {
         val finished = AtomicBoolean(false)
         val web = WebView(context)
         // Ticket du service pour l'analyse (point 16) : rendu à la fin, jamais l'arrêt d'un autre usage.
@@ -145,7 +208,7 @@ object BridgePage {
         handler.postDelayed({ complete("{\"ok\":false,\"erreur\":\"delai\"}") }, timeoutMs)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.addJavascriptInterface(PageInterface(context, handler, web, op, json, finished, keepAlive, complete), "JeffreyBridgePage")
+        web.addJavascriptInterface(PageInterface(context, handler, web, op, json, pas, finished, keepAlive, complete), "JeffreyBridgePage")
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
@@ -175,10 +238,13 @@ object BridgePage {
     /** Ce que la page voit sous `window.JeffreyBridgePage`. */
     private class PageInterface(
         private val context: Context, private val handler: Handler, private val web: WebView,
-        private val op: String, private val json: String, private val finished: AtomicBoolean,
+        private val op: String, private val json: String, private val pas: JSONObject?, private val finished: AtomicBoolean,
         private val keepAlive: java.util.concurrent.atomic.AtomicReference<Long?>, private val complete: (String) -> Unit,
     ) {
-        @JavascriptInterface fun request(): String = JSONObject().put("op", op).put("json", json).toString()
+        /** { op, json, pas? } : `pas` = pas du jour relus par le service (28/11/2026), à part de la
+         *  question de JEFFREY (`json`). */
+        @JavascriptInterface fun request(): String =
+            JSONObject().put("op", op).put("json", json).apply { if (pas != null) put("pas", pas) }.toString()
 
         @JavascriptInterface fun finish(result: String) = complete(result)
 

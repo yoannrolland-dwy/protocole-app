@@ -212,7 +212,13 @@ PROTOCOLE calcule les faits, JEFFREY parle. Cadrage et contrat : `jeffrey-app`,
 - Limites connues :
   - le pont lit le stockage tel que l'app l'a laissé. Il ne relit pas Health Connect : une nuit ou
     une pesée pas encore synchronisée par l'app apparaît dans `manque`, et `noter_poids` passe
-    alors, puis la balance reprend la main à la synchro suivante ;
+    alors, puis la balance reprend la main à la synchro suivante. **Exception, les pas du jour**
+    (28/11/2026) : pour `analyse` et pour `lire` `forme`, `brief`, `point`, `bilan`, `jour`
+    (aujourd'hui) et `periode` (contenant aujourd'hui), le service relit les pas du jour dans Health
+    Connect (2,5 s au plus, pris sur les 20 s de la lecture ; `BridgeSteps`,
+    `WidgetStepsRefresher.readTodaySteps`, permission de lecture en arrière-plan exigée) et la page
+    les utilise en mémoire seulement (`withFreshSteps`, `healthMerge.js`) : `stepsLog` n'est pas
+    écrit, un chiffre plus bas que celui rangé est ignoré, relecture impossible = chiffre rangé ;
   - l'écrasement de l'app ouverte (point, réponses depuis la notification) est corrigé par la
     relecture de G3.
 

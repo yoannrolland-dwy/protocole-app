@@ -28,21 +28,33 @@ import { jeffreyTurn, newId, hhmm } from "./jeffreyTurn.js";
 import { dispatchBridge } from "./restoreGuard.js";
 import { aiMissing } from "./ai.js";
 import { planForDate } from "./plan.js";
+import { withFreshSteps } from "@rawcare/core/healthMerge";
 
 /** Erreur du pont : un code court, jamais un texte technique ni une donnée. */
 const fail = (code) => Object.assign(new Error(code), { bridgeCode: code });
+
+/**
+ * Données de l'app (loadData) avec les pas du jour relus à l'instant par le service du pont
+ * (`freshSteps` = { date, count } ou null ; 28/11/2026). En mémoire seulement : `stepsLog` n'est
+ * pas écrit, la lecture reste une lecture (restoreGuard.js) et l'app réécrit tout à sa synchro.
+ */
+function loadDataFresh(freshSteps) {
+  const data = loadData();
+  return { ...data, steps: withFreshSteps(data.steps, freshSteps, today()) };
+}
 
 export const bridgeVersion = () => ({ pont: BRIDGE_VERSION, appli: APP_VERSION });
 
 /**
  * `lire {sujet}` → { date, regles, faits, manque }. Rien n'est écrit. `args` : la question entière,
- * pour `jour` ({ date }) et `periode` ({ du, au }) (23/11/2026).
+ * pour `jour` ({ date }) et `periode` ({ du, au }) (23/11/2026). `freshSteps` : pas du jour relus
+ * par le service (voir loadDataFresh).
  */
-export function readSubject(sujet, args = {}) {
+export function readSubject(sujet, args = {}, { freshSteps = null } = {}) {
   // G4-C3 : la séance en cours (brouillon), pour la séance à la voix.
   if (sujet === "seance") return { date: today(), ...readSession(readDraft(), sessionCtx(Date.now())) };
   if (!BRIDGE_SUBJECTS.includes(sujet)) throw fail("inconnu");
-  const data = loadData();
+  const data = loadDataFresh(freshSteps);
   const date = today();
   const coach = makeCoach(data);
   const note = (data.notes || []).find((n) => n.date === date)?.text || "";
@@ -68,11 +80,11 @@ export function readSubject(sujet, args = {}) {
  * Réglages (Opus). Écrit dans la conversation du jour et met le carnet de bord à jour, comme
  * aujourd'hui. `transport` : relais HTTP natif de la page.
  */
-export async function runAnalyse({ type, transport }) {
+export async function runAnalyse({ type, transport, freshSteps = null }) {
   if (type !== "point" && type !== "bilan") throw fail("inconnu");
   const ai = aiFromSettings();
   if (aiMissing(ai)) throw fail("ia_absente");
-  const data = loadData();
+  const data = loadDataFresh(freshSteps);
   const coach = makeCoach(data);
   const date = today();
   const log = getSync("jeffreyLog", {});
@@ -233,9 +245,10 @@ function sessionConfirmCheck(action, p, now) {
 /**
  * Une requête du pont → { ok: true, json } ou { ok: false, erreur }. `json` : texte JSON de la
  * question ({ sujet }, { type }, { date } ou { action, parametres, verifier, jeton }). Opérations :
- * version, lire, analyse (G1), brief_fait (G2), agir (G3).
+ * version, lire, analyse (G1), brief_fait (G2), agir (G3). `freshSteps` : pas du jour relus par le
+ * service juste avant (lire et analyse seulement, null sinon ; 28/11/2026).
  */
-export async function handleBridgeRequest(op, json, { transport } = {}) {
+export async function handleBridgeRequest(op, json, { transport, freshSteps = null } = {}) {
   try {
     let args = {};
     try { args = json ? JSON.parse(json) : {}; } catch { return { ok: false, erreur: "inconnu" }; }
@@ -243,8 +256,8 @@ export async function handleBridgeRequest(op, json, { transport } = {}) {
     // jamais un succès : refusée avant, résultat écarté si le gel apparaît pendant (restoreGuard.js).
     return await dispatchBridge(op, async () => {
       if (op === "version") return { ok: true, json: bridgeVersion() };
-      if (op === "lire") return { ok: true, json: readSubject(args?.sujet, args) };
-      if (op === "analyse") return { ok: true, json: await runAnalyse({ type: args?.type, transport }) };
+      if (op === "lire") return { ok: true, json: readSubject(args?.sujet, args, { freshSteps }) };
+      if (op === "analyse") return { ok: true, json: await runAnalyse({ type: args?.type, transport, freshSteps }) };
       // G2 : JEFFREY confirme qu'il fait le brief du jour, avant de parler ou de notifier.
       if (op === "brief_fait") return { ok: true, json: briefDoneFromJeffrey(args) };
       // G3 : action relue puis écrite (voir runAgir).

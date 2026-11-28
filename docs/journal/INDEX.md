@@ -165,3 +165,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Machines à abducteurs, poulie et disque, dans « Ajouter un exercice » (27/11/2026, apps/perso v3.188.0)
 - Démonstration 3D des machines à abducteurs (27/11/2026, apps/perso v3.189.0)
 - Démonstration 3D du rowing machine à disques, assis avec plastron (27/11/2026, apps/perso v3.190.0)
+- Pont JEFFREY : pas du jour relus dans Health Connect avant la réponse (28/11/2026, apps/perso v3.191.0)

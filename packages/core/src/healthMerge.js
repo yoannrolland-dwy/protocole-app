@@ -13,6 +13,22 @@ const each = (byDate, log, fn) => {
 export const mergeSteps = (log, byDate) =>
   each(byDate, log, (next, date, count) => upsert(next, { date, count, source: "healthconnect" }));
 
+/**
+ * Pont JEFFREY (28/11/2026) : pas du jour relus dans Health Connect par le service du pont juste
+ * avant la réponse (`fresh` = { date, count }), appliqués EN MÉMOIRE seulement — `stepsLog` n'est
+ * jamais écrit pendant une lecture du pont. Ignorés si la date n'est pas aujourd'hui (minuit passé
+ * pendant la relecture), si le compte n'est pas un entier positif ou nul, ou s'il est plus bas que
+ * le compte déjà rangé pour aujourd'hui (Health Connect rend 0 quand il ne trouve rien : jamais un
+ * chiffre plus bas ne remplace un chiffre plus haut). Rend le journal d'origine si rien ne change.
+ */
+export function withFreshSteps(log, fresh, today) {
+  const count = fresh?.count;
+  if (!fresh || fresh.date !== today || !Number.isInteger(count) || count < 0) return log || [];
+  const stored = (log || []).find((e) => e.date === today)?.count;
+  if (Number.isFinite(stored) && stored >= count) return log || [];
+  return upsert(log || [], { date: today, count, source: "healthconnect" });
+}
+
 // `quality` n'est présent que les nuits avec le détail par phase : absent, une note saisie à la
 // main pour ce jour-là n'est pas touchée.
 export const mergeSleep = (log, byDate) =>
