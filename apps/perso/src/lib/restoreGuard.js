@@ -8,8 +8,9 @@ import { storageFrozen } from "../store.js";
 
 export const RESTORING = "restauration";
 
-/** Opérations du pont qui écrivent (y compris `agir` en relecture : le jeton est écrit). */
-export const BRIDGE_WRITE_OPS = ["analyse", "brief_fait", "agir"];
+/** Opérations du pont qui écrivent (y compris `agir` en relecture : le jeton est écrit).
+ *  `verser` (carnet de bord) et `contexte_vu` (« non » de Monsieur) : 28/11/2026. */
+export const BRIDGE_WRITE_OPS = ["analyse", "brief_fait", "agir", "verser", "contexte_vu"];
 
 /**
  * Exécute `run()` sauf pendant une restauration. → `{ blocked: true }` si le gel était là avant ou

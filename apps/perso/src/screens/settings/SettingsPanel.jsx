@@ -138,6 +138,9 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
   };
   const [msg, setMsg] = useState("");
   const [prof, setProf] = useState(coachProfile);
+  // 28/11/2026 : contexte modifié ailleurs (à la voix, par JEFFREY) pendant que les Réglages sont
+  // ouverts → le champ suit, sinon quitter le champ réécrirait l'ancien texte.
+  useEffect(() => { setProf(coachProfile); }, [coachProfile]);
   const [jour, setJour] = useState(coachJournal);
   const [pers, setPers] = useState(jeffreyPersona || "");
   const [persMsg, setPersMsg] = useState("");

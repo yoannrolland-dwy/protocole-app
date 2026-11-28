@@ -131,7 +131,7 @@ versions plus anciennes que Claude connaîtrait mieux par défaut) :
    `coachJournal`, `foodLog`, `foodPins`, `foodMuted`, `foodPortions`, `foodRecipes`,
    `foodOverrides`, `foodMealPins`, `foodMealMuted`, `targetHistory`, `palierWeekly`, `aiProvider`, `litellmUrl`, `litellmKey`,
    `litellmModel`, `aiSpend`, `jeffreyLog`, `jeffreyPersona`, `jeffreyVoice`, `voiceKey`, `backupUrl`,
-   `backupKey` —
+   `backupKey`, `coachProfileAt`, `coachProfileBase` —
    préfixées `protocole:` dans `store.js`)
    sans écrire une migration. Casser une clé = perdre l'historique de
    l'utilisateur, ce qui est la pire chose possible ici.
@@ -153,7 +153,8 @@ versions plus anciennes que Claude connaîtrait mieux par défaut) :
    `apiKey`, `litellmKey`, `voiceKey`, `backupKey` (jamais dans un export) ; `serverBackup` (marqueur
    de la dernière copie serveur, même raison que `lastCloudBackup`) ; les marqueurs du jour de Jeffrey
    `jeffreyMemoryDate` et `jeffreyBrief` (les restaurer ferait sauter un brief ou une mise en
-   mémoire) ; `restoreLock` (gel de 15 s après une restauration, 11/11/2026) ; `jeffreyAgir` (jetons de relecture du pont, valables 3 minutes) ; `jeffreyStart` (séance à
+   mémoire) ; `restoreLock` (gel de 15 s après une restauration, 11/11/2026) ; `jeffreyAgir` (jetons de relecture du pont, valables 3 minutes) ; `jeffreyVerse` (jours déjà versés
+   au carnet par JEFFREY, 28/11/2026, même raison que `jeffreyMemoryDate`) ; `jeffreyStart` (séance à
    ouvrir demandée par JEFFREY, valable 10 minutes) ; `lastPosition` (position du téléphone, propre à l'appareil). `climbScheme` reste
    dans `DATA_KEYS` mais n'est plus lu depuis le 08/10/2026 (même cas qu'`elbowLog`).
 2. **Toujours vérifier que le build passe** (`npm run build --workspace=apps/perso`,

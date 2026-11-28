@@ -15,8 +15,9 @@ const finish = (result) => {
 
 async function main() {
   const req = JSON.parse(bridge?.request() || "{}");
-  // Analyse : service au premier plan le temps de l'appel (réseau en économie d'énergie).
-  if (req.op === "analyse") bridge?.keepAlive();
+  // Analyse et versement au carnet (28/11/2026) : service au premier plan le temps de l'appel à
+  // l'IA (réseau en économie d'énergie).
+  if (req.op === "analyse" || req.op === "verser") bridge?.keepAlive();
   // Pas du jour relus dans Health Connect par le service juste avant (28/11/2026), ou null.
   const freshSteps = req.pas && typeof req.pas === "object" ? req.pas : null;
   return finish(await handleBridgeRequest(req.op, req.json, { transport: pageTransport(bridge), freshSteps }));

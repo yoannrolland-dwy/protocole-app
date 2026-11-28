@@ -161,7 +161,7 @@ test("période : totaux et moyennes sur les jours passés seulement, une ligne p
   assert.equal(t.sommeil_h.moyenne, 5.8);
   assert.deepEqual(t.seances, { total: 2, par_type: { "Upper A": 1, Basket: 1 } });
   assert.equal(t.fc_repos.jours, 1);
-  assert.deepEqual(f.jours[1], { date: d(1), jour: "samedi", statut: "passe", kcal: 150, proteines: 30, glucides: 0, lipides: 3, fibres: 0, eau_ml: 1800, pas: 12000, sommeil_h: 6, sommeil_qualite: 4, poids_kg: 93.8, genou: 4, genou_hors_base: true, fc_repos: 50, seances: ["Upper A", "Basket"] });
+  assert.deepEqual(f.jours[1], { date: d(1), jour: "samedi", statut: "passe", kcal: 150, proteines: 30, glucides: 0, lipides: 3, fibres: 0, eau_ml: 1800, pas: 12000, sommeil_h: 6, sommeil_qualite: 4, poids_kg: 93.8, genou: 4, genou_hors_base: true, fc_repos: 50, seances: ["Upper A", "Basket"], note: "bonne forme" });
   assert.deepEqual(f.jours[4], { date: plus(2), jour: "mardi", statut: "futur", kcal: 525, proteines: 18, glucides: 105, lipides: 3, fibres: 4.5, planning_ideal: ["Repos"] });
 });
 
@@ -176,7 +176,7 @@ test("période et jour : demandes invalides refusées avec le code « inconnu »
 });
 
 test("sujets : les six d'origine gardent leurs règles, jour et periode s'ajoutent", () => {
-  assert.deepEqual(BRIDGE_SUBJECTS, ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode"]);
+  assert.deepEqual(BRIDGE_SUBJECTS, ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet"]); // contexte et carnet : 28/11/2026
   const sport = buildReading("sport_du_jour", ctx()).regles;
   assert.ok(!sport.includes("REPAS :") && !sport.includes("HISTORIQUE :"));
   const macros = buildReading("macros", ctx()).regles;

@@ -149,6 +149,10 @@ export const DATA_KEYS = [
   // result, appliedAt } — recalculée seulement quand la semaine change.
   "palierWeekly",
   "coachProfile", "coachJournal",
+  // Date de la dernière modification du contexte permanent (« AAAA-MM-JJTHH:MM ») et photo des
+  // réglages suivis à sa dernière revue (28/11/2026, lib/coachContext.js) : restaurées avec le
+  // texte qu'elles datent, sinon le signal « contexte à revoir » du pont JEFFREY mentirait.
+  "coachProfileAt", "coachProfileBase",
   // Jeffrey (chantier J, J1.2, 29/10/2026) : conversations par jour (30 j glissants) et sa
   // personnalité, éditable dans les Réglages.
   "jeffreyLog", "jeffreyPersona",
@@ -199,9 +203,9 @@ const LISTS = ["weightLog", "sleepLog", "trainingLog", "kneeLog", "rhrLog", "nap
   "stepsLog", "targetHistory", "foodLog", "foodRecipes"];
 const OBJECTS = ["targets", "basketSchedule", "exoNotes", "jeffreyLog", "jeffreyVoice", "foodPortions",
   "foodOverrides", "foodMealPins", "foodMealMuted"];
-const OBJECTS_OR_NULL = ["palierWeekly", "aiSpend"];
+const OBJECTS_OR_NULL = ["palierWeekly", "aiSpend", "coachProfileBase"];
 const STRINGS = ["phase", "model", "aiProvider", "litellmUrl", "litellmModel", "backupUrl", "coachJournal"];
-const STRINGS_OR_NULL = ["coachProfile", "jeffreyPersona"];
+const STRINGS_OR_NULL = ["coachProfile", "jeffreyPersona", "coachProfileAt"];
 const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 function shapeProblem(k, v) {
@@ -265,7 +269,16 @@ function rollback(keys, before) {
  */
 export function importData(obj) {
   if (storageFrozen()) throw new Error("restauration déjà faite, rechargement en cours");
-  const { data, keys, problems } = validateImport(obj);
+  const checked = validateImport(obj);
+  const { problems } = checked;
+  let { data, keys } = checked;
+  // 28/11/2026 : une sauvegarde d'avant la date du contexte permanent remet un texte sans date ; sa
+  // date et sa photo (lib/coachContext.js) repartent à « jamais revu », sinon celles de l'appareil
+  // dateraient le vieux texte et le signal « contexte à revoir » du pont JEFFREY se tairait à tort.
+  if (!problems.length && keys.includes("coachProfile") && !keys.includes("coachProfileAt")) {
+    data = { ...data, coachProfileAt: null, coachProfileBase: null };
+    keys = [...keys, ...["coachProfileAt", "coachProfileBase"].filter((k) => !keys.includes(k))];
+  }
   if (problems.length) {
     const err = new Error(problems.join(", "));
     err.code = "invalid";

@@ -42,7 +42,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - réponse (`what` = 2) : Bundle { id, ok, json } ou { id, ok = false, erreur } — un code court
  *   (occupe, inconnu, delai, ia_absente, ia_echec, interne, trop_long, restauration), jamais un texte technique
  *   ni une donnée. Réponse de 200 000 caractères au plus (sinon `trop_long`).
- * Opérations : `version`, `lire` (20 s), `analyse` (90 s) — G1 ; `brief_fait` (20 s) — G2 ; `agir` (20 s) — G3.
+ * Opérations : `version`, `lire` (20 s), `analyse` (90 s) — G1 ; `brief_fait` (20 s) — G2 ; `agir` (20 s) — G3 ;
+ * `contexte_vu` (20 s) et `verser` (90 s) — 28/11/2026 (BridgeOps).
  * Une seule requête à la fois
  * (sinon `occupe`). Tout le calcul se fait en JavaScript, dans la page sans écran `bridge.html`
  * (même origine que l'app, donc même stockage, même code `packages/core`).
@@ -87,14 +88,25 @@ object BridgeSteps {
     fun pageTimeout(totalMs: Long, spentMs: Long): Long = (totalMs - spentMs.coerceAtLeast(0L)).coerceAtLeast(0L)
 }
 
+/**
+ * Opérations acceptées et délai laissé à chacune (pur, testé). `contexte_vu` et `verser` : 28/11/2026
+ * (contexte permanent et carnet de bord du coach ; contrat
+ * docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md). Un appel à l'IA (`analyse`, `verser`) a
+ * 90 s, le reste 20 s.
+ */
+object BridgeOps {
+    val OPS = setOf("version", "lire", "analyse", "brief_fait", "agir", "contexte_vu", "verser")
+    const val LIRE_MS = 20_000L
+    const val IA_MS = 90_000L
+    fun limitMs(op: String): Long = if (op == "analyse" || op == "verser") IA_MS else LIRE_MS
+}
+
 class JeffreyBridgeService : Service() {
     companion object {
         const val MSG_QUESTION = 1
         const val MSG_REPONSE = 2
         private const val TAG = "JeffreyBridge"
-        private val OPS = setOf("version", "lire", "analyse", "brief_fait", "agir")
-        private const val LIRE_MS = 20_000L
-        private const val ANALYSE_MS = 90_000L
+        private val OPS = BridgeOps.OPS
         // Limite du Binder : au-delà, `trop_long` plutôt qu'une transaction qui échoue.
         private const val MAX_CHARS = 200_000
     }
@@ -148,7 +160,7 @@ class JeffreyBridgeService : Service() {
 
     /** Lance la page pour la question ; `pas` = { date, count } relus à l'instant, ou null. */
     private fun startPage(to: Messenger, id: String, op: String, json: String, pas: JSONObject?, t0: Long) {
-        val limit = if (op == "analyse") ANALYSE_MS else LIRE_MS
+        val limit = BridgeOps.limitMs(op)
         val timeout = BridgeSteps.pageTimeout(limit, SystemClock.elapsedRealtime() - t0)
         BridgePage.run(applicationContext, op, json, timeout, pas) { result ->
             busy = false

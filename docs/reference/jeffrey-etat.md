@@ -221,6 +221,22 @@ PROTOCOLE calcule les faits, JEFFREY parle. Cadrage et contrat : `jeffrey-app`,
     écrit, un chiffre plus bas que celui rangé est ignoré, relecture impossible = chiffre rangé ;
   - l'écrasement de l'app ouverte (point, réponses depuis la notification) est corrigé par la
     relecture de G3.
+- **Notes, contexte permanent et carnet de bord (v3.192.0, 28/11/2026, pas encore installé)**.
+  Contrat : `docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md` ; cadrage
+  `jeffrey-app/docs/cadrage/PROTOCOLE_COACH.md`. Additif, `pont` reste 1 (`version` gagne
+  `capacites`). `notes_7j` dans `sport_du_jour`, `forme`, `brief`, colonne `note` dans `periode` ;
+  sujets `contexte` et `carnet` ; action `modifier_contexte` (ajouter, retirer, remplacer une phrase,
+  tout réécrire ; 1 500 caractères au plus ; relue avec avant/après et jeton, refusée si le texte a
+  changé depuis la relecture) ; signal `contexte_a_revoir` **sur demande** (`lire { …, revue: true }`)
+  : changements de phase, cibles, palier du samedi, objectif, basket ou programme depuis la dernière
+  revue, ou 30 jours sans revue ; op `contexte_vu { empreinte }` pour le « non » ; op `verser { date,
+  echanges }` (6 000 caractères, une fois par date, 90 s) : l'IA des Réglages réécrit le carnet hors
+  de la conversation de PROTOCOLE. Clés : `coachProfileAt`, `coachProfileBase` (DATA_KEYS, remises à
+  « jamais revu » par la restauration d'une sauvegarde qui ne les a pas), `jeffreyVerse` (hors
+  DATA_KEYS). Une modification du contexte à la main dans les Réglages est datée aussi ; l'app
+  ouverte relit le contexte écrit par JEFFREY (`EXTERNAL_KEYS`). Code :
+  `packages/core/src/coach/coachContext.js`, `apps/perso/src/lib/coachContext.js`,
+  `apps/perso/src/lib/carnetVerse.js`, `BridgeOps` (`JeffreyBridgeService.kt`).
 
 **Modèle et fournisseur.**
 - Un seul modèle pour toute l'IA de l'app (Jeffrey, Carte resto, Photo d'un plat) : **Claude

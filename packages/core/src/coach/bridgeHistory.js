@@ -90,6 +90,8 @@ export function mealsDetail({ foodLog, overrides, date, statut, heure }) {
 }
 
 const findDay = (arr, d) => (arr || []).find((e) => e.date === d);
+/** Longueur maximale d'une note dans une ligne de `periode` (28/11/2026). */
+export const PERIOD_NOTE_MAX = 200;
 
 /** Total saisi d'un jour : celui de macroLog (identique à l'écran), sinon la somme du journal, sinon null. */
 function dayTotal(data, date, food) {
@@ -204,6 +206,10 @@ function dayRow(date, data, food, today, planFor) {
   if (rhr != null) row.fc_repos = rhr;
   const seances = (data.training || []).filter((x) => x.date === date).map((x) => x.type);
   if (seances.length) row.seances = seances;
+  // 28/11/2026 (lot 1) : la note du jour, coupée à PERIOD_NOTE_MAX caractères (une année entière
+  // doit tenir dans la réponse) ; le sujet `jour` la donne entière.
+  const note = findDay(data.notes, date)?.text?.trim();
+  if (note) row.note = note.length > PERIOD_NOTE_MAX ? `${note.slice(0, PERIOD_NOTE_MAX - 1)}…` : note;
   return row;
 }
 

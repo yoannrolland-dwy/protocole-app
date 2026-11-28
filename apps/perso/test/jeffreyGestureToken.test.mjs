@@ -291,5 +291,5 @@ test("pont : le jeton n'est passé aux gestes que s'il est fourni ; chemin des a
   assert.match(s, /if \(args && Object\.prototype\.hasOwnProperty\.call\(args, "jeton"\)\) opts\.jeton = args\.jeton;/);
   assert.match(s, /return runSessionNow\(action, parametres, opts\);/);
   assert.match(s, /if \(!p \|\| p\.key !== key\) \{/);
-  assert.match(s, /if \(res\.resume !== p\.resume\) return \{ fait: false/);
+  assert.match(s, /if \(res\.resume !== p\.resume \|\| \(p\.garde && res\.garde !== p\.garde\)\) return \{ fait: false/);
 });

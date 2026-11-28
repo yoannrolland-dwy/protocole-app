@@ -7,8 +7,8 @@ import { getSync, store } from "../store.js";
 import { today } from "@rawcare/core/dateUtils";
 import { computeEnergyScore } from "@rawcare/core/energy";
 import { briefMissing } from "@rawcare/core/coach/brief";
-import { buildReading, BRIDGE_VERSION, BRIDGE_SUBJECTS, BRIDGE_ERRORS } from "@rawcare/core/coach/bridge";
-import { jeffreyAsk, withMemory, pendingMemoryDate } from "@rawcare/core/coach/jeffrey";
+import { buildReading, BRIDGE_VERSION, BRIDGE_SUBJECTS, BRIDGE_ERRORS, BRIDGE_CAPACITES } from "@rawcare/core/coach/bridge";
+import { jeffreyAsk, withMemory, pendingMemoryDate, allowedSessions } from "@rawcare/core/coach/jeffrey";
 import { APP_VERSION } from "../version.js";
 import { loadData, briefReminders, aiFromSettings, foodContext, briefDoneFromJeffrey } from "./brief.js";
 import { saveTurn } from "./conversationStore.js";
@@ -26,9 +26,12 @@ import { byDate } from "@rawcare/core/dateUtils";
 import { briefAfterKnee } from "@rawcare/core/coach/brief";
 import { jeffreyTurn, newId, hhmm } from "./jeffreyTurn.js";
 import { dispatchBridge } from "./restoreGuard.js";
-import { aiMissing } from "./ai.js";
+import { aiMissing, recordSpend } from "./ai.js";
 import { planForDate } from "./plan.js";
 import { withFreshSteps } from "@rawcare/core/healthMerge";
+// Contexte permanent et carnet de bord (28/11/2026, contrat docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md).
+import { reviewNow, contextInfo, contextEditCheck, markContextSeen, readVerse } from "./coachContext.js";
+import { runVerse } from "./carnetVerse.js";
 
 /** Erreur du pont : un code court, jamais un texte technique ni une donnée. */
 const fail = (code) => Object.assign(new Error(code), { bridgeCode: code });
@@ -43,7 +46,8 @@ function loadDataFresh(freshSteps) {
   return { ...data, steps: withFreshSteps(data.steps, freshSteps, today()) };
 }
 
-export const bridgeVersion = () => ({ pont: BRIDGE_VERSION, appli: APP_VERSION });
+// `capacites` (28/11/2026) : additif, `pont` reste 1 ; JEFFREY peut y voir ce que sait ce PROTOCOLE.
+export const bridgeVersion = () => ({ pont: BRIDGE_VERSION, appli: APP_VERSION, capacites: BRIDGE_CAPACITES });
 
 /**
  * `lire {sujet}` → { date, regles, faits, manque }. Rien n'est écrit. `args` : la question entière,
@@ -71,6 +75,13 @@ export function readSubject(sujet, args = {}, { freshSteps = null } = {}) {
     data: { ...data, foodLog: getSync("foodLog", []), overrides: getSync("foodOverrides", {}) },
     planFor: planForDate(data.basketSchedule),
     demande: args || {},
+    // 28/11/2026 : signal « contexte à revoir » (lu seulement, rien n'est écrit), SUR DEMANDE
+    // (`revue: true` dans la question) : un JEFFREY qui ne connaît pas encore modifier_contexte ni
+    // contexte_vu ne le reçoit pas ; le nouveau le demande, sauf pendant une séance. Le contexte et
+    // ses dates (sujet contexte), les jours versés au carnet (sujet carnet).
+    revue: args?.revue === true ? reviewNow() : null,
+    contexte: sujet === "contexte" ? contextInfo() : null,
+    verse: sujet === "carnet" ? readVerse() : null,
   });
 }
 
@@ -110,6 +121,23 @@ export async function runAnalyse({ type, transport, freshSteps = null }) {
   const texte = [...r.history].reverse().find((e) => e.role === "assistant" && e.text)?.text || "";
   if (!texte) throw fail("ia_echec");
   return { texte };
+}
+
+/**
+ * `verser { date, echanges }` (28/11/2026) : carnet de bord réécrit par l'IA des Réglages avec les
+ * échanges d'un jour dans l'appli JEFFREY (lib/carnetVerse.js). Mêmes faits que la conversation de
+ * Jeffrey dans PROTOCOLE ; rien n'est écrit dans cette conversation.
+ */
+function runVerseOp(args, transport) {
+  return runVerse(args, {
+    ai: aiFromSettings(), aiMissing, transport, recordSpend,
+    coachFacts: () => {
+      const data = loadData();
+      const coach = makeCoach(data);
+      const note = (data.notes || []).find((n) => n.date === today())?.text || "";
+      return { facts: coach.buildPrompt(note).facts, allowed: allowedSessions(coach.nextSession()) };
+    },
+  });
 }
 
 // --- G3 : agir (05/11/2026) ---------------------------------------------------------------------
@@ -156,14 +184,18 @@ export async function runAgir(args, { now = Date.now(), ctx = agirContext() } = 
     if (args && Object.prototype.hasOwnProperty.call(args, "jeton")) opts.jeton = args.jeton;
     return runSessionNow(action, parametres, opts);
   }
-  const check = SESSION_CONFIRM.has(action) ? () => sessionConfirmCheck(action, parametres, now) : () => checkAgir(action, parametres, ctx);
+  // 28/11/2026 : contexte permanent du coach (lib/coachContext.js), relu avec l'avant et l'après.
+  const check = action === "modifier_contexte" ? () => contextEditCheck(parametres, { now })
+    : SESSION_CONFIRM.has(action) ? () => sessionConfirmCheck(action, parametres, now) : () => checkAgir(action, parametres, ctx);
   if (args?.verifier !== false) {
     const res = await check();
     if (!res.ok) return res;
     const jeton = newJeton();
     const kept = keptAgir(now);
-    store.set(AGIR_KEY, Object.fromEntries([...kept, [jeton, { key, resume: res.resume, exp: now + AGIR_TTL_MS }]]));
-    return { ok: true, resume: res.resume, ...(res.question ? { question: res.question } : {}), jeton };
+    // `garde` : empreinte de ce qui a été relu (le texte du contexte) ; l'écriture est refusée s'il a changé.
+    store.set(AGIR_KEY, Object.fromEntries([...kept, [jeton, { key, resume: res.resume, exp: now + AGIR_TTL_MS, ...(res.garde ? { garde: res.garde } : {}) }]]));
+    const avantApres = res.avant !== undefined ? { avant: res.avant, apres: res.apres ?? null } : {};
+    return { ok: true, resume: res.resume, ...(res.question ? { question: res.question } : {}), ...avantApres, jeton };
   }
   const pending = pendingAgir(now);
   const p = args?.jeton ? pending[args.jeton] : null;
@@ -175,7 +207,7 @@ export async function runAgir(args, { now = Date.now(), ctx = agirContext() } = 
   store.set(AGIR_KEY, pending);
   const res = await check();
   if (!res.ok) return { fait: false, raison: res.raison };
-  if (res.resume !== p.resume) return { fait: false, raison: `les données ont changé depuis la relecture ; relisez à Monsieur : ${res.resume}` };
+  if (res.resume !== p.resume || (p.garde && res.garde !== p.garde)) return { fait: false, raison: `les données ont changé depuis la relecture ; relisez à Monsieur : ${res.resume}` };
   // `compte_rendu` (17/11/2026) : JEFFREY dit `compte_rendu.phrase` à la place de `resume`.
   if (res.apply) { res.apply(); return { fait: true, resume: res.done, ...(res.compteRendu ? { compte_rendu: res.compteRendu } : {}) }; }
   const change = applyActionStored(res.act);
@@ -245,7 +277,8 @@ function sessionConfirmCheck(action, p, now) {
 /**
  * Une requête du pont → { ok: true, json } ou { ok: false, erreur }. `json` : texte JSON de la
  * question ({ sujet }, { type }, { date } ou { action, parametres, verifier, jeton }). Opérations :
- * version, lire, analyse (G1), brief_fait (G2), agir (G3). `freshSteps` : pas du jour relus par le
+ * version, lire, analyse (G1), brief_fait (G2), agir (G3), contexte_vu et verser (28/11/2026).
+ * `freshSteps` : pas du jour relus par le
  * service juste avant (lire et analyse seulement, null sinon ; 28/11/2026).
  */
 export async function handleBridgeRequest(op, json, { transport, freshSteps = null } = {}) {
@@ -262,6 +295,10 @@ export async function handleBridgeRequest(op, json, { transport, freshSteps = nu
       if (op === "brief_fait") return { ok: true, json: briefDoneFromJeffrey(args) };
       // G3 : action relue puis écrite (voir runAgir).
       if (op === "agir") return { ok: true, json: await runAgir(args) };
+      // 28/11/2026 : « non » de Monsieur à la mise à jour du contexte proposée (lib/coachContext.js).
+      if (op === "contexte_vu") return { ok: true, json: markContextSeen(args) };
+      // 28/11/2026 : échanges d'un jour versés au carnet de bord (lib/carnetVerse.js).
+      if (op === "verser") return { ok: true, json: await runVerseOp(args, transport) };
       return { ok: false, erreur: "inconnu" };
     });
   } catch (e) {

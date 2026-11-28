@@ -11,6 +11,7 @@ import { JEFFREY_PERSONA, pendingMemoryDate, applyWater, applyKnee, foodEntriesF
 import { deriveMacroLog, resolveLog, FOOD_LOG_EVENT } from "./nutrition/foodStore.js";
 import { JeffreyBubble } from "./components/JeffreyBubble.jsx";
 import { unionDay } from "./lib/jeffreyTurn.js";
+import { writeProfile } from "./lib/coachContext.js";
 import { JeffreyOverlay } from "./components/JeffreyOverlay.jsx";
 import { syncHealthConnect } from "./healthSync.js";
 import { mergeSteps, mergeSleep, mergeWeight, mergeRhr, mergeNaps } from "@rawcare/core/healthMerge";
@@ -343,7 +344,9 @@ export default function App({ silent = false } = {}) {
   // (une autre page de la même origine a écrit), l'événement natif `protocole:external`
   // (ExternalWrites.kt, après chaque page sans écran) et le retour au premier plan. Plusieurs
   // écritures d'affilée = une seule relecture. Seules les clés qu'une page sans écran écrit.
-  const EXTERNAL_KEYS = ["weightLog", "kneeLog", "macroLog", "noteLog", "foodLog", "jeffreyLog", "coachJournal", "jeffreyMemoryDate", "trainingLog", JEFFREY_START_KEY, "trainingDraft"];
+  // `coachProfile` (28/11/2026) : modifié à la voix par JEFFREY (modifier_contexte) ; sans relecture,
+  // les Réglages réécriraient l'ancien texte.
+  const EXTERNAL_KEYS = ["weightLog", "kneeLog", "macroLog", "noteLog", "foodLog", "jeffreyLog", "coachJournal", "jeffreyMemoryDate", "trainingLog", JEFFREY_START_KEY, "trainingDraft", "coachProfile"];
   const reloadTimer = useRef(null);
   // G4-A : séance demandée par JEFFREY (`demarrer_seance`) → même chemin que « Démarrer ». Jamais
   // par-dessus une séance en cours (le carnet effacerait son brouillon) ; périmée au bout de 10 min.
@@ -374,6 +377,9 @@ export default function App({ silent = false } = {}) {
     setJeffreyLog(getSync("jeffreyLog", {}));
     setCoachJournalState(getSync("coachJournal", ""));
     setJeffreyMemoryDateState(getSync("jeffreyMemoryDate", null));
+    // Contexte permanent modifié à la voix (28/11/2026) ; null = jamais amorcé, l'état garde l'amorce.
+    const storedProfile = getSync("coachProfile", null);
+    if (storedProfile != null) setCoachProfileState(storedProfile);
     // Journal alimentaire : relu par chaque écran qui l'utilise (useFoodLog).
     window.dispatchEvent(new Event(FOOD_LOG_EVENT));
     // Séance en cours (G4-C2) : relue par le carnet et le minuteur si elle a changé ailleurs.
@@ -579,7 +585,9 @@ export default function App({ silent = false } = {}) {
   const ai = aiProvider === "litellm"
     ? { provider: "litellm", baseUrl: litellmUrl, apiKey: litellmKey, model: litellmModel }
     : { provider: "anthropic", apiKey, model };
-  const setCoachProfile = (v) => { setCoachProfileState(v); store.set("coachProfile", v); };
+  // 28/11/2026 : un texte réellement changé est daté avec la photo des réglages (signal « contexte à
+  // revoir » du pont JEFFREY, lib/coachContext.js) ; identique au texte rangé, rien n'est écrit.
+  const setCoachProfile = (v) => { setCoachProfileState(v); writeProfile(v); };
   const setCoachJournal = (v) => { setCoachJournalState(v); store.set("coachJournal", v); };
   const setJeffreyPersona = (v) => { setJeffreyPersonaState(v); store.set("jeffreyPersona", v); };
   const setJeffreyMemoryDate = (v) => { setJeffreyMemoryDateState(v); store.set("jeffreyMemoryDate", v); };

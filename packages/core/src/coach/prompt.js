@@ -52,16 +52,19 @@ export const CARNET_MAX_CHARS = 900;
  * corromprait la mémoire relue à l'analyse suivante.
  */
 export const CARNET_HARD_LIMIT = CARNET_MAX_CHARS * 2;
+/** Plafond dur d'un carnet, coupé sur une fin de ligne ou de phrase (partagé avec le versement du
+ *  pont JEFFREY, coachContext.js, 28/11/2026). */
+export function capCarnet(journal) {
+  if (journal.length <= CARNET_HARD_LIMIT) return journal;
+  const cut = journal.slice(0, CARNET_HARD_LIMIT);
+  const brk = Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf(". "));
+  return (brk > CARNET_HARD_LIMIT * 0.6 ? cut.slice(0, brk + 1) : cut).trim();
+}
 export function splitCarnet(raw) {
   const i = raw.indexOf(CARNET_MARK);
   if (i < 0) return { advice: raw, journal: null };
   const advice = raw.slice(0, i).trim();
-  let journal = raw.slice(i + CARNET_MARK.length).trim();
-  if (journal.length > CARNET_HARD_LIMIT) {
-    const cut = journal.slice(0, CARNET_HARD_LIMIT);
-    const brk = Math.max(cut.lastIndexOf("\n"), cut.lastIndexOf(". "));
-    journal = (brk > CARNET_HARD_LIMIT * 0.6 ? cut.slice(0, brk + 1) : cut).trim();
-  }
+  const journal = capCarnet(raw.slice(i + CARNET_MARK.length).trim());
   // Un carnet vide ou un conseil vide = découpage raté : on préfère tout afficher.
   if (!advice || !journal) return { advice: raw, journal: null };
   return { advice, journal };
