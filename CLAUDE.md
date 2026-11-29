@@ -30,9 +30,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` en avance sur `origin/dev` depuis le 28/11/2026 (v3.192.0 et v3.193.0 ramenées sur `dev`,
-  pas encore poussées), dossier propre, rien de mis de côté. `main` a été aligné sur `dev` le 23/11/2026 (`9bd5814`),
-  à la demande de Yoann : il ne déclenche plus rien et n'est mis à jour que sur sa demande.
+- **Git** : `dev` = `origin/dev` (v3.193.0 poussée le 29/11/2026), dossier propre, rien de mis de côté.
+  `main` a été aligné sur `dev` le 29/11/2026 (`6c05817`), à la demande de Yoann : il ne déclenche plus
+  rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
