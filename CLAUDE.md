@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.194.0, commit `6617763`, le 30/11/2026 à 10 h 20 (plus d'avertissement « pas un
+- **Installé sur le S25** : v3.195.0, commit `da98ffa`, le 30/11/2026 à 11 h 44 (Jeffrey : une réponse plus
+  ancienne du jour n'est plus prise pour une erreur). Avant : v3.194.0, commit `6617763`, le 30/11/2026 à 10 h 20 (plus d'avertissement « pas un
   avis médical » envoyé aux modèles). Avant : v3.193.0, commit `1445884`, le 28/11/2026 à 23 h 03 (pont JEFFREY : jamais de
   signal « contexte à revoir » pendant une séance). Avant : v3.192.0, commit `5934517`, le 28/11/2026 à 22 h 23 (pont JEFFREY : notes,
   contexte permanent et carnet de bord du coach ; partie JEFFREY à faire dans sa session, contrat
@@ -31,13 +32,13 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` = `origin/dev` (v3.194.0 poussée le 30/11/2026), dossier propre, rien de mis de côté.
+- **Git** : `dev` = `origin/dev` (v3.195.0 poussée le 30/11/2026), dossier propre, rien de mis de côté.
   `main` a été aligné sur `dev` le 29/11/2026 (`6c05817`), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 479 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 480 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
