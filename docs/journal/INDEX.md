@@ -168,3 +168,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Pont JEFFREY : pas du jour relus dans Health Connect avant la réponse (28/11/2026, apps/perso v3.191.0)
 - Pont JEFFREY : notes, contexte permanent et carnet de bord du coach (28/11/2026, apps/perso v3.192.0)
 - Pont JEFFREY : jamais de signal « contexte à revoir » pendant une séance (28/11/2026, apps/perso v3.193.0)
+- Plus d'avertissement « pas un avis médical » envoyé aux modèles (30/11/2026, apps/perso v3.194.0)

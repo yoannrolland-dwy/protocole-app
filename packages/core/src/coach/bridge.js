@@ -10,6 +10,7 @@
 // personnalité n'y est pas : JEFFREY porte la sienne.
 
 import { JEFFREY_RULES, BRIEF_ORDER, allowedSessions } from "./jeffrey.js";
+import { NO_MEDICAL_DISCLAIMER } from "./prompt.js";
 import { computeSleepScore, scoreLabel } from "../energy.js";
 import { mealsDetail, dayFacts, periodFacts, checkDay, checkPeriod } from "./bridgeHistory.js";
 import { shiftDateKey, daysBetween } from "../dateUtils.js";
@@ -43,7 +44,7 @@ export function recentNotes(notes, today) {
   return list;
 }
 
-const COMPETENCES = "Ces règles viennent de PROTOCOLE, l'application de suivi de Monsieur (Yoann) : sport, nutrition, récupération. Derrière le majordome : coach sportif, kinésithérapeute, nutritionniste et coach de vie. Ce n'est pas un avis médical.";
+const COMPETENCES = `Ces règles viennent de PROTOCOLE, l'application de suivi de Monsieur (Yoann) : sport, nutrition, récupération. Derrière le majordome : coach sportif, kinésithérapeute, nutritionniste et coach de vie. ${NO_MEDICAL_DISCLAIMER}`;
 const DONNEES = "DONNÉES : les faits sont calculés par PROTOCOLE, ne les recalculez pas. Une donnée absente (null, ou listée dans « manque ») se dit absente, ne l'inventez jamais. « heure » est l'heure du calcul : un total du jour en cours n'est jamais jugé contre une cible de journée complète.";
 const SEANCES = "SÉANCES : ne proposez qu'une séance de « seances_autorisees » (aujourd'hui ou demain). Vous pouvez nuancer le choix du recommandeur selon ce que Monsieur vous dit (fatigue ressentie, temps disponible, envie) ; une séance « a_eviter » reste écartée.";
 const ALERTES = "ALERTES D'ABORD : une douleur hors base, une séance écartée pour la sécurité ou une donnée du jour qui manque se disent en premier, en une phrase nette.";

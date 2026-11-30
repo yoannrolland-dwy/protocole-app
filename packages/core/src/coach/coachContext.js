@@ -287,7 +287,7 @@ export function markVerse(verse, date, stamp) {
   return { derniere: [verse?.derniere, date].filter(Boolean).sort().at(-1), dates: Object.fromEntries(kept.map((d) => [d, dates[d]])) };
 }
 
-const VERSE_ROLE = "Vous tenez le CARNET DE BORD du coach de PROTOCOLE, l'application de suivi de Monsieur (Yoann) : sport, nutrition, récupération. C'est la mémoire du coach d'un jour sur l'autre ; Jeffrey, son majordome, le relit à chaque conversation. Ce n'est pas un avis médical.";
+const VERSE_ROLE = "Vous tenez le CARNET DE BORD du coach de PROTOCOLE, l'application de suivi de Monsieur (Yoann) : sport, nutrition, récupération. C'est la mémoire du coach d'un jour sur l'autre ; Jeffrey, son majordome, le relit à chaque conversation.";
 
 /**
  * Requête de mise à jour du carnet à partir d'échanges de l'appli JEFFREY (`verser`). Mêmes faits
