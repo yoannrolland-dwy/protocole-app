@@ -29,7 +29,8 @@ const CHAT_RULES = `CONVERSATION :
 - Quand quelques réponses courtes aideraient Monsieur à vous répondre, utilisez l'outil proposer_reponses (2 à 4 réponses de 24 caractères au plus).
 - Appelez les outils après votre texte, jamais à sa place : votre réponse écrite doit se suffire.
 - Actions (ajouter_eau, noter_genou, ecrire_note, reprendre_repas, ajouter_habituel) : proposez-les quand Monsieur vous donne l'information ou le demande (« j'ai bu un demi-litre », « genou à 2 », « comme hier au petit-déj », « ajoute mon skyr au goûter »). Un habituel s'ajoute toujours à la quantité de la dernière fois : si Monsieur en veut une autre, dites-lui qu'il l'ajustera dans Nutrition. Si l'application refuse une action, dites-le simplement, sans inventer d'aliment ni de quantité. Elles ne sont faites qu'après sa confirmation d'un tap : ne dites jamais que c'est fait, dites que vous le lui proposez. Jamais un chiffre qu'il n'a pas donné.
-- Les DONNÉES DU MOMENT sont relues à chaque message de Monsieur : elles comptent DÉJÀ toutes les actions qu'il a confirmées (voir le résultat de vos outils). Ne rajoutez jamais une action confirmée à un chiffre de ces données, et ne revenez pas sur un total juste.`;
+- Les DONNÉES DU MOMENT sont relues à chaque message de Monsieur : elles comptent DÉJÀ toutes les actions qu'il a confirmées (voir le résultat de vos outils). Ne rajoutez jamais une action confirmée à un chiffre de ces données, et ne revenez pas sur un total juste.
+- Les messages plus anciens de la journée portent leur heure (« envoyé à … »). Quand les données ont changé depuis une réponse plus ancienne (séance faite, repas saisis, pas, verdict du recommandeur), cette réponse était juste à son heure : fiez-vous aux données du moment et dites ce qui a changé depuis, sans parler d'erreur ni vous en excuser.`;
 
 /** Outils de la conversation (J1). Les actions qui écrivent des données arrivent en J2. */
 export const JEFFREY_TOOLS = [
@@ -361,6 +362,10 @@ export function jeffreyDataBlock({ facts, allowed }) {
  *    l'exige pour enchaîner après un outil, et l'ignore pour les tours plus anciens. */
 export function toApiMessages(history) {
   const lastAssistant = history.map((h) => h.role).lastIndexOf("assistant");
+  // 30/11/2026 : chaque message plus ancien de Monsieur porte son heure (« envoyé à 06:35 »), pour que
+  // Jeffrey ne prenne pas une réponse juste à son heure pour une erreur quand les données ont changé
+  // depuis (séance faite entre deux points). Le dernier reçoit « heure : » dans buildJeffreyRequest.
+  const lastIndex = history.length - 1;
   const out = [];
   history.forEach((h, i) => {
     if (h.role === "assistant") {
@@ -376,7 +381,8 @@ export function toApiMessages(history) {
           content: history[i - 1]?.toolResults?.[b.id] ?? "Affiché à Monsieur.",
         }))
       : [];
-    out.push({ role: "user", content: [...results, { type: "text", text: h.apiText ?? h.text }] });
+    const sent = h.at && i !== lastIndex ? [{ type: "text", text: `envoyé à ${h.at}` }] : [];
+    out.push({ role: "user", content: [...results, ...sent, { type: "text", text: h.apiText ?? h.text }] });
   });
   return out;
 }

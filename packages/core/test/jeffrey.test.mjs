@@ -98,7 +98,7 @@ test("réponse sans texte (seulement des boutons) : relance écrite ; avec texte
   assert.equal(continuationIfSilent({ content: [] }), null);
   assert.equal(replyText([{ type: "text", text: " A " }, { type: "text", text: "B" }]), "A B");
 });
-import { fixClock, BS, planFor, at, kneeOk } from "./_helpers.mjs";
+import { fixClock, BS, planFor, at, kneeOk, session, exo } from "./_helpers.mjs";
 
 before(() => fixClock());
 
@@ -326,4 +326,36 @@ test("J2b : reprendre le repas d'hier et ajouter un habituel, mêmes écritures 
   const hc = validateAction("ajouter_habituel", { aliment: "skyr nature", repas: "gouter" }, { ...ctx, overrides: { "off:1": { kcal: 80 } } });
   assert.equal(hc.action.kcal, 120);
   assert.deepEqual(foodEntriesFor(hc.action, log, "2026-10-29")[0].per100, skyr);
+});
+
+// 30/11/2026 (cas réel) : point à 6 h 35 qui propose le Full Body, séance faite à 8 h 19, nouveau point
+// à 8 h 24. Jeffrey avait relu sa réponse de 6 h 35 sans son heure et s'était accusé d'une erreur.
+// Ce test vérifie ce qui part au modèle (heure de chaque ancien message, consigne), pas sa réponse.
+test("régression 30/11 : une réponse plus ancienne du jour part avec son heure, et la consigne dit qu'elle était juste à son heure", () => {
+  const J = "2026-10-05"; // lendemain de match : jour du Full Body
+  const avant = allowedSessions(nextSessions({ now: at(J, 6, 35), base: base({ knee: kneeOk(J) }), planFor }));
+  assert.ok(avant.aujourdhui.includes("Full Body"));
+  const training = [session(J, "Full Body", [exo("Squat", true), exo("Rowing", true)])];
+  const apres = nextSessions({ now: at(J, 8, 24), base: base({ knee: kneeOk(J), training }), planFor });
+  assert.ok(!allowedSessions(apres).aujourdhui.includes("Full Body"), "séance faite : plus proposée");
+  const point = jeffreyAsk("point");
+  const history = [
+    { ...point, at: "06:35" },
+    { role: "assistant", at: "06:36", content: [{ type: "text", text: "Full Body ce matin, Monsieur." },
+      { type: "tool_use", id: "t1", name: "choisir_seance", input: { jour: "aujourdhui", type: "Full Body", raison: "lendemain de match" } }],
+      toolResults: { t1: "Affiché à Monsieur." } },
+    { ...point, at: "08:24" },
+  ];
+  const data = { weight: [], sleep: [], training, knee: kneeOk(J), macros: [], notes: [], steps: [], targets: DEFAULT_TARGETS, phase: "recomposition", foodLog: [], foodOverrides: {}, profile: "profil test", journal: "", basketSchedule: BS };
+  const r = buildJeffreyRequest({ coach: buildCoachPrompt(data, ""), persona: "", nextSession: apres, history, heure: "08:24" });
+  const [first, , last] = r.messages;
+  assert.deepEqual(first.content.map((b) => b.text).slice(0, 1), ["envoyé à 06:35"]);
+  // Le résultat de l'outil vient toujours en premier (sinon l'API refuse), puis le dernier message
+  // garde son « heure : » et son point de cache, sans « envoyé à ».
+  assert.equal(last.content[0].type, "tool_result");
+  assert.deepEqual(last.content.slice(1).map((b) => b.text.split("\n")[0]), ["heure : 08:24", "Faites-moi le point, Jeffrey."]);
+  assert.ok(last.content.at(-1).cache_control);
+  assert.match(r.system[0].text, /cette réponse était juste à son heure/);
+  assert.match(r.system[0].text, /sans parler d'erreur ni vous en excuser/);
+  assert.ok(!r.allowed.aujourdhui.includes("Full Body"));
 });
