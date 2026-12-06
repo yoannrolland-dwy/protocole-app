@@ -64,9 +64,13 @@ function RecipeSheet({ recipe, dayLabel, onAdd, onEdit, onDuplicate, onRemove, o
         <Eyebrow>Ingrédients</Eyebrow>
         <div>
           {s.ingredients.map((i, k) => (
-            <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, padding: "10px 0", borderTop: k ? `1px solid ${T.c.lineSoft}` : "none" }}>
-              <span style={{ flex: 1, minWidth: 0, fontSize: 15 }}>{i.name}</span>
-              <span style={{ ...mono, fontSize: 14, color: T.c.text2, whiteSpace: "nowrap" }}>{i.q} g · {v(i.kcal)} kcal</span>
+            <div key={k} style={{ display: "grid", gap: 3, padding: "10px 0", borderTop: k ? `1px solid ${T.c.lineSoft}` : "none" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 15 }}>{i.name}</span>
+                <span style={{ ...mono, fontSize: 14, color: T.c.text2, whiteSpace: "nowrap" }}>{i.q} g · {v(i.kcal)} kcal</span>
+              </div>
+              {/* Macros de l'ingrédient pour sa quantité (06/12/2026) ; « — » = valeur absente. */}
+              <Macros m={i} />
             </div>
           ))}
         </div>

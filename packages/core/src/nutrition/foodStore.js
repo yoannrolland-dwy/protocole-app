@@ -411,14 +411,17 @@ export const isRecipeRef = (ref) => typeof ref === "string" && ref.startsWith("r
 
 // --- Onglets Recettes et Aliments de Nutrition (31/10/2026) --------------------
 
-const at = (per100, g) => Object.fromEntries(MACROS.map((m) => {
+/** Valeurs d'un aliment pour `g` grammes (kcal entières, macros au dixième ; null si absente). */
+export const macrosAt = (per100, g) => Object.fromEntries(MACROS.map((m) => {
   const v = per100?.[m];
   if (v === null || v === undefined) return [m, null];
   const x = (v * g) / 100;
   return [m, m === "kcal" ? Math.round(x) : Math.round(x * 10) / 10];
 }));
+const at = macrosAt;
 
-/** Fiche d'une recette : valeurs du lot entier et d'une portion, kcal de chaque ingrédient. */
+/** Fiche d'une recette : valeurs du lot entier et d'une portion, et de chaque ingrédient pour sa
+ * quantité (kcal, P, G, L, Fib : 06/12/2026, Yoann voulait les macros de tous les aliments). */
 export function recipeSheet(r) {
   const portions = recipePortions(r);
   const portionGrams = recipePortionGrams(r);
@@ -426,7 +429,7 @@ export function recipeSheet(r) {
     portions, portionGrams, totalWeight: r.totalWeight,
     whole: at(r.per100, r.totalWeight),
     portion: at(r.per100, portionGrams),
-    ingredients: (r.ingredients || []).map((i) => ({ name: i.name, q: i.q, kcal: at(i.per100, i.q).kcal })),
+    ingredients: (r.ingredients || []).map((i) => ({ name: i.name, q: i.q, ...at(i.per100, i.q) })),
     // Valeurs dont le total est incomplet (un ingrédient au moins sans cette valeur) : « +? ».
     missing: Object.fromEntries(MACROS.map((m) => [m, recipeMissing(r.ingredients).some((x) => x.macros.includes(m))])),
   };

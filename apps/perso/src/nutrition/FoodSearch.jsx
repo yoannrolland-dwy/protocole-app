@@ -22,7 +22,7 @@ import { T } from "../design/tokens.js";
 import { Eyebrow, Button, IconButton, Chip, NumberField, TextField } from "../design/primitives.jsx";
 import { searchCiqual, normalize, getCiqual } from "@rawcare/core/nutrition/ciqual";
 import { searchOFF, getOFFByBarcode } from "@rawcare/core/nutrition/off";
-import { suggestions, searchBoost, MACROS, newQuickRef, portionsFor, compileRecipe, recipeAsFood, isRecipeRef,
+import { suggestions, searchBoost, MACROS, macrosAt, newQuickRef, portionsFor, compileRecipe, recipeAsFood, isRecipeRef,
          applyOverride, recipePortionGrams, ingredientChoices, recipeMissing } from "./foodStore.js";
 import { scanBarcode } from "@rawcare/core/nutrition/scan";
 import RestaurantMenu from "./RestaurantMenu.jsx";
@@ -496,6 +496,12 @@ export function RecipeBuilder({ recipe, copy = false, onSave, onBack, log, pins,
             <div style={{ fontFamily: C.mono, fontSize: 13, color: C.text2, marginTop: 2 }}>
               {ing.q}g · <span style={{ color: C.accent, fontWeight: 700 }}>{val(kcalFor(ing.per100, ing.q))} kcal</span>
             </div>
+            {/* Macros de l'ingrédient pour sa quantité (06/12/2026, demande de Yoann). */}
+            {(() => { const m = macrosAt(ing.per100, ing.q); return (
+              <div style={{ fontFamily: C.mono, fontSize: 13, color: C.text2, display: "flex", flexWrap: "wrap", columnGap: 10, marginTop: 2 }}>
+                <span>P{val(m.prot)}</span><span>G{val(m.gluc)}</span><span>L{val(m.lip)}</span><span>Fib{val(m.fib)}</span>
+              </div>
+            ); })()}
             {ing.q > 0 && missingOf(ing).length > 0 && (
               <div style={{ fontSize: 12, color: T.c.warn, marginTop: 2 }}>
                 Valeurs manquantes : {missingOf(ing).map((m) => MACRO_NAMES[m]).join(", ")}

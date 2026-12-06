@@ -89,6 +89,10 @@ test("onglets Recettes et Aliments (31/10/2026) : fiche, tri par dernière utili
   assert.equal(s.portion.kcal, 300);
   assert.equal(s.portion.prot, 20);
   assert.deepEqual(s.ingredients.map((i) => [i.name, i.q, i.kcal]), [["Haricots", 400, 400], ["Boeuf", 400, 800]]);
+  // Macros de chaque ingrédient pour sa quantité (06/12/2026) ; une valeur absente reste null.
+  assert.deepEqual(s.ingredients.map((i) => [i.prot, i.gluc, i.lip, i.fib]), [[40, 80, 20, 8], [40, 80, 20, 8]]);
+  const sansFib = recipeSheet(compileRecipe("Miel", [{ ref: "off:m", name: "Miel", q: 21, per100: { kcal: 304, prot: 0.3, gluc: 82.4, lip: 0, fib: null } }]));
+  assert.deepEqual(sansFib.ingredients[0], { name: "Miel", q: 21, kcal: 64, prot: 0.1, gluc: 17.3, lip: 0, fib: null });
   const a = { ...compileRecipe("Abricot", [ing("Abricot", 100, 50)]), id: "a" };
   const b = { ...compileRecipe("Brioche", [ing("Brioche", 100, 350)]), id: "b" };
   const c = { ...compileRecipe("Crumble", [ing("Pomme", 100, 50)]), id: "c" };
