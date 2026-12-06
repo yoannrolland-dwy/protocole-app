@@ -34,8 +34,10 @@ const TEMPLATES = {
       groupe: "pecs", mouvement: "isolation", materiel: "poulie", tendon: null },
     { n: "Élévations latérales poulie", s: 2, r: "10-12", rest: 60, mode: "reps", c: "poulie à hauteur de main, câble derrière le corps",
       groupe: "epaules", mouvement: "isolation", materiel: "poulie", tendon: null },
-    { n: "Extension triceps poulie haute", s: 3, r: "10-12", rest: 75, mode: "reps", c: "",
-      groupe: "triceps", mouvement: "isolation", materiel: "poulie", tendon: null },
+    // 06/12/2026 (Yoann) : remplace « Extension triceps poulie haute » (palier ; plus lourd, mal au
+    // tendon du coude ; rien sur cette machine). L'extension reste dans la bibliothèque (historique).
+    { n: "Dips assis machine (poulie)", s: 3, r: "10-12", rest: 75, mode: "reps", c: "",
+      groupe: "triceps", mouvement: "isolation", materiel: "poulie", tendon: null, famille: "dips-assis" },
     { n: "Face pull", s: 2, r: "10-12", rest: 60, mode: "reps", c: "arrière d'épaule",
       groupe: "epaules", mouvement: "tirage", materiel: "poulie", tendon: null },
     // 08/10/2026 : 5 séries d'un même mouvement → 3 + 2 sur deux profils de résistance
@@ -288,6 +290,7 @@ export const DEFAULT_WEIGHTS = {
   "Développé militaire haltères": 28,
   "Écarté poulie basse": 10,
   "Extension triceps poulie haute": 30,
+  "Dips assis machine (poulie)": 80,
   "Élévations latérales haltères": 16,
   "Élévations latérales poulie": 5,
   "Face pull": 30,

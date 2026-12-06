@@ -36,7 +36,8 @@ test("chaque exercice de la séance Mobilité a sa démonstration, et chaque dé
     "Élévations latérales poulie", "Extension triceps poulie haute", "Face pull", "Rear delt machine (reverse pec deck)",
     "Iso leg extension @60° (si genou raide)", "Leg extension unilatérale", "Leg curl unilatéral", "Hip thrust",
     "Presse à cuisses", "Presse à cuisses (HSR)", "Mollets à la presse", "Développé couché (disque)", "Leg extension unilatérale (poulie)",
-    "Machine à abducteurs (poulie)", "Machine à abducteurs (disque)", "Rowing machine à disques"]) assert.ok(hasDemo(nom), `pas de démonstration : ${nom}`);
+    "Machine à abducteurs (poulie)", "Machine à abducteurs (disque)", "Rowing machine à disques",
+    "Dips assis machine (poulie)", "Dips assis machine (disque)"]) assert.ok(hasDemo(nom), `pas de démonstration : ${nom}`);
   // Restent sans démonstration : les curls poignets (pas de poignet articulé). Le rowing machine à
   // disques a la sienne depuis le 27/11/2026 (machine à plastron, choisie par Yoann).
   for (const nom of ["Curl poignets pronation", "Curl poignets supination"]) assert.equal(hasDemo(nom), false, nom);

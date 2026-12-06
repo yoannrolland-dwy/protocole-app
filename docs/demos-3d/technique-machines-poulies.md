@@ -708,6 +708,26 @@ Sources : https://www.strengthlog.com/?p=2529 · https://gravitus.com/guides/exe
 https://puregym.com/exercises/legs/inner-outer-thigh/seated-hip-abduction · https://pubmed.ncbi.nlm.nih.gov/35500965/ ·
 https://www.researchsquare.com/article/rs-8523653/latest
 
+## 15. Dips assis machine (poulie ou disque), ajoutée le 06/12/2026
+
+Remplace l'extension triceps poulie haute dans Upper A (palier, et plus lourd mal au tendon du coude,
+rien sur cette machine, d'après Yoann). Recherche courte du 06/12/2026, en résumé de pages web
+seulement : guides de salle et applications, aucune étude.
+- **Réglage** : siège réglé pour que les poignées soient à hauteur des coudes [guides].
+- **Départ** : assis droit, dos contre le dossier, coudes pliés à ~90° [guides].
+  Animation : 81°.
+- **Poussée** : pousser vers le bas, le coude sert de pivot, sans trop étendre les épaules ; retour
+  lent sans laisser la pile retomber [guides]. Arrivée à ~158° dans l'animation : **[repère
+  d'animation]**, aucune source ne chiffre l'angle de fin.
+- **Prise neutre** (poignées verticales) : celle de la machine choisie par Yoann, cohérente avec sa
+  règle « prises neutres ou pronation ».
+- **Pas retenu** : épaules « tirées en arrière » (un seul guide) ; la consigne de l'animation dit
+  seulement « sans que les épaules montent ».
+
+Sources : https://bodybuilding.com/exercises/dip-machine ·
+https://us.physitrack.com/home-exercise-video/seated-triceps-dip-machine ·
+https://sportskeeda.com/health-and-fitness/how-to-use-seated-dip-machine
+
 ---
 
 ## Ce que la recherche n'a pas pu établir

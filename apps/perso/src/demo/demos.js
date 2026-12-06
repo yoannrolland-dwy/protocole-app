@@ -597,6 +597,27 @@ export const DEMOS = {
     eviter: "Avancer les coudes ou appuyer avec le poids du corps.",
   },
 
+  // Machine « dips assis » (06/12/2026, remplace l'extension dans Upper A) : assis, dos au dossier,
+  // poignées verticales (prise neutre) de part et d'autre du buste. Départ coudes à ~90° derrière le
+  // corps, mains à hauteur des côtes ; arrivée bras presque tendus (~165°), mains le long des hanches.
+  // Angles = repères d'animation estimés (fiche « Dips assis machine » de technique-machines-poulies.md).
+  "Dips assis machine (poulie)": (() => {
+    const pose = (y, z) => ({ root: [0, 0, 0], footL: [0.2, 0.085, 0.45], footR: [-0.2, 0.085, 0.45], kneePoleL: [0.2, 1, 0.6], kneePoleR: [-0.2, 1, 0.6],
+      gripL: [0, 1, 0], gripR: [0, 1, 0], handL: [0.27, y, z], handR: [-0.27, y, z], elbowL: [0.15, 0, -1], elbowR: [-0.15, 0, -1] });
+    return {
+      view: "profilG", active: ["brasL", "brasR"],
+      rest: { points: ["pelvis"], y: 0.45 }, pin: { p: "pelvis", z: 0 },
+      props: { handles: true, boxes: [[0, 0.225, -0.02, 0.35, 0.45, 0.4], [0, 0.85, -0.17, 0.4, 0.6, 0.06]] },
+      frames: [
+        { d: 1.2, hold: 0.4, cue: "Assis, dos contre le dossier, poignées à hauteur des côtes, coudes pliés vers l'arrière, prise neutre", pose: pose(0.8, 0.28) },
+        { d: 1.3, hold: 0.5, cue: "Pousser les poignées vers le bas jusqu'aux bras presque tendus, coudes près du corps", pose: pose(0.475, 0.06) },
+        { d: 2, hold: 0.2, cue: "Remonter en freinant jusqu'aux coudes à angle droit, sans que les épaules montent", pose: pose(0.8, 0.28) },
+      ],
+      sentir: "L'arrière des bras, jusqu'aux coudes presque tendus.",
+      eviter: "Décoller le dos du dossier, pencher le buste pour pousser, ou laisser les épaules monter vers les oreilles en haut.",
+    };
+  })(),
+
   // Arrivée : coudes à la hauteur des épaules, coudes pliés, mains de part et d'autre du front
   // (rotation externe). Prise neutre sur la corde.
   "Face pull": {
@@ -903,6 +924,7 @@ const SAME = {
   "Leg curl unilatéral (poulie)": DEMOS["Leg curl unilatéral"],
   "Leg curl unilatéral (disque)": DEMOS["Leg curl unilatéral"],
   "Machine à abducteurs (disque)": DEMOS["Machine à abducteurs (poulie)"],
+  "Dips assis machine (disque)": DEMOS["Dips assis machine (poulie)"],
   "Presse à cuisses (poulie)": DEMOS["Presse à cuisses"],
   "Presse à cuisses (disque)": DEMOS["Presse à cuisses"],
   "Mollets à la presse (poulie)": DEMOS["Mollets à la presse"],

@@ -115,6 +115,16 @@ export const EXERCISE_LIBRARY = [
     c: "buste penché ou poitrine sur banc incliné · prise neutre, coudes à peine fléchis · sans élan",
     groupe: "epaules", mouvement: "isolation", materiel: "halteres", tendon: null, famille: "rear-delt" },
 
+  // ---- Triceps (06/12/2026, demande de Yoann ; nom et charge choisis par lui) ----
+  // « Dips assis machine (poulie) » remplace l'extension dans Upper A ; la version à disques la
+  // remplace si la machine est prise (même `famille`). L'extension sort d'Upper A (palier, et plus
+  // lourd elle fait mal au tendon du coude) : gardée ici sous son nom d'origine pour son historique
+  // et « Ajouter un exercice », SANS `famille` pour que « Remplacer » ne la propose jamais.
+  { n: "Dips assis machine (disque)", s: 3, r: "10-12", rest: 75, mode: "reps", c: "",
+    groupe: "triceps", mouvement: "isolation", materiel: "disque", tendon: null, famille: "dips-assis" },
+  { n: "Extension triceps poulie haute", s: 3, r: "10-12", rest: 75, mode: "reps", c: "",
+    groupe: "triceps", mouvement: "isolation", materiel: "poulie", tendon: null },
+
   // ---- Curls poignets : sortis d'Upper A et B le 13/11/2026 (douleur aux poignets, choix de
   // Yoann). Gardés ici sous leur nom d'origine, pour leur historique et « Ajouter un exercice ».
   // Sans `famille` : ils ne remplacent rien et rien ne les remplace.

@@ -20,10 +20,10 @@ test("Upper A/B après la spécialisation du 05/10 et le déménagement du core 
   assert.equal(TEMPLATES["Upper A"].exos.length, 8);
   assert.equal(TEMPLATES["Upper B"].exos.length, 8);
   assert.equal(TEMPLATES["Upper A"].exos.map((e) => e.n).join("|"),
-    "Développé incliné haltères|Tirage vertical prise neutre|Rowing barre ou machine|Écarté poulie basse|Élévations latérales poulie|Extension triceps poulie haute|Face pull|Élévations latérales haltères");
+    "Développé incliné haltères|Tirage vertical prise neutre|Rowing barre ou machine|Écarté poulie basse|Élévations latérales poulie|Dips assis machine (poulie)|Face pull|Élévations latérales haltères");
   assert.equal(TEMPLATES["Upper B"].exos.map((e) => e.n).join("|"),
     "Développé couché haltères|Développé militaire haltères|Tirage vertical prise neutre|Écarté poulie basse|Élévations latérales poulie|Rear delt machine (reverse pec deck)|Élévations latérales haltères|Curl marteau (prise neutre)");
-  assert.deepEqual([A["Tirage vertical prise neutre"].s, A["Rowing barre ou machine"].s, A["Élévations latérales haltères"].s, A["Élévations latérales poulie"].s, A["Élévations latérales haltères"].rest, A["Face pull"].s, A["Extension triceps poulie haute"].rest], [3, 3, 3, 2, 60, 2, 75]);
+  assert.deepEqual([A["Tirage vertical prise neutre"].s, A["Rowing barre ou machine"].s, A["Élévations latérales haltères"].s, A["Élévations latérales poulie"].s, A["Élévations latérales haltères"].rest, A["Face pull"].s, A["Dips assis machine (poulie)"].rest], [3, 3, 3, 2, 60, 2, 75]);
   assert.deepEqual([B["Développé militaire haltères"].s, B["Écarté poulie basse"].s, B["Élévations latérales poulie"].s, B["Élévations latérales haltères"].s, B["Élévations latérales poulie"].rest, B["Rear delt machine (reverse pec deck)"].s], [2, 2, 3, 2, 60, 2]);
   // inchangés : développés, rééduc coude
   assert.deepEqual([A["Développé incliné haltères"].s, A["Développé incliné haltères"].r, B["Tirage vertical prise neutre"].s, B["Curl marteau (prise neutre)"].s], [4, "8-10", 4, 3]);
@@ -119,5 +119,22 @@ test("ordre des exercices (10/10/2026) : composés lourds d'abord, isolations en
   for (const t of ["Lower A", "Lower C"]) assert.ok(order(t)[0].startsWith("Iso leg extension"));
   // Upper A : élévations (épaules prioritaires) avant le triceps.
   const a = order("Upper A");
-  assert.ok(a.indexOf("Élévations latérales poulie") < a.indexOf("Extension triceps poulie haute"));
+  assert.ok(a.indexOf("Élévations latérales poulie") < a.indexOf("Dips assis machine (poulie)"));
+});
+
+test("triceps (06/12/2026) : dips assis machine à la place de l'extension, version disque en remplacement", async () => {
+  const { substitutionCandidates } = await import("../src/session/engine.js");
+  const A = TEMPLATES["Upper A"].exos;
+  assert.ok(!Object.values(TEMPLATES).some((t) => (t.exos || []).some((e) => e.n === "Extension triceps poulie haute")));
+  const dips = A.find((e) => e.n === "Dips assis machine (poulie)");
+  assert.deepEqual([dips.s, dips.r, dips.rest, dips.groupe, dips.famille], [3, "10-12", 75, "triceps", "dips-assis"]);
+  assert.equal(DEFAULT_WEIGHTS["Dips assis machine (poulie)"], 80);
+  // Remplacer : seulement la version à disques, jamais l'extension (elle fait mal au tendon du coude).
+  const subs = substitutionCandidates({ nom: dips.n, famille: dips.famille }, TEMPLATES["Upper A"]).map((c) => c.n);
+  assert.deepEqual(subs, ["Dips assis machine (disque)"]);
+  // L'extension garde son nom, son groupe (historique, volume) et sa place dans « Ajouter un exercice ».
+  const ext = catalogEntry("Extension triceps poulie haute");
+  assert.deepEqual([ext.groupe, ext.type, ext.ex.famille], ["triceps", null, undefined]);
+  assert.equal(metaFor("Extension triceps poulie haute").groupe, "triceps");
+  assert.equal(catalogEntry("Dips assis machine (disque)").groupe, "triceps");
 });

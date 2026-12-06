@@ -174,3 +174,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 ## Décembre 2026 → [2026-12.md](2026-12.md)
 
 - Priorités musculaires : épaules + pecs, dos en entretien, dans le contexte du coach (03/12/2026, sans nouvelle version)
+- Triceps : dips assis machine à la place de l'extension poulie dans Upper A, version disque en remplacement (06/12/2026, apps/perso v3.196.0)
