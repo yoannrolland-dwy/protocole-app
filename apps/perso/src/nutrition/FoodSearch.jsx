@@ -109,13 +109,20 @@ const val = (v, suffix = "") => (v === null || v === undefined ? "—" : `${v}${
 const kcalFor = (per100, q) =>
   per100?.kcal === null || per100?.kcal === undefined ? null : Math.round((per100.kcal * q) / 100);
 
+// 06/12/2026 (Yoann) : P, G, L et Fib aussi, pour la quantité réglée, sous les calories.
 function KcalPreview({ per100, q }) {
+  const m = macrosAt(per100, Number(q) || 0);
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-      <Label>Calories</Label>
-      <span style={{ fontFamily: C.mono, fontSize: 20, fontWeight: 800, color: C.accent }}>
-        {val(kcalFor(per100, q))}<span style={{ fontSize: 13, color: C.muted, fontWeight: 700 }}> kcal</span>
-      </span>
+    <div style={{ display: "grid", gap: 4 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+        <Label>Calories</Label>
+        <span style={{ fontFamily: C.mono, fontSize: 20, fontWeight: 800, color: C.accent }}>
+          {val(kcalFor(per100, q))}<span style={{ fontSize: 13, color: C.muted, fontWeight: 700 }}> kcal</span>
+        </span>
+      </div>
+      <div style={{ fontFamily: C.mono, fontSize: 14, color: C.text2, display: "flex", flexWrap: "wrap", columnGap: 12, justifyContent: "flex-end" }}>
+        <span>P{val(m.prot)}</span><span>G{val(m.gluc)}</span><span>L{val(m.lip)}</span><span>Fib{val(m.fib)}</span>
+      </div>
     </div>
   );
 }

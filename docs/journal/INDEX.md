@@ -176,3 +176,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Priorités musculaires : épaules + pecs, dos en entretien, dans le contexte du coach (03/12/2026, sans nouvelle version)
 - Triceps : dips assis machine à la place de l'extension poulie dans Upper A, version disque en remplacement (06/12/2026, apps/perso v3.196.0)
 - Recettes : macros (P, G, L, Fib) de chaque ingrédient sur la fiche et en modification (06/12/2026, apps/perso v3.197.0)
+- Recettes : macros aussi dans l'écran de quantité d'un ingrédient (06/12/2026, apps/perso v3.198.0)
