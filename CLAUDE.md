@@ -6,8 +6,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.199.0, commit `fc4dabe`, le 07/12/2026 à 9 h 35 (scores de sommeil et d'énergie
-  calés sur Samsung Health, fin de « short sleeper »). Avant : v3.198.0, commit `6e5c120`, le 06/12/2026 à 21 h 34 (recettes : macros aussi dans
+- **Installé sur le S25** : v3.199.0, commit `6536107`, le 07/12/2026 à 9 h 35 (scores de sommeil et d'énergie
+  calés sur Samsung Health, fin de « short sleeper » ; APK construit depuis le commit local `fc4dabe`,
+  même code, seuls des commentaires ont changé avant l'envoi). Avant : v3.198.0, commit `6e5c120`, le 06/12/2026 à 21 h 34 (recettes : macros aussi dans
   l'écran de quantité d'un ingrédient). Avant : v3.197.0, commit `5c7112e`, le 06/12/2026 à 21 h 25 (recettes : macros P, G, L,
   Fib de chaque ingrédient, sur la fiche et en modification). Avant : v3.196.0, commit `0089c86`, le 06/12/2026 à 10 h 37 (dips assis machine à la place
   de l'extension poulie dans Upper A, version disque en remplacement). Avant : v3.195.0, commit `da98ffa`, le
@@ -36,7 +37,7 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` en avance sur `origin/dev` (v3.199.0 pas encore poussée), rien de mis de côté.
+- **Git** : `dev` = `origin/dev` (v3.199.0 poussée le 07/12/2026), dossier propre, rien de mis de côté.
   `main` a été aligné sur `dev` le 06/12/2026 au soir (`135897b`, v3.198.0), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
