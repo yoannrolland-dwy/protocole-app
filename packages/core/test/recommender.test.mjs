@@ -144,3 +144,10 @@ test("basket planifié : « jour du match » un dimanche de match, « jour de l'
   const fixed = recommendSessions(base({ basketSchedule: { weekly: [dow], matchDates: [] } })).suggestions.find((s) => s.type === "Basket");
   assert.ok(fixed.reason.startsWith("C'est le jour de l'entraînement"), fixed.reason);
 });
+
+test("score d'énergie (07/12/2026) : sous 75 → séance allégée conseillée ; 75 et plus, ou score incomplet → rien", () => {
+  const reasons = (energy) => recommendSessions(base({ energy })).suggestions.map((s) => s.reason || "").join(" ");
+  assert.match(reasons({ status: "ok", total: 74 }), /Score d'énergie bas \(74\/100\)/);
+  assert.doesNotMatch(reasons({ status: "ok", total: 75 }), /Score d'énergie bas/);
+  assert.doesNotMatch(reasons({ status: "insufficient" }), /Score d'énergie bas/);
+});

@@ -146,22 +146,28 @@ test("point 9 : après un palier, les jours d'avant ne paraissent plus hors cibl
   assert.equal(rows.find((r) => r.d === d(6).slice(5)).cible_kc, 2800);
 });
 
-// --- Point 10 : petit dormeur, phrases périmées ------------------------------------------------
+// --- Point 10, révisé le 07/12/2026 : fin de « short sleeper » ----------------------------------
 
-test("point 10 : aucune durée de nuit présentée comme un signal ; règles retirées absentes du contexte", () => {
+test("mauvaise nuit (07/12/2026) : moins de 6 h OU qualité 2/4 ou moins, au Coach et au recommandeur", () => {
+  // 7 nuits de 5 h 12, qualité 4 : courtes, donc mauvaises depuis l'abandon de « short sleeper ».
   const sleep = Array.from({ length: 7 }, (_, i) => ({ date: d(i), hours: 5.2, quality: 4 }));
   const p = buildCoachPrompt({ ...base, sleep }, "");
   const s = summaryOf(p.user);
-  assert.deepEqual(Object.keys(s.sommeil).sort(), ["heures_moy_7j", "qualite_moy_7j"]);
-  assert.doesNotMatch(p.user + p.system, /pire_nuit|nuits_sous_6h/);
+  assert.deepEqual(Object.keys(s.sommeil).sort(), ["heures_moy_7j", "mauvaises_nuits_7j", "qualite_moy_7j"]);
+  assert.equal(s.sommeil.mauvaises_nuits_7j, 7);
+  assert.doesNotMatch(p.user + p.system, /pire_nuit|nuits_sous_6h|short sleeper|petit dormeur/);
+  assert.match(p.system, /moins de 6 h de sommeil réel/);
   assert.doesNotMatch(p.system, /expositions genou|jour d'un Upper/);
   assert.match(p.system, /tirage ou de flexion du coude/);
-  // Recommandeur : deux nuits de mauvaise QUALITÉ → la phrase ne parle plus de nuits « courtes ».
-  const bad = [{ date: T0, hours: 7.5, quality: 1 }, { date: d(1), hours: 7.5, quality: 2 }];
+  // Recommandeur : une nuit longue mais hachée ET une nuit courte de bonne qualité comptent toutes
+  // les deux ; une nuit de 6 h 30 de qualité 3 ne compte pas.
+  const bad = [{ date: T0, hours: 7.5, quality: 1 }, { date: d(1), hours: 5.5, quality: 4 }, { date: d(2), hours: 6.5, quality: 3 }];
   const reco = recommendSessions({ training: [], knee: [{ date: T0, pain: 1, baseline: true }], sleep: bad, targets: DEFAULT_TARGETS, limit: Infinity });
   const rest = reco.suggestions.find((x) => x.type === "Mobilité");
-  assert.match(rest.reason, /2 nuits de mauvaise qualité/);
-  assert.doesNotMatch(rest.reason, /courtes/);
+  assert.match(rest.reason, /2 mauvaises nuits sur les 3 derniers jours/);
+  // Nuit de la veille courte mais de bonne qualité : la séance est allégée.
+  const short = recommendSessions({ training: [], knee: [{ date: T0, pain: 1, baseline: true }], sleep: [{ date: T0, hours: 5.5, quality: 4 }], targets: DEFAULT_TARGETS, limit: Infinity });
+  assert.ok(short.suggestions.some((x) => /Mauvaise nuit \(5h30, qualité 4\/4\)/.test(x.reason)), "nuit courte signalée");
 });
 
 // --- Point 11 : plateau sur la mobilité et la coiffe ---------------------------------------------

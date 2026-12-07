@@ -104,8 +104,9 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   Upper/Lower/Basket/Escalade (jamais à Repos, qui en profite au contraire) ;
   silencieux si la donnée est absente, pour ne pas punir une simple absence de
   saisie comme le fait le genou. **Seuils révisés le 13-17/08/2026, voir le
-  chantier dédié plus bas** : le sommeil ne compte QUE par sa qualité (≤2/4),
-  jamais par la durée (short sleeper) ; la charge courte est passée de 3 à
+  chantier dédié plus bas** : depuis le 07/12/2026, une mauvaise nuit = moins
+  de 6 h de sommeil réel OU qualité ≤2/4 (`isPoorNight` ; du 13/08 au 07/12/2026,
+  seule la qualité comptait, règle « short sleeper » abandonnée) ; la charge courte est passée de 3 à
   **7 séances sur 3 jours** (la normale de Yoann monte à 2 séances/jour).
   (2) Fenêtre de sèche (`isCutWindow`) : pénalise
   Basket (−10) et Escalade (−8) — les deux options à impact/tirage visées

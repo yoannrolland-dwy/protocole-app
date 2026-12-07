@@ -236,7 +236,8 @@ test("requête de Jeffrey : règles avant la personnalité, cache sur 3 points, 
   const [rules, persona, dataBlock] = r.system;
   assert.match(rules.text, /Le ton ne change jamais les faits/);
   assert.match(rules.text, /Une alerte est toujours dite clairement/);
-  assert.match(rules.text, /petit dormeur/);
+  assert.match(rules.text, /moins de 6 h de sommeil réel/);
+  assert.doesNotMatch(rules.text, /petit dormeur/);
   assert.match(rules.text, /profil test/); // contexte permanent du coach repris tel quel
   assert.match(persona.text, /Jeffrey/);   // personnalité d'amorçage quand rien n'est écrit
   assert.match(dataBlock.text, /SEANCES_AUTORISEES/);

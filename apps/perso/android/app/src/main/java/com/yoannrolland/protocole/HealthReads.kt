@@ -103,6 +103,11 @@ object HealthReads {
             var asleepMinSum = 0.0
             var periodeMinSum = 0.0
             var anyStages = false
+            // Détail par phase (07/12/2026, scores façon Samsung Health) : minutes de sommeil
+            // profond (5), paradoxal (6), léger (4) et d'éveil au lit (1 et 7 ; « hors du lit »,
+            // 3, n'est pas compté, comme dans Samsung Health). Vérifié le 07/12/2026 sur une nuit :
+            // à une minute près de ce qu'affiche Samsung Health, pour chaque phase.
+            val stageMin = DoubleArray(8)
 
             group.forEach { r ->
                 val periodeMin = (r.endTime.epochSecond - r.startTime.epochSecond) / 60.0
@@ -115,6 +120,9 @@ object HealthReads {
                     asleepMinSum += asleepMin
                     periodeMinSum += periodeMin
                     anyStages = true
+                    r.stages.forEach { s ->
+                        if (s.stage in 0..7) stageMin[s.stage] += (s.endTime.epochSecond - s.startTime.epochSecond) / 60.0
+                    }
                 }
             }
 
@@ -134,6 +142,16 @@ object HealthReads {
                 .put("hours", totalHours)
                 .put("dureeReelle", anyStages)
             if (quality != null) entry.put("quality", quality)
+            if (anyStages) {
+                entry.put("deep", Math.round(stageMin[5]).toInt())
+                    .put("rem", Math.round(stageMin[6]).toInt())
+                    .put("light", Math.round(stageMin[4]).toInt())
+                    .put("awake", Math.round(stageMin[1] + stageMin[7]).toInt())
+            }
+            // Heures locales du coucher (début du premier segment) et du lever (fin du dernier).
+            val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+            entry.put("bed", group.minOf { it.startTime }.atZone(ZoneId.systemDefault()).format(hm))
+                .put("wake", group.maxOf { it.endTime }.atZone(ZoneId.systemDefault()).format(hm))
             out.put(day, entry)
         }
         return JSObject().put("days", out).put("naps", napsOut)

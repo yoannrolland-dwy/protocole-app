@@ -31,8 +31,16 @@ export function withFreshSteps(log, fresh, today) {
 
 // `quality` n'est présent que les nuits avec le détail par phase : absent, une note saisie à la
 // main pour ce jour-là n'est pas touchée.
+// Détail de la nuit (07/12/2026, scores façon Samsung Health) : minutes de sommeil profond,
+// paradoxal, léger et d'éveil, heures de coucher et de lever ("HH:MM"), gardés seulement quand
+// Health Connect les fournit.
+const SLEEP_DETAIL = ["deep", "rem", "light", "awake", "bed", "wake"];
 export const mergeSleep = (log, byDate) =>
-  each(byDate, log, (next, date, d) => upsert(next, { date, hours: round(d.hours, 2), ...(d.quality != null ? { quality: d.quality } : {}), source: "healthconnect" }));
+  each(byDate, log, (next, date, d) => upsert(next, {
+    date, hours: round(d.hours, 2), ...(d.quality != null ? { quality: d.quality } : {}),
+    ...Object.fromEntries(SLEEP_DETAIL.filter((k) => d[k] != null).map((k) => [k, d[k]])),
+    source: "healthconnect",
+  }));
 
 // `time` (heure de pesée, 08/10/2026) seulement quand Health Connect la fournit. Rattrapage de
 // l'heure seule (90 j) sur les pesées déjà présentes hors fenêtre de synchro.

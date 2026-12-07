@@ -31,6 +31,7 @@ import { sessionLoad, sessionGene, geneZoneLabel, GENE_THRESHOLD } from "./sessi
 import { isCutWindow } from "./targets.js";
 import { exerciseSessions, exerciseTrend } from "./training.js";
 import { metaFor } from "./session/exoMeta.js";
+import { isPoorNight } from "./energy.js";
 
 // Flexion du coude CHARGÉE (04/10/2026, demande de Yoann) : ce qui empêche l'escalade le même
 // jour n'est plus le TYPE de séance (« Upper fait aujourd'hui ») mais ce qui a été réellement
@@ -278,15 +279,13 @@ export function recommendSessions({ training, knee, elbow, zones, sleep, targets
   // de sécurité. Pas de donnée = pas de pénalité (silencieux), pour ne pas punir une simple
   // absence de saisie comme le ferait le genou.
   //
-  // Signal = UNIQUEMENT le score de qualité, jamais la durée seule (07/08/2026, retour de
-  // Yoann) : il est short sleeper — dormir moins de 6h est normal pour lui, pas un signe de
-  // fatigue. Le score qualité (1-4, calculé nativement depuis les phases de sommeil +
-  // l'efficacité, voir HealthNutritionPlugin.kt) reste le signal fiable. Avant ce correctif,
-  // `hours < 6` déclenchait la pénalité même sur une nuit courte de bonne qualité.
+  // Signal = `isPoorNight` (energy.js) depuis le 07/12/2026 : moins de 6 h de sommeil réel OU
+  // qualité 2/4 ou moins. Du 07/08 au 07/12/2026, seule la qualité comptait (règle « short
+  // sleeper ») ; Yoann l'a abandonnée pour privilégier le sommeil et la récupération.
   const lastNight = (sleep || []).slice().sort(byDate).pop();
   const lastNightFresh = lastNight && daysBetween(lastNight.date, t0) <= 1;
-  const sleepPoor = lastNightFresh && lastNight.quality != null && lastNight.quality <= 2;
-  const sleepNote = sleepPoor ? `Sommeil de qualité faible (${fmtHM(lastNight.hours)}, qualité ${lastNight.quality}/4) → séance allégée ou repos conseillé.` : null;
+  const sleepPoor = lastNightFresh && isPoorNight(lastNight);
+  const sleepNote = sleepPoor ? `Mauvaise nuit (${fmtHM(lastNight.hours)}${lastNight.quality != null ? `, qualité ${lastNight.quality}/4` : ""}) → séance allégée ou repos conseillé.` : null;
 
   // Charge des 3 derniers jours (fatigue à court terme) — distinct du volume 7 j déjà
   // utilisé plus haut : plusieurs séances sur 3 jours signale une fatigue qu'une moyenne
@@ -305,10 +304,11 @@ export function recommendSessions({ training, knee, elbow, zones, sleep, targets
   // optionnel et additif (absent → aucun effet, comportement identique à avant ce
   // paramètre) ; un score "insufficient" (donnée manquante, ex. FC repos jamais
   // synchronisée) n'est PAS pénalisé non plus, pour ne jamais punir une absence de saisie
-  // comme le ferait le genou. Seuil (50/100) choisi à mi-chemin des paliers "correct"/
-  // "risque" du score de sommeil (même échelle de lecture) — à ajuster une fois le score
-  // validé sur plusieurs semaines réelles.
-  const energyLow = energy?.status === "ok" && energy.total < 50;
+  // comme le ferait le genou. Seuil 75/100 choisi par Yoann le 07/12/2026, quand le score a
+  // été calé sur Samsung Health : sous 75, Samsung lit « Correct » et conseille déjà d'y aller
+  // doucement. Avant : 50, sur l'ancien score, qui ne déclenchait
+  // presque jamais.
+  const energyLow = energy?.status === "ok" && energy.total < 75;
   const energyNote = energyLow ? `Score d'énergie bas (${energy.total}/100) → séance allégée ou repos conseillé.` : null;
 
   // Fenêtre d'objectif (sèche avant vacances) : la règle du profil est de ne jamais AJOUTER
@@ -534,12 +534,11 @@ export function recommendSessions({ training, knee, elbow, zones, sleep, targets
   const decliningExos = [...recentExoNames].filter((nom) => exerciseTrend(exerciseSessions(training, nom)).key === "down");
   const perfDrift = decliningExos.length >= 2;
 
-  // Signal 3 — tendance de sommeil : au moins 2 nuits de mauvaise QUALITÉ sur les 3 derniers
-  // jours (contre une seule nuit pour `sleepPoor`, même signal qualité-seule, voir plus
-  // haut). Jamais la durée seule : Yoann est short sleeper, moins de 6h n'est pas un signe
-  // de fatigue pour lui — seul le score qualité (calculé nativement) est fiable.
+  // Signal 3 — tendance de sommeil : au moins 2 mauvaises nuits sur les 3 derniers jours
+  // (contre une seule nuit pour `sleepPoor`, même règle `isPoorNight` depuis le 07/12/2026 :
+  // moins de 6 h de sommeil réel ou qualité 2/4 ou moins).
   const recentNights = within(sleep || [], 2);
-  const poorNights = recentNights.filter((n) => n.quality != null && n.quality <= 2).length;
+  const poorNights = recentNights.filter(isPoorNight).length;
   const sleepDrift = poorNights >= 2;
 
   const driftSignals = [kneeRed, perfDrift, sleepDrift].filter(Boolean).length;
@@ -553,7 +552,7 @@ export function recommendSessions({ training, knee, elbow, zones, sleep, targets
   }
   if (!kneeRed && sleepDrift) {
     restScore += 14;
-    restReason += ` ${poorNights} nuits de mauvaise qualité sur les 3 derniers jours.`;
+    restReason += ` ${poorNights} mauvaises nuits sur les 3 derniers jours.`;
   }
   // Repère soft : ne pèse vraiment que si les 3 signaux ci-dessus restent propres — un
   // streak à signaux propres n'empêche jamais une suggestion d'entraînement, il fait

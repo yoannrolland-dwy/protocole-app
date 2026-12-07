@@ -12,6 +12,15 @@ import { stepsByLocalDay } from "@rawcare/core/steps";
 // permissions READ_NUTRITION/READ_HYDRATION restent déclarées côté Android tant que M7
 // (retrait des permissions) n'est pas fait — coupure de LECTURE seulement ici.
 const SYNC_DAYS = 14;
+// Sommeil sur 60 jours (07/12/2026) : les scores façon Samsung comparent la nuit à la semaine
+// précédente et ont besoin des heures de coucher (`bed`) ; le bilan « sommeil et énergie » regarde
+// 60 jours. Une fenêtre large répare aussi les nuits tronquées par l'ancien défaut de bord de
+// fenêtre (voir plus bas). Quelques enregistrements par nuit : coût négligeable.
+const SLEEP_DAYS = 60;
+// Détail d'une nuit (07/12/2026) : minutes par phase, heures de coucher et de lever. Présent
+// seulement quand Health Connect a le détail par phase (et les heures quand elles sont connues).
+const SLEEP_DETAIL = ["deep", "rem", "light", "awake", "bed", "wake"];
+const sleepDetail = (d) => Object.fromEntries(SLEEP_DETAIL.filter((k) => d[k] != null).map((k) => [k, d[k]]));
 // `d` est un objet Date : lire ses champs LOCAUX (pas `.toISOString()`, qui bascule en UTC
 // et redécale la date — voir le commentaire plus bas sur les bornes de requête).
 const toKey = (d) => localDateKey(d);
@@ -73,6 +82,14 @@ export async function syncHealthConnect() {
   const localMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const end = new Date(localMidnight); end.setDate(end.getDate() + 1);
   const start = new Date(localMidnight); start.setDate(start.getDate() - (SYNC_DAYS - 1));
+  // Sommeil (07/12/2026) : lu sur SLEEP_DAYS jours, avec UN JOUR DE MARGE avant
+  // le premier jour gardé. Sans cette marge, la nuit du jour le plus ancien de la fenêtre perdait
+  // son segment commencé la veille au soir, et ce morceau écrasait la vraie nuit dans `sleepLog`
+  // (constaté sur plusieurs nuits : moins d'une heure gardée au lieu d'une nuit complète). La marge est lue
+  // puis écartée, comme pour les pas.
+  const sleepFirst = new Date(localMidnight); sleepFirst.setDate(sleepFirst.getDate() - (SLEEP_DAYS - 1));
+  const sleepStart = new Date(sleepFirst); sleepStart.setDate(sleepStart.getDate() - 1);
+  const sleepMinKey = toKey(sleepFirst);
   const stepsByDate = {};
   const sleepByDate = {};
   const weightByDate = {};
@@ -115,19 +132,20 @@ export async function syncHealthConnect() {
     }
 
     if (canSleep) {
-      // Lecteur natif plutôt que Health.readSamples("sleep") : ce dernier ne rapporte que la
-      // période (coucher→réveil), jamais le détail par phase — donc jamais de durée réelle ni
-      // de qualité calculable. Voir HealthNutritionPlugin.readSleep().
+      // Lecteur natif plutôt que Health.readSamples("sleep") : il regroupe les segments par nuit,
+      // écarte les siestes et calcule durée réelle, qualité et détail par phase.
+      // Voir HealthNutritionPlugin.readSleep().
       const { days, naps } = await HealthNutrition.readSleep({
-        startDate: start.toISOString(), endDate: end.toISOString(),
+        startDate: sleepStart.toISOString(), endDate: end.toISOString(),
       });
       Object.entries(days || {}).forEach(([date, d]) => {
-        sleepByDate[date] = { hours: round2(d.hours), ...(d.quality != null ? { quality: d.quality } : {}) };
+        if (date < sleepMinKey) return;
+        sleepByDate[date] = { hours: round2(d.hours), ...(d.quality != null ? { quality: d.quality } : {}), ...sleepDetail(d) };
       });
       // Siestes détectées par la montre (23/09/2026, gestion des siestes) : déjà exclues du
       // calcul de nuit côté natif (voir HealthNutritionPlugin.readSleep/isNap), remontées ici
       // à part sous leur propre date calendaire.
-      Object.entries(naps || {}).forEach(([date, minutes]) => { napsByDate[date] = minutes; });
+      Object.entries(naps || {}).forEach(([date, minutes]) => { if (date >= sleepMinKey) napsByDate[date] = minutes; });
     }
 
     if (canWeight) {
@@ -145,10 +163,16 @@ export async function syncHealthConnect() {
     }
 
     if (canRhr) {
+      // FC de nuit : SYNC_DAYS jours seulement (le score d'énergie compare à la semaine d'avant,
+      // et `rhrLog` garde ce qui a déjà été lu), car la FC continue est bien plus lourde à lire
+      // que le sommeil. Même jour de marge que le sommeil : la nuit du jour le plus ancien commence
+      // la veille au soir.
+      const rhrStart = new Date(start); rhrStart.setDate(rhrStart.getDate() - 1);
+      const rhrMinKey = toKey(start);
       const { days } = await HealthNutrition.readRestingHeartRate({
-        startDate: start.toISOString(), endDate: end.toISOString(),
+        startDate: rhrStart.toISOString(), endDate: end.toISOString(),
       });
-      Object.entries(days || {}).forEach(([date, bpm]) => { rhrByDate[date] = bpm; });
+      Object.entries(days || {}).forEach(([date, bpm]) => { if (date >= rhrMinKey) rhrByDate[date] = bpm; });
     }
   } catch (e) {
     return { status: "error", message: String(e) };

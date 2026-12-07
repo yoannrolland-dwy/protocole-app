@@ -10,6 +10,7 @@
 
 import { today, nowHM, byDate, daysBetween, shiftDateKey, round, lastN } from "../dateUtils.js";
 import { recommendSessions } from "../recommender.js";
+import { isPoorNight, computeSleepScore } from "../energy.js";
 import { buildZones, DEFAULT_ZONES } from "../pain.js";
 import { exoProgress } from "../training.js";
 import { volumeForCoach, PRIORITY_GROUPS, VOLUME_TARGET } from "../volume.js";
@@ -281,7 +282,7 @@ export function buildCoachPrompt(data, note) {
     hier: y, aujourdhui: today(), heure_analyse: nowHM(),
     poids: { hier: wYest?.kg ?? null, aujourdhui: wToday?.kg ?? null,
       delta: (wYest?.kg != null && wToday?.kg != null) ? round(wToday.kg - wYest.kg) : null },
-    sommeil_nuit_derniere: sToday ? { heures: round(sToday.hours, 2), qualite: sToday.quality ?? null } : null,
+    sommeil_nuit_derniere: sToday ? { heures: round(sToday.hours, 2), qualite: sToday.quality ?? null, score: computeSleepScore(sToday) } : null,
     sommeil_avant_hier: sYest ? { heures: round(sYest.hours, 2), qualite: sYest.quality ?? null } : null,
     // `alcool_g` (T5, 04/10/2026) : grammes d'alcool loggés via la saisie libre — ajouté
     // seulement si > 0 (prompt identique à avant sinon). Jamais une cible.
@@ -311,8 +312,9 @@ export function buildCoachPrompt(data, note) {
     // envoyés en plus et n'apportaient rien de plus que ce que le JS calcule ici.
     sommeil: {
       heures_moy_7j: avgKey(win(sleep, 0, 6), "hours"), qualite_moy_7j: avgKey(win(sleep, 0, 6), "quality"),
-      // `pire_nuit_7j` et `nuits_sous_6h_7j` retirés (audit du 10/11/2026, point 10) : Monsieur est
-      // un petit dormeur, la durée seule n'est jamais un signal ; seule la qualité compte.
+      // Mauvaises nuits (07/12/2026, fin de la règle « short sleeper ») : moins de 6 h de sommeil
+      // réel ou qualité 2/4 ou moins, même règle que le recommandeur (`isPoorNight`).
+      mauvaises_nuits_7j: win(sleep, 0, 6).filter(isPoorNight).length,
     },
     pas_moy_7j: steps7 != null ? Math.round(steps7) : null,
     seances_7j: sessCount(0, 6), seances_14j: sessCount(0, 13),

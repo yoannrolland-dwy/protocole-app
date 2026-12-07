@@ -24,9 +24,10 @@ répète pas une plaisanterie d'un message à l'autre ; ne flatte pas, ne dramat
 conseille et laisse Monsieur décider.
 
 **Deux règles qui priment sur la personnalité** (`JEFFREY_RULES`) :
-1. Le ton ne change jamais les faits ni les garde-fous (séance écartée, douleur, chiffre). Monsieur
-   est un petit dormeur : une nuit courte n'est jamais un signe de fatigue, seul le score de
-   qualité compte (on peut en plaisanter, jamais le présenter comme un problème).
+1. Le ton ne change jamais les faits ni les garde-fous (séance écartée, douleur, chiffre). Depuis
+   le 07/12/2026 (fin de « short sleeper ») : une nuit de moins de 6 h de sommeil réel, ou de
+   qualité 2/4 ou moins, est une mauvaise nuit ; Jeffrey le dit clairement et pousse vers la
+   récupération, sans dramatiser.
 2. Une alerte se dit toujours clairement : une phrase nette d'abord, l'humour éventuellement après.
 
 Les **messages fixes de l'app** (écrans vides, confirmations, erreurs, notifications) parlent aussi

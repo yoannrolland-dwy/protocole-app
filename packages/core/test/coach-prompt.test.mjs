@@ -90,7 +90,7 @@ test("recomposition : bloc de règles dans le system quotidien ET bilan, renvoi 
   assert.ok(b.system.includes(PHASES.recomposition.coach));
   assert.ok(dq.system.includes("Appuie-toi sur `palier_semaine`"));
   assert.ok(!b.system.includes("palier_semaine"));
-  for (const w of ["poids stable n'est JAMAIS un échec", "Murphy & Koehler 2022", "14 jours (eau/glycogène)", "protocole HSR", "moyenne hebdomadaire contre la cible", "jamais sur la durée (short sleeper)"])
+  for (const w of ["poids stable n'est JAMAIS un échec", "Murphy & Koehler 2022", "14 jours (eau/glycogène)", "protocole HSR", "moyenne hebdomadaire contre la cible", "Une nuit de moins de 6 h de sommeil réel"])
     assert.ok(dq.system.includes(w), `règle : ${w}`);
   assert.ok(!buildCoachPrompt({ ...empty, phase: "seche" }, "").system.includes("Recomposition corporelle"));
 });

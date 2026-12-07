@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.198.0, commit `6e5c120`, le 06/12/2026 à 21 h 34 (recettes : macros aussi dans
+- **Installé sur le S25** : v3.199.0, commit `fc4dabe`, le 07/12/2026 à 9 h 35 (scores de sommeil et d'énergie
+  calés sur Samsung Health, fin de « short sleeper »). Avant : v3.198.0, commit `6e5c120`, le 06/12/2026 à 21 h 34 (recettes : macros aussi dans
   l'écran de quantité d'un ingrédient). Avant : v3.197.0, commit `5c7112e`, le 06/12/2026 à 21 h 25 (recettes : macros P, G, L,
   Fib de chaque ingrédient, sur la fiche et en modification). Avant : v3.196.0, commit `0089c86`, le 06/12/2026 à 10 h 37 (dips assis machine à la place
   de l'extension poulie dans Upper A, version disque en remplacement). Avant : v3.195.0, commit `da98ffa`, le
@@ -35,13 +36,13 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` = `origin/dev` (v3.198.0 poussée le 06/12/2026), dossier propre, rien de mis de côté.
+- **Git** : `dev` en avance sur `origin/dev` (v3.199.0 pas encore poussée), rien de mis de côté.
   `main` a été aligné sur `dev` le 06/12/2026 au soir (`135897b`, v3.198.0), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 481 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 490 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
@@ -84,13 +85,14 @@ cosmétiques) :
   supination limitée (chin-ups). L'escalade compte comme charge de tirage
   significative pour le coude.
 
-**Deux traits physiologiques à ne jamais traiter comme des anomalies** (précisés
-le 13-17/08/2026, après que l'app les ait signalés à tort) :
-- **Short sleeper** : dormir moins de 6 h en moyenne est NORMAL pour moi, ce
-  n'est pas un signal de fatigue ni de mauvaise récupération. Le seul signal
-  fiable est le **score de qualité 1-4** (calculé depuis les phases de sommeil,
-  voir `docs/journal/2026-09.md`), jamais la durée seule. Le recommandeur ET le Coach IA suivent
-  cette règle — ne pas réintroduire de seuil sur les heures.
+**Sommeil (règle du 07/12/2026, qui remplace « short sleeper »)** : Yoann a abandonné la
+règle « short sleeper » pour privilégier le sommeil et la récupération. Une **mauvaise nuit**
+= moins de 6 h de sommeil réel OU qualité 2/4 ou moins (`isPoorNight`, `energy.js`) ; le
+recommandeur, le Coach et JEFFREY suivent cette règle. Scores de sommeil et d'énergie calqués
+sur Samsung Health (section du 07/12/2026 de `docs/journal/2026-12.md`).
+
+**Un trait physiologique à ne jamais traiter comme une anomalie** (précisé le 13-17/08/2026,
+après que l'app l'ait signalé à tort) :
 - **Athlète, pas pratiquant occasionnel** : ma normale va jusqu'à **2 séances
   par jour** (soit 4-6 sur 3 jours), et m'entraîner 5 jours d'affilée n'a rien
   d'un excès. Les seuils de "charge élevée" du recommandeur sont calibrés

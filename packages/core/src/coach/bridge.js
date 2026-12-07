@@ -140,7 +140,9 @@ function formeOf({ facts, energy, napMinutes }) {
   const nuit = r.sommeil_nuit_derniere;
   const rhr = (energy?.modules || []).find((m) => m.key === "rhr");
   return {
-    nuit: nuit ? { ...nuit, score: computeSleepScore({ hours: nuit.heures, quality: nuit.qualite }) } : null,
+    // Score déjà calculé sur la nuit complète (phases comprises) dans `buildCoachPrompt` ; repli
+    // sur la seule durée pour des faits d'avant le 07/12/2026.
+    nuit: nuit ? { ...nuit, score: nuit.score ?? computeSleepScore({ hours: nuit.heures, quality: nuit.qualite }) } : null,
     sommeil_7j: s.sommeil ?? null,
     sieste_min: napMinutes ?? null,
     poids: { ...(r.poids || {}), ...(s.poids ? { moy_7j: s.poids.moy_7j, moy_7j_precedents: s.poids.moy_7j_precedents, tendance_kg_sur_semaine: s.poids.tendance_kg_sur_semaine } : {}), phase: s.phase ?? null, poids_cible: s.poids_cible ?? null },

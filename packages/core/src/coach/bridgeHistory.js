@@ -168,7 +168,7 @@ export function dayFacts(date, data, { today, heure, planFor, recommandeur = nul
     const k = findDay(data.knee, date);
     out.eau_ml = findDay(data.macros, date)?.water ?? null;
     out.pas = findDay(data.steps, date)?.count ?? null;
-    out.sommeil_nuit_precedente = s ? { heures: round1(s.hours), qualite: s.quality ?? null, score: computeSleepScore({ hours: s.hours, quality: s.quality }) } : null;
+    out.sommeil_nuit_precedente = s ? { heures: round1(s.hours), qualite: s.quality ?? null, score: computeSleepScore(s) } : null;
     out.sieste_min = findDay(data.naps, date)?.minutes ?? null;
     out.poids_kg = findDay(data.weight, date)?.kg ?? null;
     out.genou = k ? { douleur: k.pain ?? null, base_ok: k.baseline !== false } : null;
