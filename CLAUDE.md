@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.199.0, commit `6536107`, le 07/12/2026 à 9 h 35 (scores de sommeil et d'énergie
+- **Installé sur le S25** : v3.200.0, commit `a9bd0f7`, le 08/12/2026 à 12 h 50 (escalade : un tirage
+  ajouté à une séance Mobilité la bloque aussi). Avant : v3.199.0, commit `6536107`, le 07/12/2026 à 9 h 35 (scores de sommeil et d'énergie
   calés sur Samsung Health, fin de « short sleeper » ; APK construit depuis le commit local `fc4dabe`,
   même code, seuls des commentaires ont changé avant l'envoi). Avant : v3.198.0, commit `6e5c120`, le 06/12/2026 à 21 h 34 (recettes : macros aussi dans
   l'écran de quantité d'un ingrédient). Avant : v3.197.0, commit `5c7112e`, le 06/12/2026 à 21 h 25 (recettes : macros P, G, L,
@@ -37,13 +38,13 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` = `origin/dev` (v3.199.0 poussée le 07/12/2026), dossier propre, rien de mis de côté.
+- **Git** : `dev` = `origin/dev` (v3.200.0 poussée le 08/12/2026), dossier propre, rien de mis de côté.
   `main` a été aligné sur `dev` le 07/12/2026 au matin (`66d1c00`, v3.199.0), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 490 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 491 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
