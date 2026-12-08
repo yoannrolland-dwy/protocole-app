@@ -109,6 +109,14 @@ test("heavyPullDoneOn : rowing coché vs non coché, variante bibliothèque, cur
   assert.deepEqual(heavyPullDoneOn([session(day, "Mobilité", [exo("Iso flexion coude prise marteau + supination", true)])], day), []);
 });
 
+test("escalade (08/12/2026) : tirages cochés dans une séance Mobilité → escalade à éviter", () => {
+  const mob = session(T0, "Mobilité", [exo("Iso flexion coude prise marteau + supination", true), exo("Tirage vertical prise neutre", true), exo("Rowing barre ou machine", true)]);
+  assert.deepEqual(heavyPullDoneOn([mob], T0), ["Tirage vertical prise neutre", "Rowing barre ou machine"]);
+  const r = recommendSessions(base({ training: [mob] }));
+  assert.ok(r.avoid.some((a) => a.type === "Escalade" && /flexion du coude déjà faits aujourd'hui/.test(a.reason)), JSON.stringify(r.avoid));
+  assert.ok(!r.suggestions.some((s) => s.type === "Escalade"), JSON.stringify(r.suggestions));
+});
+
 test("escalade : bloquée seulement si une série de tirage/flexion du coude est COCHÉE aujourd'hui", () => {
   const rowCoche = recommendSessions(base({ training: [session(T0, "Upper A", [exo("Rowing barre ou machine", true)])] }));
   assert.ok(rowCoche.avoid.some((a) => a.type === "Escalade" && /flexion du coude déjà faits aujourd'hui \(Rowing barre ou machine\)/.test(a.reason)), JSON.stringify(rowCoche.avoid));

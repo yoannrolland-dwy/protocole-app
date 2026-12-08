@@ -39,14 +39,19 @@ import { isPoorNight } from "./energy.js";
 // horizontal ET vertical (rowing, tirage vertical, variantes poulie/disque) et curl marteau
 // (flexion pure, même prise neutre que l'escalade — ajouté après discussion : le plan
 // horizontal/vertical compte moins que la prise et le volume de flexion du coude). Face pull
-// exclu (arrière d'épaule, charge légère). La mobilité (iso coude de rééduc) ne compte jamais.
+// exclu (arrière d'épaule, charge légère). Les exercices propres à la séance Mobilité (dont l'iso
+// coude de prévention, taggé biceps) ne comptent jamais ; mais un tirage AJOUTÉ à une séance
+// Mobilité et coché compte comme dans une Upper (08/12/2026, signalé par Yoann : escalade proposée
+// après un tirage vertical et un rowing ajoutés à sa mobilité du matin).
 // Gestion de charge prudente, pas une conclusion de recherche (dit à Yoann). Métadonnées lues
 // par nom via `metaFor` (session/exoMeta.js, partagé avec le volume hebdo T2).
+const MOBILITE_OWN = new Set((TEMPLATES["Mobilité"]?.exos || []).map((e) => e.n));
 const isHeavyPull = (nom) => { const e = metaFor(nom); return !!e && e.tendon === "coude" && (e.mouvement === "tirage" || e.groupe === "biceps"); };
 /** Noms des exercices de tirage lourd avec au moins une série cochée à la date `dateKey`. */
 export function heavyPullDoneOn(training, dateKey) {
   const names = new Set();
-  (training || []).filter((t) => t.date === dateKey && t.type !== "Mobilité").forEach((t) => (t.exercices || []).forEach((e) => {
+  (training || []).filter((t) => t.date === dateKey).forEach((t) => (t.exercices || []).forEach((e) => {
+    if (t.type === "Mobilité" && MOBILITE_OWN.has(e.nom)) return;
     if ((isHeavyPull(e.nom) || isHeavyPull(e.origine)) && (e.series || []).some((x) => x.fait)) names.add(e.nom);
   }));
   return [...names];
