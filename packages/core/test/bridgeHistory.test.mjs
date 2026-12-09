@@ -4,7 +4,7 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { buildReading, BRIDGE_SUBJECTS } from "../src/coach/bridge.js";
 import { mealMoment, MAX_PERIOD_DAYS } from "../src/coach/bridgeHistory.js";
-import { DEFAULT_TARGETS } from "../src/targets.js";
+import { DEFAULT_TARGETS, waterTargetFor } from "../src/targets.js";
 import { shiftDateKey } from "../src/dateUtils.js";
 import { fixClock, T0, d, BS, planFor, session, exo } from "./_helpers.mjs";
 
@@ -115,7 +115,7 @@ test("jour passé (hier) : tout ce qui est noté, repas « fait », séances ave
   assert.equal(f.fc_repos, 50);
   assert.equal(f.sieste_min, 20);
   assert.equal(f.note, "bonne forme");
-  assert.equal(f.cible.eau_ml, DEFAULT_TARGETS.water + 1000, "basket fait ce jour-là : +1 L, règle de l'app");
+  assert.equal(f.cible.eau_ml, DEFAULT_TARGETS.water + 500, "basket fait ce jour-là : +0,5 L, règle de l'app (09/12/2026)");
   assert.deepEqual(f.seances_faites[0], { type: "Upper A", exercices: [{ nom: "Rowing", unite: "repetitions", series: [{ poids_kg: 60, val: 10, fait: true }] }] });
   assert.deepEqual(f.seances_faites[1], { type: "Basket", duree_min: 90, rpe: 7, exercices: [] });
   assert.ok(r.regles.includes("HISTORIQUE") && r.regles.includes("REPAS"));
@@ -181,4 +181,9 @@ test("sujets : les six d'origine gardent leurs règles, jour et periode s'ajoute
   assert.ok(!sport.includes("REPAS :") && !sport.includes("HISTORIQUE :"));
   const macros = buildReading("macros", ctx()).regles;
   assert.ok(macros.includes("REPAS :") && !macros.includes("HISTORIQUE :"));
+});
+
+test("eau (09/12/2026) : jour de basket = base + 0,5 L, soit 2,5 L avec la base de 2 L", () => {
+  assert.equal(waterTargetFor(2000, true), 2500);
+  assert.equal(waterTargetFor(2000, false), 2000);
 });

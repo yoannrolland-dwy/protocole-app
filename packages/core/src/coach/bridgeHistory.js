@@ -9,7 +9,7 @@
 // Même principe que bridge.js : PROTOCOLE calcule les faits, Jeffrey les juge et parle.
 
 import { MEALS, MEAL_WINDOWS, entriesFor, totals, resolveLog, alcoholGramsFor } from "../nutrition/foodStore.js";
-import { targetsForDate, kcalOfEntry, hasIntake, kcalTargetOn } from "../targets.js";
+import { targetsForDate, kcalOfEntry, hasIntake, kcalTargetOn, waterTargetFor } from "../targets.js";
 import { computeSleepScore } from "../energy.js";
 import { isBasketPlanned } from "../nextSession.js";
 import { shiftDateKey, daysBetween } from "../dateUtils.js";
@@ -104,7 +104,7 @@ function dayTotal(data, date, food) {
   return macrosOut(totals(entries));
 }
 
-/** Cibles d'un jour : kcal en vigueur ce jour-là (paliers compris), macros, eau (+1 L un jour de basket fait, règle de l'app). */
+/** Cibles d'un jour : kcal en vigueur ce jour-là (paliers compris), macros, eau (+0,5 L un jour de basket fait, règle de l'app). */
 function dayTargets(data, date) {
   if (!data.targets) return null;
   const at = targetsForDate(date, data.targets);
@@ -112,7 +112,7 @@ function dayTargets(data, date) {
   return {
     kcal: kcalTargetOn(date, data.targets, data.targetHistory),
     proteines: at.protein, glucides: at.carbs, lipides: at.fat, fibres: at.fiber,
-    eau_ml: data.targets.water == null ? null : data.targets.water + (basket ? 1000 : 0),
+    eau_ml: data.targets.water == null ? null : waterTargetFor(data.targets.water, basket),
   };
 }
 

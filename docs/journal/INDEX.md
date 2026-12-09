@@ -180,3 +180,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Scores de sommeil et d'énergie façon Samsung Health, fin de « short sleeper », nuits tronquées corrigées (07/12/2026, apps/perso v3.199.0)
 - Escalade : un tirage ajouté à une séance Mobilité la bloque aussi (08/12/2026, apps/perso v3.200.0)
 - Étoiles de qualité du sommeil tirées du score façon Samsung (09/12/2026, apps/perso v3.201.0)
+- Eau : bonus des jours de basket ramené de +1 L à +0,5 L (09/12/2026, apps/perso v3.202.0)

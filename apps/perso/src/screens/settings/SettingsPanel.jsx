@@ -241,7 +241,7 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
       <Card>
         <Label style={{ marginBottom: 8 }}>Cible eau de base</Label>
         <Body style={{ fontSize: 13, color: C.dim, marginBottom: 10 }}>
-          Cible quotidienne hors basket. +1 L automatique les jours où une séance Basket est loggée.
+          Cible quotidienne hors basket. +0,5 L automatique les jours où une séance Basket est loggée.
         </Body>
         <Field label="Eau (mL)"><Stepper value={targets.water ?? 0} set={(v) => saveTargets({ ...targets, water: v })} step={100} min={0} int /></Field>
       </Card>

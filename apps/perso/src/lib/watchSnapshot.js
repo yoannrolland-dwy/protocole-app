@@ -30,7 +30,7 @@
 //   line { label, value, valueCol?, note?, noteCol? }          libellé à gauche, valeur à droite
 import { computeEnergyScore, scoreLabel } from "@rawcare/core/energy";
 import { computeFreeInsights } from "@rawcare/core/insights";
-import { PHASES, targetsForDate, kcalFromMacros, kcalOfEntry, tdeeNow, buildKcalByDate, recompWindows } from "@rawcare/core/targets";
+import { PHASES, targetsForDate, kcalFromMacros, kcalOfEntry, tdeeNow, buildKcalByDate, recompWindows, waterTargetFor } from "@rawcare/core/targets";
 import { realDeficit, tdeeTrend, tdeeOverWindow, MIN_WINDOW_DAYS } from "@rawcare/core/tdee";
 import { nextSessions } from "@rawcare/core/nextSession";
 import { MEALS, entriesFor, totals, amounts, isQuickRef, resolveLog } from "@rawcare/core/nutrition/foodStore";
@@ -78,7 +78,7 @@ function bordPage(d, todayKey, now) {
   const stepsToday = steps.find((s) => s.date === todayKey)?.count ?? 0;
   const waterToday = mToday?.water ?? 0;
   const basketToday = training.some((t) => t.type === "Basket" && t.date === todayKey);
-  const waterTgt = targets.water + (basketToday ? 1000 : 0);
+  const waterTgt = waterTargetFor(targets.water, basketToday);
   const kc = progressColor(kcalToday, kcalTgt, "limit");
   const st = progressColor(stepsToday, STEPS_TARGET, "goal");
   const wa = progressColor(waterToday, waterTgt, "goal");
@@ -204,7 +204,7 @@ function journalDay(items, { date, label, log, overrides, macros, targets, train
   const water = macros.find((m) => m.date === date)?.water ?? 0;
   if (withEmptyTotals || water > 0) {
     const basketDay = training.some((tr) => tr.type === "Basket" && tr.date === date);
-    const waterTgt = tg.water + (basketDay ? 1000 : 0);
+    const waterTgt = waterTargetFor(tg.water, basketDay);
     const wc = progressColor(water, waterTgt, "goal");
     items.push({ t: "tile", ...ck("eau"), label: "Eau", value: (water / 1000).toFixed(2), unit: "L", note: `/ ${(waterTgt / 1000).toFixed(1)} L`,
       pct: pct(water, waterTgt), barCol: wc, valueCol: valColor(wc) });

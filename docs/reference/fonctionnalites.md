@@ -141,7 +141,8 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   temps pour que la valeur reste corrigeable sans rebuild — avant ça,
   aucun écran ne permettait d'éditer une cible de base, seulement la
   fenêtre d'objectif temporaire). Cible eau **+1 L automatique les jours
-  où une séance Basket est loggée** (je transpire beaucoup au basket),
+  où une séance Basket est loggée** (je transpire beaucoup au basket ; ramené à **+0,5 L** le
+  09/12/2026, `waterTargetFor` dans `packages/core/src/targets.js`),
   logique inchangée, s'applique par-dessus la nouvelle base sans code
   modifié à ses 4 points de lecture (dashboard, onglet Macros, widget,
   Coach IA).

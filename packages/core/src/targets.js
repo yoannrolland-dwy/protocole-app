@@ -17,6 +17,13 @@ export const DEFAULT_TARGETS = {
   cut: { enabled: true, start: "2026-07-27", end: "2026-08-18", protein: 220, carbs: 185, fat: 65, fiber: 35 },
 };
 
+// Bonus d'eau d'un jour où une séance Basket est loggée, ajouté à la cible de base. +1 L
+// jusqu'au 09/12/2026, ramené à +0,5 L à la demande de Yoann (à 3 L, il urinait beaucoup
+// trop) : 2,5 L avec la base de 2 L. Seule source de cette règle : tous les écrans, la
+// montre, le Coach et le pont JEFFREY passent par `waterTargetFor`.
+export const BASKET_WATER_BONUS = 500;
+export const waterTargetFor = (base, basket) => base + (basket ? BASKET_WATER_BONUS : 0);
+
 export const PHASES = {
   seche:       { label: "Sèche",       target: 93, msg: "Déficit modéré. Protéines hautes (≥ 2,2 g/kg) pour préserver le muscle en descendant vers 93 kg." },
   maintenance: { label: "Maintenance", target: null, msg: "Équilibre calorique. Protéines hautes maintenues. Poids cible éditable." },

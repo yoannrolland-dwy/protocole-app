@@ -4,7 +4,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { store, getSync, STORAGE_ERROR_EVENT, STORAGE_SAVED_EVENT } from "./store.js";
 import { scheduleBackupReminder, isBackupStale, daysSinceBackup } from "./cloudBackup.js";
 import { computeEnergyScore, scoreLabel } from "@rawcare/core/energy";
-import { PHASES, DEFAULT_TARGETS, targetsForDate, kcalFromMacros, kcalOfEntry, buildKcalByDate, weightTrend7, recompWindows } from "@rawcare/core/targets";
+import { PHASES, DEFAULT_TARGETS, targetsForDate, waterTargetFor, kcalFromMacros, kcalOfEntry, buildKcalByDate, weightTrend7, recompWindows } from "@rawcare/core/targets";
 import { recommendTargets, palierWeekOf, loggedRateLastDays } from "@rawcare/core/palier";
 import { buildCoachBriefing, SEED_COACH_PROFILE } from "@rawcare/core/coach/prompt";
 import { JEFFREY_PERSONA, pendingMemoryDate, applyWater, applyKnee, foodEntriesFor } from "@rawcare/core/coach/jeffrey";
@@ -431,7 +431,7 @@ export default function App({ silent = false } = {}) {
     const stepsToday = steps.find((s) => s.date === today())?.count ?? 0;
     const waterToday = mToday?.water ?? 0;
     const basketToday = training.some((t) => t.type === "Basket" && t.date === today());
-    const waterTgt = targets.water + (basketToday ? 1000 : 0);
+    const waterTgt = waterTargetFor(targets.water, basketToday);
     const at = targetsForDate(today(), targets);
     const kcalTgt = Math.round(kcalFromMacros(at.protein, at.carbs, at.fat, at.fiber));
 

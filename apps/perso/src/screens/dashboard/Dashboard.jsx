@@ -9,7 +9,7 @@ import { isBackupStale, daysSinceBackup } from "../../cloudBackup.js";
 import { TEMPLATES } from "@rawcare/core/session/templates";
 import { computeEnergyScore, scoreLabel } from "@rawcare/core/energy";
 import { computeFreeInsights } from "@rawcare/core/insights";
-import { PHASES, targetsForDate, kcalFromMacros, kcalOfEntry, tdeeNow } from "@rawcare/core/targets";
+import { PHASES, targetsForDate, kcalFromMacros, kcalOfEntry, tdeeNow, waterTargetFor } from "@rawcare/core/targets";
 import { nextSessions } from "@rawcare/core/nextSession";
 import { today, fmt } from "../../ui.jsx";
 import { T, COLORS } from "../../design/tokens.js";
@@ -80,7 +80,7 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
   const stepsToday = steps.find((s) => s.date === today())?.count ?? 0;
   const waterToday = mToday?.water ?? 0;
   const basketToday = training.some((t) => t.type === "Basket" && t.date === today());
-  const waterTgt = targets.water + (basketToday ? 1000 : 0);
+  const waterTgt = waterTargetFor(targets.water, basketToday);
   const kcalTgt = (() => { const a = targetsForDate(today(), targets); return Math.round(kcalFromMacros(a.protein, a.carbs, a.fat, a.fiber)); })();
 
   // Constats gratuits (07/09/2026, point 1 du chantier IA) : réutilise le même calcul TDEE

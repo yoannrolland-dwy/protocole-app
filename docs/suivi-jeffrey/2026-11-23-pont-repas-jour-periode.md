@@ -49,7 +49,7 @@ seulement s'il y a lieu. Corrections d'aliments appliquées (mêmes chiffres que
 `date`, `jour_semaine`, `statut_jour` (`passe` | `aujourdhui` | `futur`), `heure` (aujourd'hui
 seulement), `total_saisi` (total de l'onglet Macros, ou somme des repas ; `null` si rien), `par_repas`,
 `total_passe_ou_en_cours` (aujourd'hui), `alcool_g` (si > 0), `cible` (cibles en vigueur ce jour-là ;
-eau +1 L un jour de basket fait, règle de l'app).
+eau +0,5 L un jour de basket fait depuis le 09/12/2026, +1 L avant ; règle de l'app).
 - Passé et aujourd'hui seulement : `eau_ml`, `pas`, `sommeil_nuit_precedente` (`heures`, `qualite`,
   `score`), `sieste_min`, `poids_kg`, `genou` (`douleur`, `base_ok`), `fc_repos`, `note`,
   `seances_faites` (`type`, `debut`, `duree_min`, `rpe` s'ils existent, `exercices` : `nom`, `unite`

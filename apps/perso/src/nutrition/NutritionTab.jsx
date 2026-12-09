@@ -27,6 +27,7 @@ import RecipesPanel from "./RecipesPanel.jsx";
 import FoodsPanel from "./FoodsPanel.jsx";
 import { SubTabs } from "../components/SubTabs.jsx";
 import { say, sayStable } from "../lib/jeffrey.js";
+import { waterTargetFor } from "@rawcare/core/targets";
 
 // Cibles PROTOCOLE (protein/carbs/fat/fiber) → noms internes du module (prot/gluc/lip/fib).
 const TARGET_KEY = { prot: "protein", gluc: "carbs", lip: "fat", fib: "fiber" };
@@ -311,12 +312,12 @@ export default function NutritionTab({ targetsFor, macros, save, training, ai })
   // Eau : PAS une donnée du module Nutrition. `macroLog.water` existe déjà (saisie
   // manuelle + synchro Health Connect via runHealthSync dans App.jsx) — on l'affiche
   // simplement ici aussi, pour éviter d'avoir à changer d'onglet, sans dupliquer ni
-  // déplacer la donnée. Même cible que partout (dont le bonus basket +1 L, porté par
+  // déplacer la donnée. Même cible que partout (dont le bonus basket +0,5 L, `waterTargetFor`, porté par
   // targetsFor via targetsForDate).
   const curMacro = macros.find((m) => m.date === date) || {};
   const water = curMacro.water ?? 0;
   const basketDay = training.some((tr) => tr.type === "Basket" && tr.date === date);
-  const waterTgt = tg.water + (basketDay ? 1000 : 0);
+  const waterTgt = waterTargetFor(tg.water, basketDay);
   const kcalColor = progressColor(t.kcal, kcalTarget, "limit");
   const waterColor = progressColor(water, waterTgt, "goal");
   const addWater = (ml) => {
