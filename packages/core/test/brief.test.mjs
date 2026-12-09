@@ -60,5 +60,11 @@ test("healthMerge : même règle que la synchro de l'app (écrase le jour, garde
   assert.deepEqual(mergeSleep([{ date: D, hours: 7 }], {}), [{ date: D, hours: 7 }]);
   // Détail de la nuit (07/12/2026) : gardé quand Health Connect le fournit, absent sinon.
   const det = mergeSleep([], { [D]: { hours: 6.25, quality: 4, deep: 59, rem: 107, light: 210, awake: 22, bed: "22:47", wake: "05:23", dureeReelle: true } });
-  assert.deepEqual(det, [{ date: D, hours: 6.25, quality: 4, deep: 59, rem: 107, light: 210, awake: 22, bed: "22:47", wake: "05:23", source: "healthconnect" }]);
+  // Étoiles (09/12/2026) : tirées du score de sommeil dès que le détail est là ; la note fournie
+  // à côté (ancienne grille Android) est ignorée. Score 83 → 3 étoiles « Bon ».
+  assert.deepEqual(det, [{ date: D, hours: 6.25, quality: 3, deep: 59, rem: 107, light: 210, awake: 22, bed: "22:47", wake: "05:23", source: "healthconnect" }]);
+  const sansNote = mergeSleep([], { [D]: { hours: 7.5, deep: 80, rem: 110, light: 260, awake: 20 } });
+  assert.equal(sansNote[0].quality, 4); // 88 → « Excellent »
+  const courte = mergeSleep([], { [D]: { hours: 5, deep: 40, rem: 50, light: 210, awake: 60 } });
+  assert.ok(courte[0].quality <= 2, JSON.stringify(courte)); // nuit courte et hachée → mauvaise nuit
 });

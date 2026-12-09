@@ -2,7 +2,7 @@
 // réglage sont des données de santé, gardés hors du dépôt).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeSleepScore, computeEnergyScore, isPoorNight, scoreLabel } from "../src/energy.js";
+import { computeSleepScore, computeEnergyScore, isPoorNight, scoreLabel, qualityFromScore } from "../src/energy.js";
 import { shiftDateKey } from "../src/dateUtils.js";
 
 const T0 = "2026-12-07";
@@ -95,4 +95,9 @@ test("score d'énergie : jamais de total inventé quand une donnée manque", () 
   assert.equal(e.total, undefined);
   const sansCoucher = { ...w, sleepLog: w.sleepLog.map(({ bed, ...n }) => n) };
   assert.equal(computeEnergyScore(T0, sansCoucher).status, "insufficient");
+});
+
+test("étoiles de qualité (09/12/2026) : mêmes paliers que les libellés du score", () => {
+  assert.deepEqual([100, 85, 84, 75, 74, 60, 59, 0].map(qualityFromScore), [4, 4, 3, 3, 2, 2, 1, 1]);
+  assert.equal(qualityFromScore(null), null);
 });

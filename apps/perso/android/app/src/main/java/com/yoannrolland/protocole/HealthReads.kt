@@ -78,7 +78,7 @@ object HealthReads {
             .sumOf { (it.endTime.epochSecond - it.startTime.epochSecond) / 60.0 }
     }
 
-    /** Nuits par jour de sommeil { days: { date: { hours, dureeReelle, quality? } }, naps: { date: minutes } }.
+    /** Nuits par jour de sommeil { days: { date: { hours, dureeReelle, deep?, rem?, light?, awake? } }, naps: { date: minutes } }.
      *  Documentation complète du calcul : HealthNutritionPlugin.readSleep. */
     suspend fun sleep(hc: HealthConnectClient, range: TimeRangeFilter): JSObject {
         // Même précaution que pour les macros : une réinstallation d'app source pourrait
@@ -100,8 +100,6 @@ object HealthReads {
         val out = JSObject()
         records.groupBy { sleepDayOf(it.endTime) }.forEach { (day, group) ->
             var totalHours = 0.0
-            var asleepMinSum = 0.0
-            var periodeMinSum = 0.0
             var anyStages = false
             // Détail par phase (07/12/2026, scores façon Samsung Health) : minutes de sommeil
             // profond (5), paradoxal (6), léger (4) et d'éveil au lit (1 et 7 ; « hors du lit »,
@@ -117,8 +115,6 @@ object HealthReads {
                 val hasStages = r.stages.isNotEmpty()
                 totalHours += if (hasStages) asleepMin / 60.0 else periodeMin / 60.0
                 if (hasStages) {
-                    asleepMinSum += asleepMin
-                    periodeMinSum += periodeMin
                     anyStages = true
                     r.stages.forEach { s ->
                         if (s.stage in 0..7) stageMin[s.stage] += (s.endTime.epochSecond - s.startTime.epochSecond) / 60.0
@@ -126,22 +122,13 @@ object HealthReads {
                 }
             }
 
-            // Grille de qualité (seuil « Excellent » à 6 h depuis le 14/08/2026, short sleeper),
-            // recalculée sur les totaux du panier : une nuit fractionnée a UNE seule note.
-            val quality: Int? = if (!anyStages || periodeMinSum <= 0) null else {
-                val efficacite = asleepMinSum / periodeMinSum
-                when {
-                    efficacite >= 0.90 && asleepMinSum >= 360 -> 4  // Excellent
-                    efficacite >= 0.80 && asleepMinSum >= 330 -> 3  // Bon
-                    efficacite >= 0.65 || asleepMinSum >= 270 -> 2  // Correct
-                    else -> 1                                       // Attention requise
-                }
-            }
+            // Étoiles de qualité : plus calculées ici depuis le 09/12/2026. Elles suivent le score de
+            // sommeil, calculé côté JavaScript à partir du détail par phase (qualityFromScore,
+            // packages/core/src/energy.js ; appliqué par mergeSleep, healthMerge.js).
 
             val entry = JSObject()
                 .put("hours", totalHours)
                 .put("dureeReelle", anyStages)
-            if (quality != null) entry.put("quality", quality)
             if (anyStages) {
                 entry.put("deep", Math.round(stageMin[5]).toInt())
                     .put("rem", Math.round(stageMin[6]).toInt())

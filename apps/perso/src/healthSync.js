@@ -133,7 +133,8 @@ export async function syncHealthConnect() {
 
     if (canSleep) {
       // Lecteur natif plutôt que Health.readSamples("sleep") : il regroupe les segments par nuit,
-      // écarte les siestes et calcule durée réelle, qualité et détail par phase.
+      // écarte les siestes et calcule durée réelle et détail par phase (les étoiles de qualité en
+      // sont tirées par mergeSleep, healthMerge.js, depuis le 09/12/2026).
       // Voir HealthNutritionPlugin.readSleep().
       const { days, naps } = await HealthNutrition.readSleep({
         startDate: sleepStart.toISOString(), endDate: end.toISOString(),

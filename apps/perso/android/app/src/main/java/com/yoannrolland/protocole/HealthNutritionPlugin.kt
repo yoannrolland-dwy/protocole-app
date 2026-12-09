@@ -32,7 +32,7 @@ import java.time.Instant
  *   Ce lecteur récupère aussi protéines / glucides / lipides / fibres, et l'hydratation.
  * - Sommeil détaillé : @capgo ne rapporte que la période (coucher→réveil). Ce lecteur va
  *   chercher les phases (SleepSessionRecord.stages) quand Samsung Health les écrit, pour
- *   calculer une durée réelle de sommeil (période moins éveils) et une note de qualité —
+ *   calculer une durée réelle de sommeil (période moins éveils) et le détail par phase —
  *   voir readSleep().
  */
 @CapacitorPlugin(name = "HealthNutrition")
@@ -151,9 +151,10 @@ class HealthNutritionPlugin : Plugin() {
     }
 
     /**
-     * Renvoie, par "jour de sommeil" (yyyy-MM-dd), la durée de sommeil et une note de
-     * qualité sur 4 quand Health Connect contient le détail par phase, sinon seulement la
-     * période coucher→réveil (aucune qualité calculée dans ce cas).
+     * Renvoie, par "jour de sommeil" (yyyy-MM-dd), la durée de sommeil et le détail par phase
+     * quand Health Connect le contient, sinon seulement la période coucher→réveil. Les étoiles
+     * de qualité ne sont plus calculées ici depuis le 09/12/2026 : elles suivent le score de
+     * sommeil, côté JavaScript (qualityFromScore, packages/core/src/energy.js).
      *
      * Vérifié le 28/07/2026 sur appareil réel : quand les phases sont présentes, la durée
      * calculée ici (période moins éveils) tombe à 30 secondes de la "durée réelle" affichée
@@ -163,8 +164,8 @@ class HealthNutritionPlugin : Plugin() {
      * sur la période seule.
      *
      * Health Connect n'a par ailleurs aucun champ "score" — celui de Samsung Health reste
-     * propriétaire, jamais exposé. La qualité ci-dessous est un calcul maison (efficacité +
-     * durée), pas une reproduction de ce score.
+     * propriétaire, jamais exposé ; le score de l'app en est une approximation, calculée côté
+     * JavaScript (packages/core/src/energy.js).
      *
      * **Nuits fractionnées (07/08/2026)** : en cas d'insomnie, l'app de sommeil peut écrire
      * DEUX `SleepSessionRecord` pour une même nuit (réveil prolongé entre les deux) au lieu
@@ -173,8 +174,7 @@ class HealthNutritionPlugin : Plugin() {
      * voyait plus qu'un des deux. Les enregistrements sont désormais regroupés par "jour de
      * sommeil" (`sleepDayOf`, fenêtre de midi la veille à midi le jour même — pas le jour
      * calendaire de fin, qui aurait pu séparer un segment finissant juste avant minuit d'un
-     * second commençant juste après) puis SOMMÉS : durée additionnée, qualité recalculée sur
-     * l'efficacité et le temps endormi combinés des segments porteurs de phases.
+     * second commençant juste après) puis SOMMÉS : durée et minutes de chaque phase additionnées.
      */
     @PluginMethod
     fun readSleep(call: PluginCall) = read(call, "sommeil") { hc, range -> HealthReads.sleep(hc, range) }

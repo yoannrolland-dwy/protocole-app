@@ -76,6 +76,16 @@ export function scoreLabel(v) {
   return SCORE_LABEL_BANDS.find(([min]) => v >= min)?.[1] ?? "Risque";
 }
 
+// Étoiles de qualité d'une nuit (09/12/2026, choix de Yoann) : elles suivent le score de sommeil,
+// mêmes paliers que les libellés (4 « Excellent », 3 « Bon », 2 « Correct », 1 « Risque »).
+// Remplace l'ancienne grille durée + efficacité calculée côté Android, restée sur « short
+// sleeper » (4 étoiles dès 6 h). Limite connue : la latence d'endormissement, que Samsung compte,
+// n'est pas dans Health Connect ; une nuit à longue latence garde donc une note trop haute.
+export function qualityFromScore(v) {
+  if (v == null) return null;
+  return 4 - Math.min(3, SCORE_LABEL_BANDS.findIndex(([min]) => v >= min));
+}
+
 // ---------- Score d'énergie (4 modules sur 90 pts, + sieste) ----------
 //
 // Facteurs Samsung : FC au repos, VFC au repos (absente), activité de la veille, régularité de

@@ -162,3 +162,10 @@ eau +1 L un jour de basket fait, règle de l'app).
 - PROTOCOLE v3.178.0 installé le 23/11/2026 à 11 h 02 (v3.179.0 à 11 h 14, contrat inchangé). Partie
   JEFFREY codée et installée dans sa session (11 h 18). Validé par Yoann le 23/11/2026 : réponses justes
   sur la nutrition, les pas d'hier et la moyenne de la semaine, puis sur un jour futur (OK).
+
+## Note du 09/12/2026 : sens de `qualite` et `sommeil_qualite`
+
+Format et noms inchangés (entier de 1 à 4). Le sens change : pour les nuits avec le détail par phase,
+la note suit désormais le score de sommeil façon Samsung (4 à partir de 85, 3 de 75 à 84, 2 de 60 à
+74, 1 en dessous), au lieu de l'ancienne grille durée et efficacité (4 dès 6 h). Les nuits sans
+détail gardent leur ancienne note. Rien à changer côté JEFFREY ; 2 ou moins reste une mauvaise nuit.

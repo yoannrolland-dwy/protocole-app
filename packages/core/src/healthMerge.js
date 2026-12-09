@@ -3,6 +3,7 @@
 // (J4.1) appliquent ainsi exactement la même règle. Health Connect écrase la valeur du jour
 // concerné ; un jour sans donnée garde la saisie locale.
 import { upsert, round } from "./dateUtils.js";
+import { computeSleepScore, qualityFromScore } from "./energy.js";
 
 const each = (byDate, log, fn) => {
   let next = log || [];
@@ -30,14 +31,19 @@ export function withFreshSteps(log, fresh, today) {
 }
 
 // `quality` n'est présent que les nuits avec le détail par phase : absent, une note saisie à la
-// main pour ce jour-là n'est pas touchée.
+// main pour ce jour-là n'est pas touchée. Depuis le 09/12/2026, ces étoiles sont tirées du score
+// de sommeil (`qualityFromScore`, energy.js) dès que le détail par phase est là ; une note venue
+// d'ailleurs (ancien APK) n'est reprise que sans ce détail.
 // Détail de la nuit (07/12/2026, scores façon Samsung Health) : minutes de sommeil profond,
 // paradoxal, léger et d'éveil, heures de coucher et de lever ("HH:MM"), gardés seulement quand
 // Health Connect les fournit.
 const SLEEP_DETAIL = ["deep", "rem", "light", "awake", "bed", "wake"];
+const nightQuality = (d) => (d.rem != null
+  ? qualityFromScore(computeSleepScore({ hours: d.hours, deep: d.deep, rem: d.rem, awake: d.awake }))
+  : d.quality);
 export const mergeSleep = (log, byDate) =>
   each(byDate, log, (next, date, d) => upsert(next, {
-    date, hours: round(d.hours, 2), ...(d.quality != null ? { quality: d.quality } : {}),
+    date, hours: round(d.hours, 2), ...(nightQuality(d) != null ? { quality: nightQuality(d) } : {}),
     ...Object.fromEntries(SLEEP_DETAIL.filter((k) => d[k] != null).map((k) => [k, d[k]])),
     source: "healthconnect",
   }));
