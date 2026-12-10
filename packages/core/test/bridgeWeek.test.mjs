@@ -134,6 +134,8 @@ test("sujet semaine : forme des faits, règles CHOIX et SEMAINE, capacités anno
   assert.equal(r.faits.notes_7j[0].texte, "coude un peu sensible");
   assert.ok(r.regles.includes("CHOIX DE LA SÉANCE") && r.regles.includes("SEMAINE :") && r.regles.includes("NOTES :"));
   assert.ok(r.regles.includes("pas « en retard »"));
+  // 10/12/2026 : jamais deux séances du bas du corps deux jours de suite dans un agencement.
+  assert.ok(r.regles.includes("Jamais deux séances du bas du corps") && r.regles.includes("inverser samedi et dimanche"));
   assert.ok(JSON.stringify(r.faits).length <= WEEK_MAX_CHARS);
   assert.ok(BRIDGE_CAPACITES.includes("semaine") && BRIDGE_CAPACITES.includes("volume_7j"));
 });

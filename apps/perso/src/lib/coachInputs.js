@@ -15,7 +15,7 @@ import { familiesForToday, isMatchWeek, isPostMatchDay, planForDate } from "./pl
  *  basketSchedule, targetHistory, palierWeekly, coachProfile, coachJournal, jeffreyPersona }. */
 export function makeCoach(d) {
   const energy = () => computeEnergyScore(today(), { rhrLog: d.rhr, sleepLog: d.sleep, stepsLog: d.steps, napLog: d.naps });
-  const next = (en) => nextSessions({ now: new Date(), base: { training: d.training, knee: d.knee, sleep: d.sleep, targets: d.targets, basketSchedule: d.basketSchedule, energy: en }, planFor: planForDate(d.basketSchedule) });
+  const next = (en) => nextSessions({ now: new Date(), base: { training: d.training, knee: d.knee, sleep: d.sleep, targets: d.targets, basketSchedule: d.basketSchedule, energy: en }, planFor: planForDate(d.basketSchedule), draft: getSync("trainingDraft", null) });
   // Le journal alimentaire est lu frais (getSync), jamais une copie du montage : un repas ajouté
   // pendant la session doit compter.
   const buildPrompt = (note, { profile = d.coachProfile, journal = d.coachJournal } = {}) => {

@@ -113,11 +113,14 @@ export function slotOpen(type, { hour, sessionDone, basketPlanned, mobiliteDone 
  *                   targets, basketSchedule, energy, zones…) — SANS weeklyPlan/
  *                   matchWeek/postMatch/asOf, que ce module calcule par date.
  * @param planFor    (dateKey) => { weeklyPlan, matchWeek, postMatch } — fourni par l'app.
+ * @param draft      (10/12/2026, optionnel) brouillon du carnet en cours `{ type, date }` : un
+ *                   Lower ou Full Body ouvert aujourd'hui écarte le bas du corps DEMAIN, comme
+ *                   s'il était déjà fait (règle « jamais deux jours de suite »).
  * @returns { today: { date, status: "open"|"closed", suggestions, avoid, note, notProposed },
  *            tomorrow: { date, suggestions, avoid, caveat, notProposed } }
  * `notProposed` : [{ type, kind, reason }] — une phrase pour chaque type de séance non affiché.
  */
-export function nextSessions({ now = new Date(), base, planFor }) {
+export function nextSessions({ now = new Date(), base, planFor, draft }) {
   const todayKey = localDateKey(now);
   const tomorrowKey = shiftDateKey(todayKey, 1);
   const hour = now.getHours();
@@ -185,7 +188,11 @@ export function nextSessions({ now = new Date(), base, planFor }) {
   // ---- Demain ---- (décision 6 : prévision — sommeil et énergie de demain inconnus, donc
   // non appliqués ; la douleur genou d'aujourd'hui compte comme relevé frais à J−1)
   const planTomorrow = plan(tomorrowKey);
-  const recoTomorrow = recommendSessions({ ...base, ...planTomorrow, sleep: [], energy: undefined, asOf: tomorrowKey, limit: Infinity });
+  // Séance du bas du corps ouverte aujourd'hui, pas encore enregistrée (10/12/2026) : Monsieur l'a
+  // choisie, demain la suit donc comme si elle était faite. Une séance déjà enregistrée aujourd'hui
+  // est vue sans aide : pour demain, aujourd'hui est la veille.
+  const inProgress = draft?.type && draft.date === todayKey ? { date: todayKey, type: draft.type } : undefined;
+  const recoTomorrow = recommendSessions({ ...base, ...planTomorrow, sleep: [], energy: undefined, asOf: tomorrowKey, inProgress, limit: Infinity });
   // Même règle qu'aujourd'hui (décision 1) : un basket hors planning n'est jamais proposé —
   // ni suggéré demain, ni expliqué par un simple « moins prioritaire ».
   const basketPlannedTomorrow = isBasketPlanned(base.basketSchedule, tomorrowKey);

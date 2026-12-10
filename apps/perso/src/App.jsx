@@ -488,7 +488,7 @@ export default function App({ silent = false } = {}) {
       try {
         updateWatch(buildWatchSnapshot({
           weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, basketSchedule,
-          palier: palierWeekly, foodLog: getSync("foodLog", []), overrides: getSync("foodOverrides", {}),
+          palier: palierWeekly, foodLog: getSync("foodLog", []), overrides: getSync("foodOverrides", {}), draft: getSync("trainingDraft", null),
           backup: { stale: isBackupStale(lastOffPhone), days: lastOffPhone ? daysSinceBackup(lastOffPhone) : null, last: lastOffPhone },
         }));
       } catch (e) {

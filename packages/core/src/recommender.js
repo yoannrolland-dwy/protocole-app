@@ -157,7 +157,10 @@ function applyPlanBonus(sugg, weeklyPlan, fatigue) {
 // c'est la seule lecture de la date du jour dans ce module (audit du 04/10/2026).
 // `limit` (chantier S, optionnel, défaut 3) : nombre de suggestions renvoyées — `nextSession.js`
 // demande toute la liste pour filtrer par créneau AVANT de couper à 3.
-export function recommendSessions({ training, knee, elbow, zones, sleep, targets, extraSports, basketSchedule, weeklyPlan, energy, matchWeek, postMatch, asOf, limit = 3 }) {
+// `inProgress` (10/12/2026, optionnel) : séance ouverte mais pas encore enregistrée
+// (`{ date, type }`, le brouillon du carnet). Ne sert qu'à la règle « pas de bas du corps deux
+// jours de suite » : `nextSession.js` la passe pour DEMAIN quand un Lower est en cours aujourd'hui.
+export function recommendSessions({ training, knee, elbow, zones, sleep, targets, extraSports, basketSchedule, weeklyPlan, energy, matchWeek, postMatch, asOf, inProgress, limit = 3 }) {
   const t0 = asOf ?? today();
   const isUpper = (t) => t.type === "Upper A" || t.type === "Upper B" || t.type === "Full Body";
   // "Lower C" (01/09/2026, semaine avec match) compte dans le volume/dernier-fait Lower
@@ -385,11 +388,28 @@ export function recommendSessions({ training, knee, elbow, zones, sleep, targets
   // ÉTROITEMENT via `lowerToday` (Lower A/B/C fait aujourd'hui, déjà calculé plus haut) —
   // volontairement PAS `kneeToday`/`dKnee` (Basket/Course/Foot inclus), qui réintroduirait
   // exactement la contrainte large que Yoann vient de faire retirer.
+  //
+  // Jamais deux jours de suite (10/12/2026, décision de Yoann) : une séance du bas du corps
+  // (Lower A, B, C ou Full Body) faite la veille écarte les quatre aujourd'hui, comme une séance
+  // « à éviter », jamais une simple pénalité. Raison : le tendon quadricipital a besoin d'environ
+  // 48 h entre deux charges lourdes (synthèse nette de collagène négative ~36 h après la charge,
+  // Magnusson 2010). Le basket n'est PAS concerné : ce n'est pas le gate 48 h retiré le 13/09/2026.
+  // Date exacte de la veille (jamais `dLower === 1`, qui lit le dernier élément du tableau).
+  // `inProgress` : séance ouverte la veille, pas encore enregistrée (prévision de demain).
+  const yesterdayKey = shiftDateKey(t0, -1);
+  const lowerYesterday = training.find((t) => t.date === yesterdayKey && isLower(t))
+    ?? (inProgress?.date === yesterdayKey && isLower(inProgress) ? { ...inProgress, open: true } : null);
   const loLabel = postMatch ? "Full Body" : matchWeek ? "Lower C" : "Lower A / B";
   if (kneeRed) {
     push(avoid, loLabel, 0, `Genou : ${kLast.baseline === false ? "pas revenu à la base sous 24 h" : `douleur ${painLast}/10`}. Attendre le retour à la base.${postMatch ? " Lendemain de match : faire seulement le haut du corps." : ""}`);
   } else if (lowerToday) {
     push(avoid, loLabel, 0, "Lower déjà fait aujourd'hui — deuxième dose déconseillée.");
+  } else if (lowerYesterday) {
+    // Les quatre types écartés : « Lower A / B / C » couvre les trois Lower (`covers`,
+    // nextSession.js), « Full Body » à part.
+    const why = `${lowerYesterday.type} ${lowerYesterday.open ? "commencé" : "fait"} la veille : le tendon quadricipital a besoin d'environ 48 h entre deux charges lourdes du bas du corps.`;
+    push(avoid, "Lower A / B / C", 0, why);
+    push(avoid, "Full Body", 0, why);
   } else {
     const loV = postMatch ? "Full Body" : matchWeek ? "Lower C" : variant("Lower A", "Lower B");
     let loScore = 20 + (2 - lower7) * 12 + cap(dLower) - (kneeAmber ? AMBER_PENALTY.genou["Lower A"] : 0);

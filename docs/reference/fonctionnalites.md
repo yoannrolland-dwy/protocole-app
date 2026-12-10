@@ -103,6 +103,12 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   chiffrée (ex. genou hors base → Lower et Basket écartés ; coude hors base →
   Upper et Escalade écartés, depuis V1 ; Upper déjà fait
   aujourd'hui → Escalade déconseillée car volume de tirage sur le coude).
+  **Jamais deux jours de suite** (10/12/2026, décision de Yoann) : une séance du
+  bas du corps (Lower A, B, C ou Full Body) faite la veille écarte les quatre
+  (« à éviter », « Lower A / B / C » et « Full Body », raison : le tendon a besoin
+  d'environ 48 h). Demain aussi, si un bas du corps est enregistré ou ouvert dans
+  le carnet aujourd'hui. Le basket n'est pas concerné (pas le gate 48 h retiré
+  le 13/09/2026).
   Testé sur plusieurs scénarios (genou hors base, empilement Lower+Basket,
   zone déjà travaillée le jour même) — logique validée, ne pas simplifier
   sans retester ces cas.

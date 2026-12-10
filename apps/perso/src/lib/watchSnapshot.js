@@ -92,7 +92,7 @@ function bordPage(d, todayKey, now) {
     note: `/ ${(waterTgt / 1000).toFixed(1)} L${basketToday ? " · basket" : ""}`, pct: pct(waterToday, waterTgt), barCol: wa, valueCol: valColor(wa) });
 
   // Prochaine séance : même appel que le Bord (`nextSessions`, recommandeur temporel S2).
-  const next = nextSessions({ now, base: { training, knee, sleep, targets, basketSchedule, energy }, planFor: planForDate(basketSchedule) });
+  const next = nextSessions({ now, base: { training, knee, sleep, targets, basketSchedule, energy }, planFor: planForDate(basketSchedule), draft: d.draft });
   items.push({ t: "sep" });
   items.push({ t: "head", text: "Prochaine séance" });
   if (!knee.some((k) => k.date === todayKey)) {

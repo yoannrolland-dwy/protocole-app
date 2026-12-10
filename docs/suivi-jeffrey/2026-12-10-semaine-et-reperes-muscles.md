@@ -410,3 +410,10 @@ test au codage (`bridgeWeek.test.mjs`, « scénario 1 »).
 - Taille : `faits` du sujet `semaine` ≤ 11 000 caractères en JSON compact ; `ProtocoleTool.readParts`
   garde ce JSON compact (`$facts`) plus deux lignes, sous `ProtocoleRecall.MAX_READ` (12 000). Les
   règles du sujet `semaine` sont plus longues (~2 000 caractères de plus) mais comptent à part.
+- **Jamais deux séances du bas du corps deux jours de suite** (v3.204.0, décision de Yoann du
+  10/12/2026) : Lower A, B, C ou Full Body la veille → les quatre dans `a_eviter` aujourd'hui (et
+  demain si un bas du corps est fait ou ouvert dans le carnet aujourd'hui), raison « Lower B fait la
+  veille : le tendon quadricipital a besoin d'environ 48 h… ». Rien de nouveau dans les faits : c'est
+  `a_eviter` et `seances_autorisees` qui le portent. La règle `SEMAINE` le dit pour les agencements
+  après demain (exemple : inverser samedi et dimanche met Lower B le dimanche puis Lower A le lundi ;
+  le signaler à Monsieur). Côté appli JEFFREY : une consigne équivalente, à faire dans sa session.

@@ -182,3 +182,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Étoiles de qualité du sommeil tirées du score façon Samsung (09/12/2026, apps/perso v3.201.0)
 - Eau : bonus des jours de basket ramené de +1 L à +0,5 L (09/12/2026, apps/perso v3.202.0)
 - Repères de séries pour chaque muscle, semaine d'entraînement vue par JEFFREY (10/12/2026, apps/perso v3.203.0)
+- Jamais deux séances du bas du corps deux jours de suite (10/12/2026, apps/perso v3.204.0)

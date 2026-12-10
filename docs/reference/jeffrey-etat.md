@@ -248,6 +248,12 @@ PROTOCOLE calcule les faits, JEFFREY parle. Cadrage et contrat : `jeffrey-app`,
   `CHOIX DE LA SÉANCE` (sport_du_jour, brief, semaine, point), `SEMAINE` (semaine). Code :
   `packages/core/src/coach/bridgeWeek.js`, `bridge.js`, `volume.js` (`volumeForBridge`). Le Jeffrey
   intégré à PROTOCOLE garde « aujourd'hui ou demain » (hors périmètre, décision de Yoann).
+- **Jamais deux séances du bas du corps deux jours de suite (v3.204.0, 10/12/2026, pas encore
+  installé)**. Le recommandeur écarte Lower A, B, C et Full Body le lendemain d'un bas du corps
+  (`a_eviter`, donc hors `seances_autorisees` pour le pont comme pour le Jeffrey intégré) ; la règle
+  `SEMAINE` l'interdit aussi dans un agencement après demain. `demarrer_seance` reste possible, avec
+  l'avertissement de la relecture (choix du 05/11/2026). Partie appli JEFFREY : une consigne
+  équivalente, à faire dans sa session.
 
 **Modèle et fournisseur.**
 - Un seul modèle pour toute l'IA de l'app (Jeffrey, Carte resto, Photo d'un plat) : **Claude

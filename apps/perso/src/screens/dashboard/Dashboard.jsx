@@ -69,11 +69,15 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
   // (un créneau se ferme à 12h/14h). Le retour au premier plan re-rend déjà le Dashboard.
   const [clock, setClock] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setClock(Date.now()), 5 * 60 * 1000); return () => clearInterval(id); }, []);
+  // Carnet ouvert (10/12/2026) : un Lower en cours aujourd'hui écarte le bas du corps demain.
+  const draftNow = getSync("trainingDraft", null);
+  const draftKey = draftNow?.type ? `${draftNow.date}|${draftNow.type}` : "";
   const next = useMemo(() => nextSessions({
     now: new Date(clock),
     base: { training, knee, sleep, targets, basketSchedule, energy },
     planFor,
-  }), [training, knee, sleep, targets, basketSchedule, energy, clock]);
+    draft: getSync("trainingDraft", null),
+  }), [training, knee, sleep, targets, basketSchedule, energy, clock, draftKey]);
   const { suggestions, avoid } = next.today;
   const jeffreyMorning = new Date(clock).getHours() < 12;
 

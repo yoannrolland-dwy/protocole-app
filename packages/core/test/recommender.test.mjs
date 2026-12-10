@@ -80,14 +80,14 @@ test("Full Body loggé aujourd'hui → compte comme Upper ET Lower", () => {
 
 // ---------- Planning idéal = proposition par défaut (S1)
 test("planning par défaut : type planifié en tête même avec un meilleur score brut ailleurs", () => {
-  const train = [session("2026-10-07", "Lower A"), session("2026-10-06", "Lower B")];
+  const train = [session("2026-10-06", "Lower A"), session("2026-10-05", "Lower B")]; // pas la veille (règle du 10/12/2026)
   const r = recommendSessions(base({ knee: kneeOk("2026-10-08"), training: train, weeklyPlan: ["Lower"], asOf: "2026-10-08" }));
   assert.ok(r.suggestions[0].type.startsWith("Lower"), types(r).join());
   assert.match(r.suggestions[0].reason, /proposition par défaut/);
 });
 
 test("planning par défaut : signal de fatigue → le planning n'est pas imposé", () => {
-  const train = [session("2026-10-07", "Lower A"), session("2026-10-06", "Lower B")];
+  const train = [session("2026-10-06", "Lower A"), session("2026-10-05", "Lower B")]; // pas la veille (règle du 10/12/2026)
   const r = recommendSessions(base({ knee: kneeOk("2026-10-08"), training: train, weeklyPlan: ["Lower"], asOf: "2026-10-08", sleep: [{ date: "2026-10-08", hours: 6, quality: 1 }] }));
   assert.match(r.suggestions.find((s) => s.type.startsWith("Lower"))?.reason || "", /pas imposé/);
 });
