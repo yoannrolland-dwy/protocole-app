@@ -181,3 +181,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Escalade : un tirage ajouté à une séance Mobilité la bloque aussi (08/12/2026, apps/perso v3.200.0)
 - Étoiles de qualité du sommeil tirées du score façon Samsung (09/12/2026, apps/perso v3.201.0)
 - Eau : bonus des jours de basket ramené de +1 L à +0,5 L (09/12/2026, apps/perso v3.202.0)
+- Repères de séries pour chaque muscle, semaine d'entraînement vue par JEFFREY (10/12/2026, apps/perso v3.203.0)

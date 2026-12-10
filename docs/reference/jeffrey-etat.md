@@ -238,6 +238,16 @@ PROTOCOLE calcule les faits, JEFFREY parle. Cadrage et contrat : `jeffrey-app`,
   ouverte relit le contexte écrit par JEFFREY (`EXTERNAL_KEYS`). Code :
   `packages/core/src/coach/coachContext.js`, `apps/perso/src/lib/coachContext.js`,
   `apps/perso/src/lib/carnetVerse.js`, `BridgeOps` (`JeffreyBridgeService.kt`).
+- **Semaine d'entraînement et séries par muscle (v3.203.0, 10/12/2026, pas encore installé)**.
+  Contrat : `docs/suivi-jeffrey/2026-12-10-semaine-et-reperes-muscles.md`. Additif, `pont` reste 1 ;
+  `capacites` gagne `semaine` et `volume_7j`. Nouveau sujet `semaine` (calendrier du lundi à
+  aujourd'hui + 6 jours avec le planning idéal lisible, séances des 7 jours avec leurs exercices et
+  ceux sautés, `volume_7j`, verdict court du recommandeur, 11 000 caractères au plus) ;
+  `sport_du_jour` gagne `volume_7j` et `sautes_7j`, `brief` gagne `seance.a_travailler`, `point`
+  gagne `volume_7j`. Règles : `SEANCES` revue (au-delà de demain, agencement indicatif sur demande),
+  `CHOIX DE LA SÉANCE` (sport_du_jour, brief, semaine, point), `SEMAINE` (semaine). Code :
+  `packages/core/src/coach/bridgeWeek.js`, `bridge.js`, `volume.js` (`volumeForBridge`). Le Jeffrey
+  intégré à PROTOCOLE garde « aujourd'hui ou demain » (hors périmètre, décision de Yoann).
 
 **Modèle et fournisseur.**
 - Un seul modèle pour toute l'IA de l'app (Jeffrey, Carte resto, Photo d'un plat) : **Claude

@@ -1,7 +1,7 @@
 # Cadrage : repères de séries pour tous les muscles, et la semaine d'entraînement vue par JEFFREY (10/12/2026)
 
-**État : validé par Yoann le 10/12/2026 (trois formulaires et la liste des scénarios). Rien n'est
-codé ni installé.**
+**État : validé par Yoann le 10/12/2026 (trois formulaires et la liste des scénarios). Partie
+PROTOCOLE codée en v3.203.0 le 10/12/2026, pas encore installée ; partie JEFFREY (B4) à faire.**
 À coder sur demande : la partie PROTOCOLE dans ce dépôt, puis la partie JEFFREY par la session
 JEFFREY (dépôt `jeffrey-app`). Extension **additive** du pont : `pont` reste 1, aucun champ existant
 ne disparaît, un PROTOCOLE plus ancien répond `inconnu` au nouveau sujet.
@@ -150,7 +150,7 @@ Réponse `{ date, regles, faits, manque }` comme les autres sujets (`manque` : c
   "heure": "10:15",
   "fenetre": { "du": "2026-12-04", "au": "2026-12-10" },
   "semaine_avec_match": false,
-  "semaine_precedente_avec_match": false,
+  "basket_dimanche_precedent": false,
   "semaine_calendrier": [
     { "date": "2026-12-07", "jour": "lundi", "statut": "passe",
       "planning_ideal": "Lower A (HSR lourd) — Full Body si match la veille",
@@ -174,7 +174,7 @@ Réponse `{ date, regles, faits, manque }` comme les autres sujets (`manque` : c
     "du": "2026-12-04", "au": "2026-12-10",
     "calcul": "séries cochées sur 7 jours glissants ; indirect à ½ (développés pour les triceps, tirages pour les biceps) ; exercices en secondes non comptés ; escalade non comptée",
     "muscles": [
-      { "muscle": "pecs", "libelle": "Pectoraux", "series": 10, "zone": { "min": 12, "max": 16 }, "etat": "pas_assez", "prioritaire": true },
+      { "muscle": "pecs", "libelle": "Pectoraux", "series": 10, "zone": { "min": 12, "max": 16 }, "etat": "pas_assez", "prioritaire": true, "travaille_hier": false },
       { "muscle": "quadriceps", "libelle": "Quadriceps", "series": 14, "zone": { "min": 8 }, "etat": "top", "prioritaire": false },
       { "muscle": "coiffe", "libelle": "Coiffe des rotateurs", "series": 6, "zone": null, "etat": null, "prioritaire": false }
     ],
@@ -201,9 +201,11 @@ Détail des champs :
   sans match) et non les « familles » (où mardi s'appelle `Repos`, qui veut dire Mobilité) ; le
   lendemain de match, « Full Body ». `basket` : `match`, `entrainement` ou `null` (calendrier).
   `seances_faites` : types des séances notées, jours passés et aujourd'hui seulement.
-- `semaine_avec_match` : match le dimanche de la semaine en cours ; `semaine_precedente_avec_match` :
-  match le dimanche précédent. Du lundi au mercredi après un match, la fenêtre de 7 jours couvre
-  encore la semaine de match : ce champ explique des jambes basses.
+- `semaine_avec_match` : match le dimanche de la semaine en cours ; `basket_dimanche_precedent` :
+  match au calendrier ou séance Basket notée le dimanche précédent. Du lundi au mercredi après un
+  match, la fenêtre de 7 jours couvre encore la semaine de match : ce champ explique des jambes
+  basses. (Prévu `semaine_precedente_avec_match` ; renommé au codage : l'app efface les matchs passés
+  du calendrier dès le surlendemain, PROTOCOLE ne sait donc pas toujours s'il y a eu match.)
 - `seances_7j` : les séances des 7 jours de la fenêtre, de la plus récente à la plus ancienne.
   - Séance avec carnet de musculation (Upper, Lower, Full Body) : chaque exercice noté avec `muscle`
     (le groupe compté, `null` si en secondes ou non compté), `series` (« cochées/notées »),
@@ -221,7 +223,8 @@ Détail des champs :
       d'un gabarit changé dans la fenêtre (le 06/12/2026, « Dips assis machine » a remplacé
       « Extension triceps poulie haute ») ou d'un remplacement fait à la main.
   - Mobilité : seulement `exercices_faits` (« faits/gabarit ») ; ses 18 exercices en détail
-    prendraient trop de place.
+    prendraient trop de place. Un exercice ajouté hors gabarit (ex. un tirage) n'est pas compté dans
+    `exercices_faits` : il est donné dans `ajoutes` (nom, muscle, séries, meilleure série).
   - Basket, escalade et autres séances sans carnet : type, `duree_min`, `rpe`, `gene` s'il y en a.
 - `volume_7j` : partie A, mêmes chiffres que la carte Volume. `escalade_seances` : nombre de séances
   d'escalade sur la fenêtre.
@@ -245,7 +248,7 @@ pire cas (deux séances de musculation par jour pendant 7 jours, notes pleines).
 | Sujet | Ajout |
 |---|---|
 | `sport_du_jour` | `volume_7j` (B1), et `sautes_7j` : `[{ "date", "type", "sautes": [...] }]` pour les séances de la fenêtre qui ont des exercices sautés (liste vide sinon). C'est ce qui manquait ce matin : savoir les muscles à travailler et le tirage sauté **sans** lire la semaine. |
-| `brief` | `seance.a_travailler` : les seuls muscles **prioritaires** en `pas_assez` dans `volume_7j`, ex. `[{ "muscle": "pecs", "series": 6, "min": 12 }]` (vide sinon). Court, pour tenir dans le brief. |
+| `brief` | `seance.a_travailler` : les seuls muscles **prioritaires** en `pas_assez` dans `volume_7j`, ex. `[{ "muscle": "pecs", "series": 6, "min": 12, "travaille_hier": false }]` (vide sinon). Court, pour tenir dans le brief. |
 | `point` | `volume_7j` (B1). |
 | `version` | `capacites` gagne `"semaine"` et `"volume_7j"`. |
 
@@ -273,7 +276,7 @@ qui portent le volume) :
 > CHOIX DE LA SÉANCE, dans cet ordre : 1. la sécurité (« a_eviter », douleur hors base) ; 2. ce que
 > Monsieur dit (fatigue ressentie, temps, envie) ; 3. un muscle prioritaire (pecs, épaules)
 > « pas_assez » dans « volume_7j » (dans le brief : « a_travailler ») : conseillez une séance autorisée
-> qui le travaille, au besoin en retirant un exercice, mais pas s'il a déjà été travaillé la veille ;
+> qui le travaille, au besoin en retirant un exercice, mais pas s'il a déjà été travaillé la veille (« travaille_hier ») ;
 > 4. le choix du recommandeur et sa raison (enchaînement avec la veille) ; 5. le planning idéal.
 > Quand vous vous écartez du recommandeur, dites ce qu'il proposait et pourquoi. « pas_assez » sur 7
 > jours glissants veut dire « à travailler », pas « en retard » : le matin d'une séance prévue, la
@@ -359,7 +362,7 @@ Cas limites à tester aussi :
 - matin d'un haut du corps prévu sur une semaine parfaite (pecs 6 le jeudi matin) : « à travailler »,
   jamais « en retard » ;
 - samedi et dimanche : le calendrier montre aussi la semaine suivante ;
-- lundi à mercredi après une semaine de match (`semaine_precedente_avec_match`) ;
+- lundi à mercredi après une semaine de match (`basket_dimanche_precedent`) ;
 - calendrier à cheval sur deux mois ; lendemain de match (« Full Body » au planning) ;
 - gabarit changé dans la fenêtre, et « Iso leg extension (si genou raide) » non faite : pas sautés ;
 - Upper A non proposé pour cause d'alternance (`pas_proposees`, raison « variant ») : Jeffrey ne le
@@ -367,8 +370,8 @@ Cas limites à tester aussi :
 
 Vérifié le 10/12/2026 sur un exemple (semaine idéale jusqu'au mercredi, jeudi 8 h) : le recommandeur
 propose Upper A, Escalade, Lower B, et `seances_autorisees` d'aujourd'hui contient bien un haut du
-corps (Upper A) à côté de Lower B. Le scénario 1 est donc possible sans élargir la liste. À refaire
-en test au moment du codage.
+corps (Upper A) à côté de Lower B. Le scénario 1 est donc possible sans élargir la liste. Vérifié par un
+test au codage (`bridgeWeek.test.mjs`, « scénario 1 »).
 
 ## Ce qui ne change pas
 
@@ -396,3 +399,14 @@ en test au moment du codage.
 2. JEFFREY : points B4, dans sa session.
 3. Essai réel : demander à Jeffrey « quelle séance aujourd'hui ? » un matin où pecs ou épaules
    sont « pas assez », puis « comment j'organise le reste de la semaine ? ».
+
+## Ajouts au codage (10/12/2026)
+
+- `travaille_hier` (vrai / faux) sur pecs et épaules, dans `volume_7j` et `seance.a_travailler` :
+  au moins une série cochée la veille d'un exercice de ce muscle. Le garde-fou « pas deux jours de
+  suite » se lit sur ce fait, pas sur les noms de séance (le brief n'a pas les séances d'hier).
+- `ajoutes` sur une ligne Mobilité (voir `seances_7j`).
+- `basket_dimanche_precedent` à la place de `semaine_precedente_avec_match` (voir `semaine`).
+- Taille : `faits` du sujet `semaine` ≤ 11 000 caractères en JSON compact ; `ProtocoleTool.readParts`
+  garde ce JSON compact (`$facts`) plus deux lignes, sous `ProtocoleRecall.MAX_READ` (12 000). Les
+  règles du sujet `semaine` sont plus longues (~2 000 caractères de plus) mais comptent à part.

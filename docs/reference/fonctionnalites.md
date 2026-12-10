@@ -19,6 +19,13 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   poids par défaut par exercice tant qu'il n'y a pas d'historique (table
   `DEFAULT_WEIGHTS`, en kg, haltères = valeur par haltère unique, machines =
   valeur lue sur la pile).
+- **Volume · 7 jours par muscle** (Séance › Force, `VolumeCard`, `muscleVolume` de `volume.js`,
+  10/12/2026) : séries cochées sur 7 jours glissants (indirect à ½), un verdict par muscle
+  « pas assez / top / beaucoup » face à sa zone : pecs et épaules 12-16 (prioritaires), dos, biceps,
+  triceps, ischios / fessiers (une ligne) et mollets 8-12, quadriceps 8 et plus ; coiffe, core et
+  avant-bras sans zone ; escalade citée à part. Alerte du Bord : pecs et épaules seulement, sous 12,
+  du vendredi au dimanche. Mêmes chiffres pour le Coach et le pont JEFFREY (`volume_7j`, sujet
+  `semaine`, voir `docs/reference/jeffrey-etat.md`).
 - **Templates** (table `TEMPLATES`) : Upper A/B, Lower A/B, Basket,
   Escalade. Chaque exercice muscu a un finisher core en dernier (planche
   jours A, crunch machine jours B). Table HSR (`HSR_TABLE`) pilote les

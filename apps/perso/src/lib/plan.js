@@ -76,11 +76,23 @@ export function familiesForToday(basketSchedule, dateKey = today()) {
   return WEEKLY_PLAN_FAMILIES[variant][dow] || [];
 }
 
-/** Contexte de planning d'une date, au format attendu par `nextSessions` (`planFor`). */
+const JOURS_PLAN = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+
+/** Texte lisible du planning idéal d'une date (10/12/2026, pont JEFFREY, sujet `semaine`) : la
+ *  ligne de `WEEKLY_PLAN` (variante avec ou sans match), « Full Body » le lendemain de match. */
+export function planTextFor(basketSchedule, dateKey = today()) {
+  if (isPostMatchDay(basketSchedule, dateKey)) return "Full Body (lendemain de match)";
+  const variant = isMatchWeek(basketSchedule, dateKey) ? "avecMatch" : "sansMatch";
+  return WEEKLY_PLAN[variant].find((j) => j.jour === JOURS_PLAN[dowOfKey(dateKey)])?.texte ?? null;
+}
+
+/** Contexte de planning d'une date, au format attendu par `nextSessions` (`planFor`). `texte` :
+ *  ligne lisible du planning (10/12/2026), lue par le pont seulement. */
 export const planForDate = (basketSchedule) => (dateKey) => ({
   weeklyPlan: familiesForToday(basketSchedule, dateKey),
   matchWeek: isMatchWeek(basketSchedule, dateKey),
   postMatch: isPostMatchDay(basketSchedule, dateKey),
+  texte: planTextFor(basketSchedule, dateKey),
 });
 
 /**

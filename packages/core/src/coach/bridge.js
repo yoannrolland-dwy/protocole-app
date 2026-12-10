@@ -15,14 +15,18 @@ import { computeSleepScore, scoreLabel } from "../energy.js";
 import { mealsDetail, dayFacts, periodFacts, checkDay, checkPeriod } from "./bridgeHistory.js";
 import { shiftDateKey, daysBetween } from "../dateUtils.js";
 import { CONTEXT_MAX_CHARS, contextPhrases } from "./coachContext.js";
+import { volumeForBridge } from "../volume.js";
+import { weekSessions, skippedLast7, weekCalendar, shortReco, basketPreviousSunday, capWeek } from "./bridgeWeek.js";
 
 export const BRIDGE_VERSION = 1;
 // `jour` ({ date }) et `periode` ({ du, au }) : ajout du 23/11/2026 (bridgeHistory.js).
 // `contexte` et `carnet` : ajout du 28/11/2026 (coachContext.js ; contrat
 // docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md). Additif : `pont` reste 1.
-export const BRIDGE_SUBJECTS = ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet"];
+// `semaine` : ajout du 10/12/2026 (bridgeWeek.js ; contrat
+// docs/suivi-jeffrey/2026-12-10-semaine-et-reperes-muscles.md). Additif : `pont` reste 1.
+export const BRIDGE_SUBJECTS = ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet", "semaine"];
 /** Ce que ce PROTOCOLE sait faire en plus du contrat v1 (réponse de `version`). */
-export const BRIDGE_CAPACITES = ["jour", "periode", "notes_7j", "contexte", "carnet", "modifier_contexte", "contexte_a_revoir", "contexte_vu", "verser"];
+export const BRIDGE_CAPACITES = ["jour", "periode", "notes_7j", "contexte", "carnet", "modifier_contexte", "contexte_a_revoir", "contexte_vu", "verser", "semaine", "volume_7j"];
 
 // Notes des 7 derniers jours dans les lectures de tous les jours (lot 1, 28/11/2026). Plafonnées :
 // les lectures gardées par JEFFREY tiennent en 16 000 caractères.
@@ -46,7 +50,13 @@ export function recentNotes(notes, today) {
 
 const COMPETENCES = `Ces règles viennent de PROTOCOLE, l'application de suivi de Monsieur (Yoann) : sport, nutrition, récupération. Derrière le majordome : coach sportif, kinésithérapeute, nutritionniste et coach de vie. ${NO_MEDICAL_DISCLAIMER}`;
 const DONNEES = "DONNÉES : les faits sont calculés par PROTOCOLE, ne les recalculez pas. Une donnée absente (null, ou listée dans « manque ») se dit absente, ne l'inventez jamais. « heure » est l'heure du calcul : un total du jour en cours n'est jamais jugé contre une cible de journée complète.";
-const SEANCES = "SÉANCES : ne proposez qu'une séance de « seances_autorisees » (aujourd'hui ou demain). Vous pouvez nuancer le choix du recommandeur selon ce que Monsieur vous dit (fatigue ressentie, temps disponible, envie) ; une séance « a_eviter » reste écartée.";
+// 10/12/2026 : au-delà de demain, un agencement indicatif sur demande (cadrage
+// docs/suivi-jeffrey/2026-12-10-semaine-et-reperes-muscles.md, validé par Yoann).
+const SEANCES = "SÉANCES : pour aujourd'hui et demain, ne proposez qu'une séance de « seances_autorisees ». Vous pouvez nuancer le choix du recommandeur selon ce que Monsieur vous dit (fatigue ressentie, temps disponible, envie). Une séance « a_eviter » reste écartée, sans exception, même si un muscle est à travailler. Au-delà de demain, ce n'est jamais une séance autorisée : seulement un agencement indicatif, sur demande de Monsieur.";
+// 10/12/2026 : sujets qui portent le volume par muscle (sport_du_jour, brief, semaine, point).
+const CHOIX = "CHOIX DE LA SÉANCE, dans cet ordre : 1. la sécurité (« a_eviter », douleur hors base) ; 2. ce que Monsieur dit (fatigue ressentie, temps, envie) ; 3. un muscle prioritaire (pecs, épaules) « pas_assez » dans « volume_7j » (dans le brief : « a_travailler ») : conseillez une séance autorisée qui le travaille, au besoin en retirant un exercice, mais pas s'il a déjà été travaillé la veille (« travaille_hier ») ; 4. le choix du recommandeur et sa raison (enchaînement avec la veille) ; 5. le planning idéal. Quand vous vous écartez du recommandeur, dites ce qu'il proposait et pourquoi. « pas_assez » sur 7 jours glissants veut dire « à travailler », pas « en retard » : le matin d'une séance prévue, la séance d'il y a 7 jours vient de sortir du compte ; ne le présentez jamais comme un reproche. Après une mauvaise nuit, la récupération passe avant le rattrapage. Un muscle non prioritaire « pas_assez » ou des exercices « sautes » se signalent et s'intègrent à la suite, sans renverser ce choix ; ne poussez pas le tirage si une note ou une douleur du coude l'explique.";
+// 10/12/2026 : sujet `semaine` seulement.
+const SEMAINE = "SEMAINE : discutez la semaine quand Monsieur le demande : ce qui est fait (« seances_7j », exercices « sautes »), « volume_7j » face aux zones, le planning idéal (« semaine_calendrier »). Vous pouvez proposer un autre agencement des jours après demain (inverser haut et bas du corps, ajouter escalade, basket ou mobilité, dire comment s'enchaîne la suite selon la séance du jour) : c'est indicatif, PROTOCOLE revérifie chaque jour (genou, sommeil, charge), dites-le. L'escalade charge le coude et le tirage : jamais le même jour qu'un haut du corps. En semaine de match (« semaine_avec_match », ou basket le dimanche précédent : « basket_dimanche_precedent »), les jambes sont réduites exprès : un « pas_assez » de quadriceps, mollets ou ischios / fessiers y est attendu. « beaucoup » est une information, pas une alerte. Après une pause, ne poussez pas à tout rattraper d'un coup. Pendant une séance en cours, pas de réagencement que Monsieur n'a pas demandé.";
 const ALERTES = "ALERTES D'ABORD : une douleur hors base, une séance écartée pour la sécurité ou une donnée du jour qui manque se disent en premier, en une phrase nette.";
 const MACROS = "MACROS : « reste » = cible du jour moins consommé ; une valeur négative est un dépassement.";
 // 23/11/2026 : ajoutées seulement aux sujets qui portent des repas ou des dates (macros, jour, periode).
@@ -68,7 +78,9 @@ export function bridgeRules(coachSystem, sujet, { revue = false } = {}) {
   const parts = [COMPETENCES, `CONTEXTE DU COACH (contraintes permanentes) : ${coachSystem}`, JEFFREY_RULES, DONNEES, SEANCES, ALERTES, MACROS];
   if (sujet === "macros" || sujet === "jour" || sujet === "periode") parts.push(REPAS);
   if (sujet === "jour" || sujet === "periode") parts.push(HISTORIQUE);
-  if (["sport_du_jour", "forme", "brief", "jour", "periode"].includes(sujet)) parts.push(NOTES);
+  if (["sport_du_jour", "brief", "semaine", "point"].includes(sujet)) parts.push(CHOIX);
+  if (sujet === "semaine") parts.push(SEMAINE);
+  if (["sport_du_jour", "forme", "brief", "jour", "periode", "semaine"].includes(sujet)) parts.push(NOTES);
   if (sujet === "contexte" || sujet === "carnet") parts.push(CONTEXTE_CARNET);
   if (revue) parts.push(REVUE);
   // Mêmes consignes de forme que le brief de PROTOCOLE (jeffreyAsk « brief ») : ordre, 150 mots,
@@ -112,7 +124,7 @@ function macrosOf(realtime, cible) {
   return { consomme, reste };
 }
 
-function sportOf({ facts, nextSession }) {
+function sportOf({ facts, nextSession, training, date }) {
   const r = facts.realtime || {};
   return {
     aujourdhui: dayOf(nextSession?.today, { isToday: true }),
@@ -122,8 +134,14 @@ function sportOf({ facts, nextSession }) {
     genou: { aujourdhui: r.douleur_genou_aujourdhui ?? null, hier: r.douleur_genou_hier ?? null, resume: facts.summary?.genou ?? null },
     seances_7j: facts.summary?.seances_7j ?? null,
     volume_hebdo_series: facts.summary?.volume_hebdo_series ?? null,
+    // 10/12/2026 : séries par muscle face aux zones, et exercices sautés des 7 derniers jours.
+    volume_7j: volumeForBridge(training, { asOf: date }),
+    sautes_7j: skippedLast7(training, date),
   };
 }
+
+/** Muscles prioritaires « pas_assez » (brief, 10/12/2026). */
+const toWork = (v) => v.muscles.filter((m) => m.prioritaire && m.etat === "pas_assez").map((m) => ({ muscle: m.muscle, series: m.series, min: m.zone.min, travaille_hier: m.travaille_hier }));
 
 function energyOf(energy) {
   if (!energy) return null;
@@ -181,9 +199,29 @@ export function buildReading(sujet, ctx) {
     ...(revue ? { contexte_a_revoir: revue } : {}),
   });
   const notes7 = () => recentNotes(ctx.data?.notes, ctx.date);
+  const training = ctx.data?.training || [];
+  const sport = () => sportOf({ facts, nextSession: ctx.nextSession, training, date: ctx.date });
   let faits;
   if (sujet === "sport_du_jour") {
-    faits = { heure: ctx.heure, ...sportOf({ facts, nextSession: ctx.nextSession }), notes_7j: notes7() };
+    faits = { heure: ctx.heure, ...sport(), notes_7j: notes7() };
+  } else if (sujet === "semaine") {
+    // 10/12/2026 : la semaine d'entraînement (bridgeWeek.js), plafonnée à WEEK_MAX_CHARS.
+    // `sp`, pas `s` : `s` est le résumé 14 jours (facts.summary) dans tout buildReading.
+    const sp = sport();
+    const data = ctx.data || {};
+    faits = capWeek({
+      heure: ctx.heure,
+      fenetre: { du: sp.volume_7j.du, au: sp.volume_7j.au },
+      semaine_avec_match: !!ctx.planFor?.(ctx.date)?.matchWeek,
+      basket_dimanche_precedent: basketPreviousSunday(data, ctx.date),
+      semaine_calendrier: weekCalendar(data, ctx.date, ctx.planFor),
+      seances_7j: weekSessions(training, ctx.date),
+      volume_7j: sp.volume_7j,
+      recommandeur: shortReco(ctx.nextSession),
+      seances_autorisees: sp.seances_autorisees,
+      genou: sp.genou,
+      notes_7j: notes7(),
+    });
   } else if (sujet === "macros") {
     const cible = facts.cibles_du_jour || null;
     faits = {
@@ -198,10 +236,11 @@ export function buildReading(sujet, ctx) {
   } else if (sujet === "forme") {
     faits = { heure: ctx.heure, ...formeOf({ facts, energy: ctx.energy, napMinutes: ctx.napMinutes }), notes_7j: notes7() };
   } else if (sujet === "brief") {
-    const sport = sportOf({ facts, nextSession: ctx.nextSession });
+    const sp = sport();
     faits = {
       heure: ctx.heure, ...formeOf({ facts, energy: ctx.energy, napMinutes: ctx.napMinutes }),
-      seance: { aujourdhui: sport.aujourdhui, demain: sport.demain, seances_autorisees: sport.seances_autorisees },
+      // `a_travailler` (10/12/2026) : pecs ou épaules « pas_assez » sur 7 jours, une phrase au plus.
+      seance: { aujourdhui: sp.aujourdhui, demain: sp.demain, seances_autorisees: sp.seances_autorisees, a_travailler: toWork(sp.volume_7j) },
       palier_semaine: s.palier_semaine ?? null,
       rappels: ctx.reminders || [],
       notes_7j: notes7(),
@@ -230,6 +269,7 @@ export function buildReading(sujet, ctx) {
       seances_sans_series: facts.autresSeances ?? [], notes_14j: facts.notesTxt || null,
       seances_autorisees: allowedSessions(ctx.nextSession), carnet: facts.journal || null,
       cibles_du_jour: facts.cibles_du_jour ?? null,
+      volume_7j: volumeForBridge(training, { asOf: ctx.date }),
     };
   } else if (sujet === "jour") {
     // 23/11/2026 : un jour passé, aujourd'hui ou futur ({ date }, défaut aujourd'hui).
