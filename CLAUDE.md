@@ -6,7 +6,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.204.0, commit `3c937eb`, le 10/12/2026 à 12 h 57 (jamais deux séances du bas du
+- **Installé sur le S25** : v3.205.0, commit `4d89f28`, le 11/12/2026 à 16 h 45 (proactivité de Jeffrey, lot 2 :
+  signal de santé du genou au rouge et sujet de pont `rythme` ; partie JEFFREY à faire dans sa session, contrat
+  `docs/suivi-jeffrey/2026-12-11-proactivite-sante-rythme.md`). Avant : v3.204.0, commit `3c937eb`, le 10/12/2026 à 12 h 57 (jamais deux séances du bas du
   corps deux jours de suite). Avant : v3.203.0, commit `7a3d99c`, le 10/12/2026 à 11 h 14 (repères de séries pour chaque
   muscle, semaine vue par JEFFREY). Avant : v3.202.0, commit `f67704c`, le 09/12/2026 à 17 h 37 (eau : bonus des jours de
   basket ramené à +0,5 L, cible 2,5 L). Avant : v3.201.0, commit `b1474d9`, le 09/12/2026 à 10 h 02 (étoiles de qualité du
@@ -42,13 +44,13 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` = `origin/dev` (v3.204.0 et la note de son installation poussées le 10/12/2026), dossier propre, rien de mis de côté.
+- **Git** : `dev` = `origin/dev` (v3.205.0 et la note de son installation poussées le 11/12/2026), dossier propre, rien de mis de côté.
   `main` a été aligné sur `dev` le 10/12/2026 (v3.204.0 installée), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 524 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 542 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
