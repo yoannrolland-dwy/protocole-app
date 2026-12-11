@@ -324,6 +324,11 @@ object BriefRunner {
 
         @JavascriptInterface fun finish(json: String) = onFinish(json)
 
+        /** 11/12/2026 : genou au rouge après une douleur confirmée depuis la notification → signal de santé. */
+        @JavascriptInterface fun signalSante(json: String) {
+            JeffreySignal.sendSante(context, json)
+        }
+
         /** POST relayé (LiteLLM ne répond pas au CORS) ; la réponse revient entière à la page. */
         @JavascriptInterface fun http(id: String, url: String, headersJson: String, body: String) {
             pool.execute {

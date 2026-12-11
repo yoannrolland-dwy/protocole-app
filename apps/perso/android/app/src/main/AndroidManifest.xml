@@ -115,6 +115,11 @@
             android:name=".BriefSignalTestReceiver"
             android:exported="true"
             android:permission="android.permission.DUMP" />
+        <!-- Signal de santé d'essai (11/12/2026, genou au rouge), réservé au shell d'adb. -->
+        <receiver
+            android:name=".SanteSignalTestReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -248,6 +248,14 @@ PROTOCOLE calcule les faits, JEFFREY parle. Cadrage et contrat : `jeffrey-app`,
   `CHOIX DE LA SÉANCE` (sport_du_jour, brief, semaine, point), `SEMAINE` (semaine). Code :
   `packages/core/src/coach/bridgeWeek.js`, `bridge.js`, `volume.js` (`volumeForBridge`). Le Jeffrey
   intégré à PROTOCOLE garde « aujourd'hui ou demain » (hors périmètre, décision de Yoann).
+- **Proactivité, lot 2 : signal de santé et rythme des protéines (v3.205.0, 11/12/2026, pas encore
+  installé)**. Contrat : `docs/suivi-jeffrey/2026-12-11-proactivite-sante-rythme.md`. Additif, `pont`
+  reste 1 ; `capacites` gagne `rythme` et `signal_sante`. Diffusion `PROTOCOLE_SANTE` (récepteur
+  `SanteSignalReceiver`) à chaque douleur du genou enregistrée qui le laisse au rouge, par tous les
+  chemins (écran, saisie rapide, conversation, `agir`, notification), **même sans casque** ; essai
+  `SanteSignalTestReceiver`. Sujet `rythme` ({ heure? }) : protéines mangées d'après les horaires,
+  attendues d'après les 7 derniers jours, écart. Code : `packages/core/src/coach/santeSignal.js`,
+  `bridgeRhythm.js`, `apps/perso/src/lib/santeSignal.js`, `JeffreySignal.kt`.
 - **Jamais deux séances du bas du corps deux jours de suite (v3.204.0, 10/12/2026, pas encore
   installé)**. Le recommandeur écarte Lower A, B, C et Full Body le lendemain d'un bas du corps
   (`a_eviter`, donc hors `seances_autorisees` pour le pont comme pour le Jeffrey intégré) ; la règle

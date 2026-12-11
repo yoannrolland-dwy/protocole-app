@@ -14,6 +14,7 @@ import { saveTurn, saveDayMerged } from "./conversationStore.js";
 import { say } from "./jeffrey.js";
 import { fetchWeather } from "./weather.js";
 import { applyActionStored } from "./jeffreyNotify.js";
+import { afterKneeWrite } from "./santeSignal.js";
 import { lastOffPhoneBackup } from "./serverBackup.js";
 
 // Marqueur du jour { doneDate, by, claimDate, claimAt, signal, backupDate } (G2 : voir
@@ -146,7 +147,9 @@ export async function runReply({ payload, data, ai, transport }) {
   const entries = log[date] || [];
   if (payload.kind === "confirm") {
     const next = decideAction(entries, payload.entryId, payload.actionId, {
-      ok: payload.ok !== false, baseline: payload.baseline, apply: applyActionStored,
+      ok: payload.ok !== false, baseline: payload.baseline,
+      // 11/12/2026 : genou au rouge → signal de santé vers JEFFREY (lib/santeSignal.js).
+      apply: (act) => applyActionStored(act, { onKnee: afterKneeWrite }),
       doneText: say("actionDone"), cancelledText: say("actionCancelled"),
     });
     if (next) saveDayMerged(date, next); // rien d'écrit ailleurs entre-temps n'est effacé

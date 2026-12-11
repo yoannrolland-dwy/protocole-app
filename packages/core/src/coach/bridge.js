@@ -17,6 +17,7 @@ import { shiftDateKey, daysBetween } from "../dateUtils.js";
 import { CONTEXT_MAX_CHARS, contextPhrases } from "./coachContext.js";
 import { volumeForBridge } from "../volume.js";
 import { weekSessions, skippedLast7, weekCalendar, shortReco, basketPreviousSunday, capWeek } from "./bridgeWeek.js";
+import { proteinRhythm, checkHour } from "./bridgeRhythm.js";
 
 export const BRIDGE_VERSION = 1;
 // `jour` ({ date }) et `periode` ({ du, au }) : ajout du 23/11/2026 (bridgeHistory.js).
@@ -24,9 +25,12 @@ export const BRIDGE_VERSION = 1;
 // docs/suivi-jeffrey/2026-11-28-pont-contexte-carnet.md). Additif : `pont` reste 1.
 // `semaine` : ajout du 10/12/2026 (bridgeWeek.js ; contrat
 // docs/suivi-jeffrey/2026-12-10-semaine-et-reperes-muscles.md). Additif : `pont` reste 1.
-export const BRIDGE_SUBJECTS = ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet", "semaine"];
-/** Ce que ce PROTOCOLE sait faire en plus du contrat v1 (réponse de `version`). */
-export const BRIDGE_CAPACITES = ["jour", "periode", "notes_7j", "contexte", "carnet", "modifier_contexte", "contexte_a_revoir", "contexte_vu", "verser", "semaine", "volume_7j"];
+// `rythme` ({ heure? }) : ajout du 11/12/2026 (bridgeRhythm.js ; contrat
+// docs/suivi-jeffrey/2026-12-11-proactivite-sante-rythme.md). Additif : `pont` reste 1.
+export const BRIDGE_SUBJECTS = ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet", "semaine", "rythme"];
+/** Ce que ce PROTOCOLE sait faire en plus du contrat v1 (réponse de `version`). `signal_sante`
+ *  (11/12/2026) : ce PROTOCOLE envoie la diffusion PROTOCOLE_SANTE (genou au rouge). */
+export const BRIDGE_CAPACITES = ["jour", "periode", "notes_7j", "contexte", "carnet", "modifier_contexte", "contexte_a_revoir", "contexte_vu", "verser", "semaine", "volume_7j", "rythme", "signal_sante"];
 
 // Notes des 7 derniers jours dans les lectures de tous les jours (lot 1, 28/11/2026). Plafonnées :
 // les lectures gardées par JEFFREY tiennent en 16 000 caractères.
@@ -67,6 +71,8 @@ const NOTES = "NOTES : « notes_7j » (ou « note » d'un jour) sont les notes �
 // 28/11/2026 (lot 2) : lire le contexte permanent ou le carnet.
 const CONTEXTE_CARNET = "CONTEXTE ET CARNET : résumez en deux ou trois phrases ; le texte entier seulement si Monsieur le demande. Le contexte du coach ne change qu'avec l'action modifier_contexte, relue à Monsieur, après son « oui ». Le carnet est réécrit par PROTOCOLE ; il ne se modifie pas à la voix.";
 // 28/11/2026 : seulement quand le signal est présent.
+// 11/12/2026 : sujet `rythme` seulement.
+const RYTHME = "RYTHME DES PROTÉINES : « proteines_mangees » ne compte que le mangé d'après les horaires (repas dont l'horaire est fini, pré et post-training une fois la séance du jour enregistrée, Extra dès qu'il est saisi). « proteines_attendues » = « part_habituelle » (part des protéines de la journée mangée à cette heure, en moyenne sur les « jours_avec_repas » des 7 derniers jours) × « cible_proteines ». « ecart » = mangées − attendues : négatif, Monsieur est en retard de « retard » grammes. Une valeur null se dit absente.";
 const REVUE = "CONTEXTE À REVOIR : « contexte_a_revoir » dit ce qui a changé dans PROTOCOLE depuis la dernière revue du contexte du coach, ou depuis combien de temps il n'a pas été revu. Proposez au plus une fois par conversation, en une phrase, la correction du contexte (action modifier_contexte, un seul « oui ») ; jamais pendant une séance en cours. Après un « non » : opération contexte_vu avec son « empreinte ».";
 
 /**
@@ -82,6 +88,7 @@ export function bridgeRules(coachSystem, sujet, { revue = false } = {}) {
   if (sujet === "semaine") parts.push(SEMAINE);
   if (["sport_du_jour", "forme", "brief", "jour", "periode", "semaine"].includes(sujet)) parts.push(NOTES);
   if (sujet === "contexte" || sujet === "carnet") parts.push(CONTEXTE_CARNET);
+  if (sujet === "rythme") parts.push(RYTHME);
   if (revue) parts.push(REVUE);
   // Mêmes consignes de forme que le brief de PROTOCOLE (jeffreyAsk « brief ») : ordre, 150 mots,
   // texte simple, première phrase courte, donnée absente dite et jamais inventée (G2, 05/11/2026).
@@ -280,6 +287,11 @@ export function buildReading(sujet, ctx) {
     faits = dayFacts(date, ctx.data || {}, { today: ctx.date, heure: ctx.heure, planFor: ctx.planFor, recommandeur });
     // « manque » ne parle que d'aujourd'hui (nuit, pesée, genou du jour).
     return done(faits, date === ctx.date ? ctx.missing || [] : []);
+  } else if (sujet === "rythme") {
+    // 11/12/2026 : rythme des protéines à l'heure demandée ({ heure? }, défaut l'heure du calcul).
+    const heure = checkHour(ctx.demande?.heure, ctx.heure);
+    faits = proteinRhythm(ctx.data || {}, { today: ctx.date, heure, cible: facts.cibles_du_jour?.proteines ?? null });
+    return done(faits, []);
   } else if (sujet === "periode") {
     // 23/11/2026 : une période ({ du, au }, bornes comprises, un an au plus).
     const [du, au] = checkPeriod(ctx.demande?.du, ctx.demande?.au);

@@ -275,6 +275,11 @@ object BridgePage {
             }
         }
 
+        /** 11/12/2026 : genou au rouge après une douleur notée par JEFFREY (agir) → signal de santé. */
+        @JavascriptInterface fun signalSante(json: String) {
+            com.yoannrolland.protocole.JeffreySignal.sendSante(context, json)
+        }
+
         /** G3 : réglage « brief du matin » Activé / Désactivé (genou noté par JEFFREY). */
         @JavascriptInterface fun briefEnabled(): Boolean = com.yoannrolland.protocole.BriefScheduler.enabled(context)
 

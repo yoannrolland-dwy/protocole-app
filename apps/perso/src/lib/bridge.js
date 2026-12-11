@@ -16,6 +16,7 @@ import { makeCoach } from "./coachInputs.js";
 import { checkAgir, doneSummary, paramsKey } from "@rawcare/core/coach/bridgeActions";
 import { searchCiqual, getCiqual } from "@rawcare/core/nutrition/ciqual";
 import { applyActionStored } from "./jeffreyNotify.js";
+import { afterKneeWrite } from "./santeSignal.js";
 import { readDraft, writeDraft } from "./sessionDraft.js";
 import { nativeRest } from "./bridgeRest.js";
 import { clearAppNotifications } from "../timerNotify.js";
@@ -211,7 +212,8 @@ export async function runAgir(args, { now = Date.now(), ctx = agirContext() } = 
   if (res.resume !== p.resume || (p.garde && res.garde !== p.garde)) return { fait: false, raison: `les données ont changé depuis la relecture ; relisez à Monsieur : ${res.resume}` };
   // `compte_rendu` (17/11/2026) : JEFFREY dit `compte_rendu.phrase` à la place de `resume`.
   if (res.apply) { res.apply(); return { fait: true, resume: res.done, ...(res.compteRendu ? { compte_rendu: res.compteRendu } : {}) }; }
-  const change = applyActionStored(res.act);
+  // 11/12/2026 : genou au rouge → signal de santé vers JEFFREY (lib/santeSignal.js).
+  const change = applyActionStored(res.act, { onKnee: afterKneeWrite });
   const out = { fait: true, resume: doneSummary(res.act, change) };
   // G4-A : séance démarrée → JEFFREY ouvre PROTOCOLE (le service ne peut pas lancer une activité
   // depuis l'arrière-plan). L'app ouvre le carnet d'elle-même (clé jeffreyStart) ; l'extra

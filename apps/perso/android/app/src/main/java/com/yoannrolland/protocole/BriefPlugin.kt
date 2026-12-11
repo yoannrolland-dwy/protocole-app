@@ -75,6 +75,14 @@ class BriefPlugin : Plugin() {
         call.resolve(JSObject().put("sent", r == "envoye").put("raison", r))
     }
 
+    /** Genou au rouge (11/12/2026) → { sent, raison } ; envoyé même sans casque. */
+    @PluginMethod
+    fun signalSante(call: PluginCall) {
+        val json = call.getString("json") ?: return call.reject("json manquant")
+        val r = JeffreySignal.sendSante(context, json)
+        call.resolve(JSObject().put("sent", r == "envoye").put("raison", r))
+    }
+
     @PluginMethod
     fun isEnabled(call: PluginCall) {
         call.resolve(JSObject().put("enabled", BriefScheduler.enabled(context)))

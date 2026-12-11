@@ -8,6 +8,7 @@ import { PHASES, DEFAULT_TARGETS, targetsForDate, waterTargetFor, kcalFromMacros
 import { recommendTargets, palierWeekOf, loggedRateLastDays } from "@rawcare/core/palier";
 import { buildCoachBriefing, SEED_COACH_PROFILE } from "@rawcare/core/coach/prompt";
 import { JEFFREY_PERSONA, pendingMemoryDate, applyWater, applyKnee, foodEntriesFor } from "@rawcare/core/coach/jeffrey";
+import { afterKneeWrite } from "./lib/santeSignal.js";
 import { deriveMacroLog, resolveLog, FOOD_LOG_EVENT } from "./nutrition/foodStore.js";
 import { JeffreyBubble } from "./components/JeffreyBubble.jsx";
 import { unionDay } from "./lib/jeffreyTurn.js";
@@ -503,7 +504,13 @@ export default function App({ silent = false } = {}) {
     weight: (v) => { setWeight(v); store.set("weightLog", v); },
     sleep: (v) => { setSleep(v); store.set("sleepLog", v); },
     training: (v) => { setTraining(v); store.set("trainingLog", v); },
-    knee: (v) => { setKnee(v); store.set("kneeLog", v); },
+    // 11/12/2026 : genou au rouge après l'enregistrement → signal de santé vers JEFFREY
+    // (lib/santeSignal.js). Une suppression ou une écriture refusée (restauration) ne prévient pas.
+    knee: (v) => {
+      const before = getSync("kneeLog", []);
+      setKnee(v);
+      store.set("kneeLog", v).then((ok) => { if (ok) afterKneeWrite(before, v, { briefEnabled: briefOn }); });
+    },
     rhr: (v) => { setRhr(v); store.set("rhrLog", v); },
     naps: (v) => { setNaps(v); store.set("napLog", v); },
     macros: (v) => { setMacros(v); store.set("macroLog", v); },

@@ -176,7 +176,7 @@ test("période et jour : demandes invalides refusées avec le code « inconnu »
 });
 
 test("sujets : les six d'origine gardent leurs règles, jour et periode s'ajoutent", () => {
-  assert.deepEqual(BRIDGE_SUBJECTS, ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet", "semaine"]); // contexte et carnet : 28/11/2026 ; semaine : 10/12/2026
+  assert.deepEqual(BRIDGE_SUBJECTS, ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet", "semaine", "rythme"]); // contexte et carnet : 28/11/2026 ; semaine : 10/12/2026 ; rythme : 11/12/2026
   const sport = buildReading("sport_du_jour", ctx()).regles;
   assert.ok(!sport.includes("REPAS :") && !sport.includes("HISTORIQUE :"));
   const macros = buildReading("macros", ctx()).regles;

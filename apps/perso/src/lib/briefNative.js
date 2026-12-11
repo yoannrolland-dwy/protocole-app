@@ -47,6 +47,12 @@ export async function signalSession(payload) {
   try { return await Brief.signalSession({ json: JSON.stringify(payload) }); } catch (e) { console.warn("brief", e); return { sent: false, raison: "erreur" }; }
 }
 
+/** Genou au rouge (11/12/2026, lib/santeSignal.js) → { sent, raison }. Envoyé même sans casque. */
+export async function signalSante(payload) {
+  if (!native()) return { sent: false, raison: "web" };
+  try { return await Brief.signalSante({ json: JSON.stringify(payload) }); } catch (e) { console.warn("brief", e); return { sent: false, raison: "erreur" }; }
+}
+
 export async function signalJeffrey({ date, manque }) {
   if (!native()) return false;
   try { return (await Brief.signalJeffrey({ json: JSON.stringify({ date, manque }) })).sent === true; } catch (e) { console.warn("brief", e); return false; }

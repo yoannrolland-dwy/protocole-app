@@ -56,7 +56,7 @@ export function notificationSpec(entries) {
  * eau, genou, note, repas, habituel, et pour le pont poids (saisie manuelle de l'onglet Poids)
  * et aliment (aliment nommé). → changement d'eau { before, after } ou null.
  */
-export function applyActionStored(act) {
+export function applyActionStored(act, { onKnee = null } = {}) {
   const date = act.date || today();
   const macros = getSync("macroLog", []);
   if (act.kind === "eau") {
@@ -65,7 +65,13 @@ export function applyActionStored(act) {
     store.set("macroLog", next);
     return { before, after: next.find((m) => m.date === date).water };
   }
-  if (act.kind === "genou") store.set("kneeLog", applyKnee(getSync("kneeLog", []), date, act.pain, act.baseline));
+  // 11/12/2026 : `onKnee(avant, après)` après l'écriture du genou : signal de santé vers JEFFREY
+  // (lib/santeSignal.js, passé par le pont et la page du brief ; ce fichier reste chargeable sous Node).
+  if (act.kind === "genou") {
+    const before = getSync("kneeLog", []);
+    const next = applyKnee(before, date, act.pain, act.baseline);
+    store.set("kneeLog", next).then((ok) => { if (ok && onKnee) onKnee(before, next); });
+  }
   if (act.kind === "poids") store.set("weightLog", upsert(getSync("weightLog", []), { date, kg: act.kg, source: "manual" }));
   // G4-A : séance faite sans carnet (même ligne que la séance « sport » de l'onglet Séance) ;
   // séance à démarrer : l'app ouverte la prend en charge (consumeJeffreyStart, App.jsx).

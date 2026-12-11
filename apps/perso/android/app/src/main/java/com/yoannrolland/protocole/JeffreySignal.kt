@@ -80,6 +80,12 @@ object JeffreySignal {
     const val ACTION_SESSION = "fr.yrolland.jeffrey.action.PROTOCOLE_SEANCE"
     private const val SESSION_RECEIVER = "fr.yrolland.jeffrey.protocole.SessionSignalReceiver"
 
+    // Genou au rouge (11/12/2026, lot 2 de la proactivité de Jeffrey, contrat
+    // docs/suivi-jeffrey/2026-12-11-proactivite-sante-rythme.md) : même permission, diffusion
+    // explicite, mais envoyée AUSSI SANS CASQUE (JEFFREY fait alors un signe muet, scénario S36).
+    const val ACTION_SANTE = "fr.yrolland.jeffrey.action.PROTOCOLE_SANTE"
+    private const val SANTE_RECEIVER = "fr.yrolland.jeffrey.protocole.SanteSignalReceiver"
+
     private fun signalIntent(action: String, receiver: String, json: String) = Intent(action)
         .setPackage(JEFFREY)
         .setComponent(ComponentName(JEFFREY, receiver))
@@ -88,10 +94,11 @@ object JeffreySignal {
     /**
      * → "envoye", ou la raison de ne pas envoyer : "sans_casque", "jeffrey_absent" (appli absente,
      * permission refusée ou récepteur pas encore installé). Le casque est vérifié ici, au moment
-     * même : sans lui, JEFFREY n'est pas réveillé du tout.
+     * même : sans lui, JEFFREY n'est pas réveillé du tout. `needHeadset = false` (signal de santé) :
+     * envoyé casque branché ou non.
      */
-    private fun send(context: Context, action: String, receiver: String, json: String, label: String): String {
-        if (Headset.connected(context) == null) return "sans_casque"
+    private fun send(context: Context, action: String, receiver: String, json: String, label: String, needHeadset: Boolean = true): String {
+        if (needHeadset && Headset.connected(context) == null) return "sans_casque"
         val pm = context.packageManager
         val installed = try { pm.getPackageInfo(JEFFREY, 0); true } catch (e: PackageManager.NameNotFoundException) { false }
         if (!installed || context.checkSelfPermission(PERMISSION) != PackageManager.PERMISSION_GRANTED ||
@@ -109,6 +116,29 @@ object JeffreySignal {
     fun sendRecord(context: Context, json: String): String = send(context, ACTION_RECORD, RECORD_RECEIVER, json, "record")
     fun sendExercise(context: Context, json: String): String = send(context, ACTION_EXERCISE, EXERCISE_RECEIVER, json, "fin d'exercice")
     fun sendSession(context: Context, json: String): String = send(context, ACTION_SESSION, SESSION_RECEIVER, json, "compte rendu")
+    fun sendSante(context: Context, json: String): String = send(context, ACTION_SANTE, SANTE_RECEIVER, json, "genou au rouge", needHeadset = false)
+
+    /**
+     * Signal de santé d'essai (SanteSignalTestReceiver) : mêmes champs que le vrai, valeurs
+     * inventées, date du jour, `essai: true`. `douleur` : 0 à 10 (défaut 7) ; `baseOk` : revenu à
+     * la base (défaut vrai). Rien n'est lu ni écrit dans les données de PROTOCOLE.
+     */
+    fun santeTestJson(douleur: Int?, baseOk: Boolean?, today: LocalDate = LocalDate.now(), heure: String = java.time.LocalTime.now().toString().take(5)): String {
+        val p = (douleur ?: 7).coerceIn(0, 10)
+        val ok = baseOk ?: true
+        val raison = if (!ok) "pas revenu à la base sous 24 h" else "douleur $p/10"
+        fun avoid(type: String) = JSONArray().put(JSONObject().put("type", type).put("raison", "Genou : $raison. Bas du corps à suspendre (essai)."))
+        return JSONObject()
+            .put("date", today.toString()).put("heure", heure).put("zone", "genou")
+            .put("douleur", p).put("base_ok", ok)
+            .put("douleur_precedente_du_jour", JSONObject.NULL).put("base_ok_precedente_du_jour", JSONObject.NULL)
+            .put("etat", "rouge").put("raison", raison)
+            .put("consequence", JSONObject()
+                .put("aujourdhui", JSONObject().put("date", today.toString()).put("a_eviter", avoid("Lower A")))
+                .put("demain", JSONObject().put("date", today.plusDays(1).toString()).put("a_eviter", avoid("Lower B"))))
+            .put("essai", true)
+            .toString()
+    }
 
     private fun checkIntent(context: Context, flags: Int) = PendingIntent.getBroadcast(
         context, REQ, Intent(context, BriefSignalCheckReceiver::class.java), flags or PendingIntent.FLAG_IMMUTABLE,
@@ -155,5 +185,20 @@ class BriefSignalCheckReceiver : BroadcastReceiver() {
 class BriefSignalTestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         JeffreySignal.send(context, JeffreySignal.testJson(intent.getStringExtra("manque")), check = false)
+    }
+}
+
+/**
+ * Essai du signal de santé (11/12/2026, pour la session JEFFREY), sans toucher au journal du genou :
+ *   adb shell am broadcast -n com.yoannrolland.protocole/.SanteSignalTestReceiver [--ei douleur 8] [--ez base_ok false]
+ * Exporté mais réservé au shell d'adb (permission DUMP). Envoie le signal `essai: true`, casque
+ * branché ou non, comme le vrai.
+ */
+class SanteSignalTestReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val douleur = if (intent.hasExtra("douleur")) intent.getIntExtra("douleur", 7) else null
+        val baseOk = if (intent.hasExtra("base_ok")) intent.getBooleanExtra("base_ok", true) else null
+        val r = JeffreySignal.sendSante(context, JeffreySignal.santeTestJson(douleur, baseOk))
+        Log.i("JeffreySignal", "signal de santé d'essai : $r")
     }
 }
