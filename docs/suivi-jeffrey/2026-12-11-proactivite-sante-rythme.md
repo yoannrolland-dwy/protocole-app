@@ -107,8 +107,10 @@ protégée par la permission `fr.yrolland.jeffrey.permission.PROTOCOLE_SIGNAL` (
 
 **Limite** : le journal du genou n'a qu'**une ligne par jour** (une nouvelle note remplace celle du
 jour). PROTOCOLE ne connaît donc que la note remplacée, **pas la plus haute de la journée**
-(exemple : 7, corrigé en 5, puis 7 : `douleur_precedente_du_jour` vaut 5). Pour l'aggravation (S38),
-JEFFREY compare à ce qu'il a lui-même déjà dit ou reçu ce jour-là.
+(exemple : 7, corrigé en 5, puis 7 : `douleur_precedente_du_jour` vaut 5). **Décision de Yoann
+(11/12/2026, « Jeffrey s'en souvient »)** : PROTOCOLE ne garde pas de pic du jour ; c'est **JEFFREY qui
+retient la plus haute douleur reçue ou dite ce jour-là** (signaux, brief, conversation) et juge
+l'aggravation (S38) contre elle. Rien à changer dans PROTOCOLE pour cela.
 
 ### Essai par adb (sans toucher au journal du genou)
 
