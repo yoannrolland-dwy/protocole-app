@@ -45,7 +45,7 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
 - **Git** : `dev` = `origin/dev` (v3.205.0 et la note de son installation poussées le 11/12/2026), dossier propre, rien de mis de côté.
-  `main` a été aligné sur `dev` le 10/12/2026 (v3.204.0 installée), à la demande de Yoann : il ne déclenche plus
+  `main` a été aligné sur `dev` le 11/12/2026 (v3.205.0 installée, commit `7c69d15`), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
