@@ -925,6 +925,8 @@ const SAME = {
   "Leg curl unilatéral (disque)": DEMOS["Leg curl unilatéral"],
   "Machine à abducteurs (disque)": DEMOS["Machine à abducteurs (poulie)"],
   "Dips assis machine (disque)": DEMOS["Dips assis machine (poulie)"],
+  "Hip thrust (poulie)": DEMOS["Hip thrust"],
+  "Hip thrust (disque)": DEMOS["Hip thrust"],
   "Presse à cuisses (poulie)": DEMOS["Presse à cuisses"],
   "Presse à cuisses (disque)": DEMOS["Presse à cuisses"],
   "Mollets à la presse (poulie)": DEMOS["Mollets à la presse"],

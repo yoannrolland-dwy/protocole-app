@@ -138,3 +138,21 @@ test("triceps (06/12/2026) : dips assis machine à la place de l'extension, vers
   assert.equal(metaFor("Extension triceps poulie haute").groupe, "triceps");
   assert.equal(catalogEntry("Dips assis machine (disque)").groupe, "triceps");
 });
+
+test("hip thrust (12/12/2026) : « Remplacer » propose les versions poulie et disque, 80 kg la première fois", async () => {
+  const { substitutionCandidates, makeExercise } = await import("../src/session/engine.js");
+  for (const type of ["Lower B", "Lower C"]) {
+    const ht = TEMPLATES[type].exos.find((e) => e.n === "Hip thrust");
+    assert.equal(ht.famille, "hip-thrust", type);
+    const subs = substitutionCandidates({ nom: ht.n, famille: ht.famille }, TEMPLATES[type]).map((c) => c.n);
+    assert.deepEqual(subs.sort(), ["Hip thrust (disque)", "Hip thrust (poulie)"], type);
+  }
+  for (const nom of ["Hip thrust (poulie)", "Hip thrust (disque)"]) {
+    const c = catalogEntry(nom);
+    assert.deepEqual([c.ex.s, c.ex.r, c.ex.rest, c.groupe], [3, "8-10", 120, "fessiers"], nom);
+    // Première fois : 80 kg, reps au milieu de 8-10 (choix de Yoann : 9).
+    const ex = makeExercise(c.ex, null, { training: [] });
+    assert.deepEqual(ex.series.map((s) => [s.poids, s.val]), [[80, 9], [80, 9], [80, 9]], nom);
+  }
+  assert.equal(DEFAULT_WEIGHTS["Hip thrust"], 200, "le hip thrust machine garde sa charge et son historique");
+});

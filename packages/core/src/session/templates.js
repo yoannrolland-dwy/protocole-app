@@ -100,7 +100,7 @@ const TEMPLATES = {
     { n: "Mollets debout à la barre", s: 4, r: "8-12", rest: 90, mode: "reps", c: "en superset avec le squat · cale sous l'avant du pied · montée rapide, descente 2 s", supersetAvec: "Squat sur sécurités",
       groupe: "mollets", mouvement: "isolation", materiel: "barre", tendon: null, famille: "mollets-presse" },
     { n: "Hip thrust", s: 3, r: "8-10", rest: 120, mode: "reps", c: "genou-safe",
-      groupe: "fessiers", mouvement: "hanche", materiel: "machine", tendon: null },
+      groupe: "fessiers", mouvement: "hanche", materiel: "machine", tendon: null, famille: "hip-thrust" },
     { n: "Leg extension unilatérale", s: 3, r: "8-10", rest: 120, mode: "reps", c: "tempo 6 s",
       groupe: "quadriceps", mouvement: "genou", materiel: "machine", tendon: "genou", famille: "leg-extension-unilaterale" },
     { n: "Leg curl unilatéral", s: 3, r: "10-12", rest: 90, mode: "reps", c: "",
@@ -120,7 +120,7 @@ const TEMPLATES = {
     { n: "Soulevé de terre roumain", s: 3, r: "8-10", rest: 150, mode: "reps", c: "genou peu sollicité",
       groupe: "ischios-fessiers", mouvement: "hanche", materiel: "barre", tendon: null },
     { n: "Hip thrust", s: 3, r: "8-10", rest: 120, mode: "reps", c: "genou-safe",
-      groupe: "fessiers", mouvement: "hanche", materiel: "machine", tendon: null },
+      groupe: "fessiers", mouvement: "hanche", materiel: "machine", tendon: null, famille: "hip-thrust" },
     { n: "Leg extension unilatérale", s: 3, r: "table HSR", rest: 120, mode: "reps", hsr: true, c: "tempo 6 s",
       groupe: "quadriceps", mouvement: "genou", materiel: "machine", tendon: "genou", famille: "leg-extension-unilaterale" },
   ]},
@@ -307,6 +307,8 @@ export const DEFAULT_WEIGHTS = {
   "Mollets à la presse": 200,
   "Soulevé de terre roumain": 120,
   "Hip thrust": 200,
+  "Hip thrust (poulie)": 80, // 12/12/2026, référence de Yoann (80 kg × 8)
+  "Hip thrust (disque)": 80,
   "Leg curl unilatéral": 35,
   "Core — Crunch machine": 40,
 };

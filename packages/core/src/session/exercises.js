@@ -64,6 +64,14 @@ export const EXERCISE_LIBRARY = [
   { n: "Leg curl unilatéral (disque)", s: 3, r: "10-12", rest: 90, mode: "reps", c: "",
     groupe: "ischios", mouvement: "isolation", materiel: "disque", tendon: null, famille: "leg-curl-unilateral" },
 
+  // ---- Hip thrust (12/12/2026, demande de Yoann : « comme le leg curl ») ----
+  // Remplaçants du « Hip thrust » de Lower B et C (même famille), chacun avec son historique.
+  // Même consigne que le gabarit ; 80 kg proposés la première fois (DEFAULT_WEIGHTS).
+  { n: "Hip thrust (poulie)", s: 3, r: "8-10", rest: 120, mode: "reps", c: "genou-safe",
+    groupe: "fessiers", mouvement: "hanche", materiel: "poulie", tendon: null, famille: "hip-thrust" },
+  { n: "Hip thrust (disque)", s: 3, r: "8-10", rest: 120, mode: "reps", c: "genou-safe",
+    groupe: "fessiers", mouvement: "hanche", materiel: "disque", tendon: null, famille: "hip-thrust" },
+
   // ---- Abducteurs de hanche (27/11/2026, demande de Yoann ; noms et consigne choisis par lui) ----
   // Moyen fessier : rangés dans Fessiers. Hanche seule, genou immobile : rien pour le tendon
   // quadricipital. Même `famille` : l'une remplace l'autre si la machine est prise.

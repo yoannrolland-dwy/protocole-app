@@ -184,3 +184,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Repères de séries pour chaque muscle, semaine d'entraînement vue par JEFFREY (10/12/2026, apps/perso v3.203.0)
 - Jamais deux séances du bas du corps deux jours de suite (10/12/2026, apps/perso v3.204.0)
 - Proactivité de Jeffrey, lot 2 : signal de santé du genou et rythme des protéines (11/12/2026, apps/perso v3.205.0)
+- Hip thrust : versions poulie et disque dans « Remplacer », 80 kg la première fois (12/12/2026, apps/perso v3.206.0)
