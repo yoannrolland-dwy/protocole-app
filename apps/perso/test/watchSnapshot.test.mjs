@@ -130,3 +130,17 @@ test("cartes : trois cartes d'un écran, tirées des mêmes blocs que les pages"
   assert.ok(d.some((r) => r.t === "line" && /^Recomp\. 14 j$/.test(r.label)));
   assert.ok(d.length <= 4, "une carte tient sur un écran");
 });
+
+test("Journal (14/12/2026) : chaque repas en vert et en grand, un trait au-dessus, distinct des aliments", async () => {
+  const { COLORS } = await import("../src/design/tokens.js");
+  const items = page(buildWatchSnapshot(data(), new Date()), "journal").items;
+  const meals = items.filter((i) => i.t === "kv" && /kcal$/.test(i.value));
+  assert.deepEqual(meals.map((m) => m.label), ["Déjeuner", "Dîner"]);
+  for (const m of meals) {
+    assert.equal(m.col, COLORS.accent);
+    assert.equal(m.big, true);
+    assert.equal(items[items.indexOf(m) - 1].t, "sep", `${m.label} : trait au-dessus`);
+    assert.equal(items[items.indexOf(m) + 1].t, "food", `${m.label} : ses aliments juste après`);
+  }
+});
+

@@ -213,7 +213,11 @@ function journalDay(items, { date, label, log, overrides, macros, targets, train
     const entries = dayEntries.filter((e) => e.meal === meal.key);
     if (!entries.length) continue;
     const mt = totals(entries);
-    items.push({ t: "kv", label: meal.label, value: `${n0(mt.kcal)} kcal`, valueCol: COLORS.accent,
+    // Nom du repas en vert et en grand, un trait au-dessus (14/12/2026, demande de Yoann : sur la
+    // montre, repas et aliments se confondaient, blanc gras 14 contre blanc semi-gras 13). Seuls des
+    // champs que la montre lit déjà (`sep`, `col`, `big`) : pas de réinstallation de la montre.
+    items.push({ t: "sep" });
+    items.push({ t: "kv", label: meal.label, value: `${n0(mt.kcal)} kcal`, col: COLORS.accent, valueCol: COLORS.accent, big: true,
       note: `P${n1(mt.prot)} G${n1(mt.gluc)} L${n1(mt.lip)} Fib${n1(mt.fib)}` });
     for (const e of entries) {
       const a = amounts(e);
