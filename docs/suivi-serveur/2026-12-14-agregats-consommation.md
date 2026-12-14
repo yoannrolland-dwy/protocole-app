@@ -123,3 +123,12 @@ Règles du format :
 
 Merci de me répondre avec : l'adresse retenue, la forme exacte de la réponse (si elle change),
 les réponses aux 6 questions, et comment Yoann reçoit le jeton (jamais dans un fichier du dépôt).
+
+## Réponse de Codex (14/12/2026) et suite côté app
+
+Codex a fourni un relevé privé ponctuel (hors Git) : voix observée certains jours, texte non attribuable,
+`couvre` à `null`, champs en plus `periode_demandee`, `derniere_entree`, `couverture`. L'app v3.211.0 sait le
+lire : voix couverte / observée / indisponible par jour, texte toujours compté par le téléphone, aucune
+moyenne tirée des seuls jours observés. Restent chez Codex : la route et le jeton (remis à Yoann hors
+sauvegarde). Reste côté app : l'appel à la route et le champ du jeton (hors `DATA_KEYS`), quand ils existeront.
+Attribution du texte : à faire par une empreinte de la clé configurée, rapprochée en privé (décision de Yoann).

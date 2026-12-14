@@ -133,14 +133,23 @@ export function reconstructFromJeffreyLog(jeffreyLog, beforeDay, todayKey, keepD
 // --- Données du serveur LiteLLM (format demandé à Codex, voir docs/suivi-serveur) ---------------
 
 /**
- * Lit la réponse agrégée du serveur → { from, to, days: { [jour]: rows }, quotas, invoices, upstream }.
+ * Lit la réponse agrégée du serveur → { from, to, days: { [jour]: rows }, observed, quotas, invoices,
+ * upstream, generatedAt, asked, lastEntry, coverage }.
  * Chaque ligne du serveur devient une ligne `provider: "litellm"` ; le fournisseur derrière LiteLLM
  * (`fournisseur`) est gardé à part, pour information : la même requête n'est jamais comptée deux fois.
+ *
+ * Couverture, par type d'usage (relevé de Codex du 14/12/2026) :
+ * - `couvre.du`/`couvre.au` renseignés : tous les types sont COUVERTS ces jours-là (un jour sans ligne
+ *   y vaut vraiment 0) ;
+ * - hors de cette plage (ou `couvre` à null) : un type n'est qu'OBSERVÉ les jours où il a une ligne
+ *   (`observed[type]`), et INDISPONIBLE les autres jours. `periode_demandee` n'est PAS une couverture :
+ *   un jour examiné sans entrée ne prouve pas qu'il n'y a pas eu d'usage.
  */
 export function readServerUsage(json) {
   if (!json || typeof json !== "object" || !Array.isArray(json.jours)) return null;
   const days = {};
   const upstream = {};
+  const observed = {};
   const num = (v) => (Number.isFinite(v) ? v : null);
   for (const j of json.jours) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(j?.date || ""))) continue;
@@ -158,17 +167,28 @@ export function readServerUsage(json) {
     }
     if (num(j.cout_estime_usd) != null) { c.cents += j.cout_estime_usd * 100; c.centsN += n; }
     if (num(j.caracteres) != null) c.chars = (c.chars || 0) + j.caracteres;
+    // Service derrière LiteLLM, porté par la ligne : le résumé ne l'annonce que pour les lignes retenues.
+    if (j.fournisseur) c.up = { ...(c.up || {}), [j.fournisseur]: ((c.up || {})[j.fournisseur] || 0) + n };
     days[j.date][k] = c;
+    observed[kind] = observed[kind] || [];
+    if (!observed[kind].includes(j.date)) observed[kind].push(j.date);
     if (j.fournisseur) {
       const u = upstream[j.fournisseur] || { n: 0 };
       u.n += n;
       upstream[j.fournisseur] = u;
     }
   }
+  for (const k of Object.keys(observed)) observed[k].sort();
+  const dayOrNull = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? v : null);
   return {
-    from: json.couvre?.du || null, to: json.couvre?.au || null, days, upstream,
+    from: dayOrNull(json.couvre?.du), to: dayOrNull(json.couvre?.au), days, upstream, observed,
     quotas: Array.isArray(json.quotas) ? json.quotas : [],
     invoices: Array.isArray(json.facture) ? json.facture : [],
+    // Pour l'affichage seulement (jamais pour décider d'une couverture).
+    generatedAt: typeof json.genere === "string" ? json.genere : null,
+    asked: { from: dayOrNull(json.periode_demandee?.du), to: dayOrNull(json.periode_demandee?.au) },
+    lastEntry: dayOrNull(json.derniere_entree),
+    coverage: typeof json.couverture === "string" ? json.couverture : null,
   };
 }
 
@@ -194,22 +214,33 @@ export function sumRows(rows) {
  * - jour mesuré par l'app : compteur local ;
  * - sinon, reconstitution partielle de Jeffrey s'il y en a une ;
  * - sinon : indisponible.
- * → { status: "serveur"|"mesure"|"partiel"|"indispo"|"futur", rows, control }
+ * La voix a son propre statut (`voice`), car le téléphone ne la compte pas : « serveur » (jour couvert,
+ * 0 possible), « observe » (jour hors couverture où le serveur a vu de la voix) ou « indispo ». Un jour
+ * où la voix est seulement observée ne devient jamais « serveur » pour le texte, et les lignes texte
+ * du serveur hors couverture ne sont ni substituées ni ajoutées (pas de faux zéro, pas de double compte).
+ * → { status: "serveur"|"mesure"|"partiel"|"indispo"|"futur", rows, control, voice: { status, rows } }
+ * (`rows` = texte retenu + voix retenue.)
  */
 export function dayView(day, { local, measuredFrom, reconstructed, server, todayKey }) {
-  if (day > todayKey) return { status: "futur", rows: [] };
+  if (day > todayKey) return { status: "futur", rows: [], voice: { status: "futur", rows: [] } };
   const localRows = measuredFrom && day >= measuredFrom ? Object.values(local?.days?.[day] || {}) : null;
-  if (server && server.from && day >= server.from && day <= (server.to || todayKey)) {
-    const sRows = Object.values(server.days[day] || {});
+  const sRows = Object.values(server?.days?.[day] || {});
+  const sVoice = sRows.filter((r) => r.kind === "voix");
+  const inRange = !!(server && server.from && day >= server.from && day <= (server.to || todayKey));
+  const voice = inRange ? { status: "serveur", rows: sVoice }
+    : sVoice.length ? { status: "observe", rows: sVoice }
+      : { status: "indispo", rows: [] };
+  const withVoice = (status, rows, extra) => ({ status, rows: [...rows, ...voice.rows], ...extra, voice });
+  if (inRange) {
     const direct = (localRows || []).filter((r) => r.provider !== "litellm");
     const control = localRows ? sumRows(localRows.filter((r) => r.provider === "litellm")).n : null;
-    return { status: "serveur", rows: [...sRows, ...direct], control };
+    return withVoice("serveur", [...sRows.filter((r) => r.kind !== "voix"), ...direct], { control });
   }
-  if (localRows) return { status: "mesure", rows: localRows };
+  if (localRows) return withVoice("mesure", localRows);
   if (reconstructed?.from && day >= reconstructed.from) {
-    return { status: "partiel", rows: Object.values(reconstructed.days[day] || {}) };
+    return withVoice("partiel", Object.values(reconstructed.days[day] || {}));
   }
-  return { status: "indispo", rows: [] };
+  return withVoice("indispo", []);
 }
 
 const COVERED = new Set(["serveur", "mesure", "partiel"]);
@@ -220,10 +251,17 @@ function periodOf(days, ctx) {
   for (const v of views) counts[v.status] += 1;
   const rows = views.flatMap((v) => v.rows);
   const covered = views.filter((v) => COVERED.has(v.status)).length;
-  // La voix n'est vue que par le serveur : comptée à part, sur les seuls jours qu'il couvre, pour
-  // ne pas faire croire qu'une semaine sans serveur a consommé moins.
+  // La voix n'est vue que par le serveur : comptée à part. `totals` = tout ce qui a été vu (couvert +
+  // observé) ; `coveredTotals` = jours couverts seulement, les seuls qui permettent une moyenne (un
+  // jour observé est par construction un jour d'usage : le ramener à 7 jours gonflerait le chiffre).
   const isVoice = (r) => r.kind === "voix";
-  const voice = { covered: counts.serveur, totals: sumRows(rows.filter(isVoice)) };
+  const vCovered = views.filter((v) => v.voice.status === "serveur");
+  const vObserved = views.filter((v) => v.voice.status === "observe");
+  const voice = {
+    covered: vCovered.length, observed: vObserved.length, observedDays: vObserved.map((v) => v.day),
+    totals: sumRows(rows.filter(isVoice)),
+    coveredTotals: sumRows(vCovered.flatMap((v) => v.voice.rows)),
+  };
   return { from: days[0], to: days[days.length - 1], counts, covered, totals: sumRows(rows.filter((r) => !isVoice(r))), voice, rows, views };
 }
 
@@ -274,11 +312,12 @@ export function summarizeUsage({ local, jeffreyLog, server = null, now = new Dat
     centsPartial: four.totals.centsMissing > 0,
     tokPartial: four.totals.tokMissing > 0,
   } : null;
-  // Voix : moyenne sur les jours vus par le serveur seulement (null tant qu'il n'est pas branché).
+  // Voix : moyenne sur les jours COUVERTS par le serveur seulement (null sinon, même s'il y a des jours
+  // observés : ceux-là sont donnés en total, sans moyenne).
   const voiceAverage = four.voice.covered ? {
     covered: four.voice.covered,
-    n: (four.voice.totals.n * 7) / four.voice.covered,
-    chars: four.voice.totals.chars == null ? null : (four.voice.totals.chars * 7) / four.voice.covered,
+    n: (four.voice.coveredTotals.n * 7) / four.voice.covered,
+    chars: four.voice.coveredTotals.chars == null ? null : (four.voice.coveredTotals.chars * 7) / four.voice.covered,
   } : null;
 
   const last7 = periodOf(Array.from({ length: 7 }, (_, i) => addDays(todayKey, i - 6)), ctx);
@@ -291,8 +330,9 @@ export function summarizeUsage({ local, jeffreyLog, server = null, now = new Dat
     if (!COVERED.has(v.status)) continue;
     // Requêtes aux modèles (texte, image, lecture web) ; la voix est donnée à côté.
     const n = sumRows(v.rows.filter((r) => r.kind !== "voix")).n;
-    const voix = v.status === "serveur" ? sumRows(v.rows.filter((r) => r.kind === "voix")).n : null;
-    if (n > 0 && (!peak || n >= peak.n)) peak = { day: d, n, voix, status: v.status };
+    // Voix du même jour : connue s'il est couvert (0 possible) ou observé, sinon null (indisponible).
+    const voix = v.voice.status === "serveur" || v.voice.status === "observe" ? sumRows(v.voice.rows).n : null;
+    if (n > 0 && (!peak || n >= peak.n)) peak = { day: d, n, voix, voixStatus: v.voice.status, status: v.status };
   }
 
   // Détails (par modèle, par usage) : 4 semaines complètes ET semaine en cours, pour qu'ils ne
@@ -310,10 +350,25 @@ export function summarizeUsage({ local, jeffreyLog, server = null, now = new Dat
 
   return {
     today: todayKey, measuredFrom, reconstructedFrom: reconstructed.from,
-    server: server ? { from: server.from, to: server.to } : null,
+    server: server ? {
+      from: server.from, to: server.to, generatedAt: server.generatedAt || null,
+      asked: server.asked || null, lastEntry: server.lastEntry || null,
+      observed: server.observed || {}, coverage: server.coverage || null,
+    } : null,
+    // Voix vue par le serveur sur la période des détails : couverte et/ou seulement observée.
+    voiceSeen: {
+      ...detail.voice.totals, covered: detail.voice.covered, observed: detail.voice.observed, observedDays: detail.voice.observedDays,
+      observedN: detail.voice.totals.n - detail.voice.coveredTotals.n,
+    },
     average, voiceAverage, weeks, last7, peak, byRoute, byFeature, automatic,
     window: { from: four.from, to: four.to, counts: four.counts, totals: four.totals },
     detail: { from: detail.from, to: detail.to },
-    upstream: server?.upstream || {}, quotas: server?.quotas || [], invoices: server?.invoices || [],
+    // Service derrière LiteLLM : seulement pour les lignes retenues sur la période des détails (une
+    // ligne texte hors couverture, ou un jour sorti de la fenêtre, n'y figure pas).
+    upstream: detail.rows.reduce((acc, r) => {
+      for (const [p, n] of Object.entries(r.up || {})) acc[p] = { n: (acc[p]?.n || 0) + n };
+      return acc;
+    }, {}),
+    quotas: server?.quotas || [], invoices: server?.invoices || [],
   };
 }

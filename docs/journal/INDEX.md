@@ -189,3 +189,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Montre : nom des repas en vert et en grand dans le Journal, distinct des aliments (14/12/2026, apps/perso v3.208.0)
 - Montre : calories du repas sous son nom, « Petit-déjeuner » sur une ligne (14/12/2026, apps/perso v3.209.0)
 - Réglages › Conso : consommation IA et services de PROTOCOLE, compteur par requête, démonstration (14/12/2026, apps/perso v3.210.0)
+- Réglages › Conso : voix observée par le serveur à part, couverture par type d'usage, jours sans observation « indisponible » (14/12/2026, apps/perso v3.211.0)

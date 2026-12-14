@@ -2,7 +2,8 @@
 // seulement : jamais écrites dans le stockage, jamais mêlées aux vraies. Elles montrent tout ce que
 // l'écran sait afficher en attendant les chiffres du serveur LiteLLM (voir docs/suivi-serveur) :
 // une semaine en partie reconstituée, des tâches automatiques, la voix, et des jours vus à la fois
-// par le compteur du téléphone et par le serveur (comptés une seule fois).
+// par le compteur du téléphone et par le serveur (comptés une seule fois), et des jours où la voix est
+// seulement observée (relevé partiel).
 import { addAttempt, parisDay, addDays, mondayOf, readServerUsage } from "@rawcare/core/aiUsage";
 
 const SONNET = "anthropic/claude-sonnet-5-5";
@@ -58,8 +59,15 @@ export function buildUsageDemo(now = new Date()) {
     jours.push(...Object.values(byKind));
     jours.push({ date: d, cle: "voix", modele: "protocole/jeffrey", type: "voix", requetes: 10 + (i * 5) % 9, reussies: 10 + (i * 5) % 9, erreurs: 0, caracteres: 1500 + i * 40, cout_estime_usd: null });
   }
+  // Avant la plage couverte : voix seulement OBSERVÉE deux jours (relevé partiel) ; les autres jours
+  // de cette semaine-là restent « indisponibles » pour la voix, et ces deux jours n'entrent pas dans
+  // la moyenne de la voix.
+  for (const k of [20, 17]) {
+    jours.push({ date: addDays(monday, -k), cle: "voix", modele: "protocole/jeffrey", type: "voix", requetes: 9 + k, reussies: 9 + k, erreurs: 0, caracteres: null, cout_estime_usd: null });
+  }
   const server = readServerUsage({
     schema: 1, fuseau: "Europe/Paris", couvre: { du: from, au: today }, jours,
+    genere: `${today}T05:00:00+00:00`, periode_demandee: { du: addDays(monday, -28), au: today }, derniere_entree: today,
     quotas: [{ route: "Voix (Pocket TTS, serveur Oracle)", unite: "aucun quota", limite: null, source: "démonstration" }],
     facture: [{ fournisseur: "anthropic", mois: today.slice(0, 7), montant_usd: null, source: null }],
   });

@@ -3,7 +3,7 @@
 // Usage observé, coût estimé au tarif API et montant facturé restent séparés ; une valeur absente
 // s'écrit « inconnu ». Aucune clé ni adresse n'est affichée, seulement leur présence.
 import { useMemo, useState } from "react";
-import { summarizeUsage, sumRows } from "@rawcare/core/aiUsage";
+import { summarizeUsage, sumRows, parisDay } from "@rawcare/core/aiUsage";
 import { C, Card, Label, Body, Pills } from "../../design/compat.jsx";
 import { getSync } from "../../store.js";
 import { voiceSettings, voiceKey } from "../../lib/voiceConfig.js";
@@ -43,6 +43,23 @@ function coverText(counts) {
   if (counts.indispo) parts.push(`${counts.indispo} indisponible${s(counts.indispo)}`);
   return parts.join(", ") || "aucun jour";
 }
+
+/**
+ * Voix d'une période (vue par le serveur seulement) : « 12 » si tous les jours sont couverts, sinon
+ * le détail des jours couverts, observés et indisponibles ; jamais 0 pour un jour sans observation.
+ */
+function voiceDays(v, days) {
+  const s = (n) => (n > 1 ? "s" : "");
+  if (v.covered === days) return "";
+  const parts = [];
+  if (v.covered) parts.push(`${v.covered} j couvert${s(v.covered)}`);
+  if (v.observed) parts.push(`${v.observed} j observé${s(v.observed)}`);
+  const rest = days - v.covered - v.observed;
+  if (rest > 0) parts.push(`${rest} indisponible${s(rest)}`);
+  return ` (${parts.join(", ")})`;
+}
+const voiceSeenAt = (v) => v.covered > 0 || v.observed > 0;
+const voiceText = (v, days) => (voiceSeenAt(v) ? `voix ${nf(v.totals.n)}${voiceDays(v, days)}` : "voix : indisponible");
 
 /** Coût estimé d'un total : connu, partiel (« + ? ») ou inconnu. */
 function costText(t) {
@@ -88,6 +105,8 @@ export function UsagePanel() {
     server: serverDays.reduce((a, v) => a + v.rows.filter((r) => r.provider === "litellm" && r.kind !== "voix").reduce((b, r) => b + r.n, 0), 0),
   } : null;
   const voiceRoute = liteRoutes.find((r) => r.sample.kind === "voix");
+  const seen = sum.voiceSeen;
+  const observedList = seen.observedDays.map(dm).join(", ");
 
   return (<>
     <Card>
@@ -102,7 +121,9 @@ export function UsagePanel() {
         Période couverte (heure de Paris) :{" "}
         {sum.measuredFrom ? <>compteur du téléphone depuis le <Mono>{dm(sum.measuredFrom)}</Mono></> : "compteur du téléphone pas encore démarré"}
         {sum.reconstructedFrom && <>, Jeffrey reconstitué (partiel) à partir du <Mono>{dm(sum.reconstructedFrom)}</Mono></>}
-        {sum.server ? <>, serveur LiteLLM du <Mono>{dm(sum.server.from)}</Mono> au <Mono>{dm(sum.server.to)}</Mono></> : ", serveur LiteLLM pas encore branché"}.
+        {!sum.server ? ", serveur LiteLLM pas encore branché"
+          : sum.server.from ? <>, serveur LiteLLM du <Mono>{dm(sum.server.from)}</Mono> au <Mono>{dm(sum.server.to)}</Mono></>
+            : <>, relevé partiel du serveur{sum.server.generatedAt ? <> daté du <Mono>{dm(parisDay(new Date(sum.server.generatedAt)))}</Mono></> : null} : voix observée certains jours seulement, texte non couvert</>}.
       </Body>
     </Card>
 
@@ -123,16 +144,21 @@ export function UsagePanel() {
           <Line label="Coût estimé au tarif API"><Mono>{avg.cents == null ? "inconnu" : `${usd(avg.cents)}${avg.centsPartial ? " + ?" : ""}`}</Mono></Line>
           <Line label="Montant réellement facturé"><Mono>inconnu</Mono></Line>
         </div>
-        <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
-          <Line label="Voix de Jeffrey">{sum.voiceAverage
-            ? <><Mono>{num(r1(sum.voiceAverage.n))}</Mono> phrases{sum.voiceAverage.chars != null && <> · <Mono>{nf(sum.voiceAverage.chars)}</Mono> caractères</>} / semaine</>
-            : "non mesurée"}</Line>
-          {sum.voiceAverage && <div style={{ fontSize: 13, color: C.dim }}>Sur {sum.voiceAverage.covered} jour{sum.voiceAverage.covered > 1 ? "s" : ""} vu{sum.voiceAverage.covered > 1 ? "s" : ""} par le serveur, ramenés à 7 jours.</div>}
-        </div>
         <Note>Calculée sur {avg.covered} jour{avg.covered > 1 ? "s" : ""} couvert{avg.covered > 1 ? "s" : ""} sur 28 ({coverText(avg.counts)}), ramenés à 7 jours. « + ? » : une partie du coût ou des jetons est inconnue, jamais comptée pour 0.{avg.counts.partiel > 0 && (avg.exactDays ? ` Réussites, erreurs, reprises et jetons : moyennés sur les ${avg.exactDays} jours mesurés seulement (la reconstitution ne les connaît pas).` : " Réussites, erreurs, reprises et jetons : inconnus (jours seulement reconstitués).")} « Sans réponse » : tentative restée sans aucune réponse (hors ligne), comptée à part. Annulations : l'app n'en fait pas.</Note>
       </>) : (
         <Body style={{ fontSize: 14, color: C.text2 }}>Indisponible : aucun jour de ces 4 semaines n'est couvert. Le compteur démarre avec cette version ; la moyenne se remplira semaine après semaine.</Body>
       )}
+      {/* Voix : vue par le serveur seulement, montrée même quand la moyenne du texte est indisponible. */}
+      <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
+        <Line label="Voix de Jeffrey">{sum.voiceAverage
+          ? <><Mono>{num(r1(sum.voiceAverage.n))}</Mono> phrases{sum.voiceAverage.chars != null && <> · <Mono>{nf(sum.voiceAverage.chars)}</Mono> caractères</>} / semaine</>
+          : seen.observed ? "moyenne inconnue" : sum.server ? "indisponible" : "non mesurée"}</Line>
+        {sum.voiceAverage && <div style={{ fontSize: 13, color: C.dim }}>Sur {sum.voiceAverage.covered} jour{sum.voiceAverage.covered > 1 ? "s" : ""} couvert{sum.voiceAverage.covered > 1 ? "s" : ""} par le serveur, ramenés à 7 jours.</div>}
+        {seen.observed > 0 && <div style={{ fontSize: 13, color: C.dim }}>
+          {sum.voiceAverage ? "En plus, hors des jours couverts : " : "Relevé partiel du serveur : "}
+          <Mono>{num(seen.observedN)}</Mono> phrases observées sur {seen.observed} jour{seen.observed > 1 ? "s" : ""} (<Mono>{observedList}</Mono>) depuis le <Mono>{dm(sum.detail.from)}</Mono>. Les autres jours sont indisponibles, pas à 0 ; aucune moyenne n'est tirée de ces seuls jours.
+        </div>}
+      </div>
     </Card>
 
     <Card>
@@ -142,7 +168,7 @@ export function UsagePanel() {
           <Line label={<>Du <Mono>{dm(w.start)}</Mono> au <Mono>{dm(w.end)}</Mono></>}>
             {w.covered ? <><Mono>{num(w.totals.n)}</Mono> req. · <Mono>{costText(w.totals)}</Mono></> : <span style={{ color: C.dim }}>indisponible</span>}
           </Line>
-          <div style={{ fontSize: 13, color: C.dim }}>{coverText(w.counts)}{w.totals.err ? ` · ${w.totals.err} erreur${w.totals.err > 1 ? "s" : ""}` : ""}{w.voice.covered ? ` · voix ${nf(w.voice.totals.n)}` : ""}</div>
+          <div style={{ fontSize: 13, color: C.dim }}>{coverText(w.counts)}{w.totals.err ? ` · ${w.totals.err} erreur${w.totals.err > 1 ? "s" : ""}` : ""}{sum.server ? ` · ${voiceText(w.voice, 7)}` : ""}</div>
         </div>
       ))}
     </Card>
@@ -151,6 +177,7 @@ export function UsagePanel() {
       <Label style={{ marginBottom: 6 }}>7 derniers jours</Label>
       <Body style={{ fontSize: 13, color: C.dim, marginBottom: 6 }}>Du <Mono>{dm(sum.last7.from)}</Mono> à aujourd'hui compris · {coverText(sum.last7.counts)}.</Body>
       {sum.last7.covered ? <Totals t={sum.last7.totals} /> : <Body style={{ fontSize: 14, color: C.text2 }}>Indisponible.</Body>}
+      <Line label="Voix de Jeffrey">{!sum.server ? "non mesurée" : voiceSeenAt(sum.last7.voice) ? `${nf(sum.last7.voice.totals.n)} phrases${voiceDays(sum.last7.voice, 7)}` : "indisponible"}</Line>
     </Card>
 
     <Card>
@@ -158,7 +185,7 @@ export function UsagePanel() {
       {sum.peak ? (
         <Body style={{ fontSize: 15, color: C.text }}>
           {longDay(sum.peak.day).replace(/^./, (c) => c.toUpperCase())} : <Mono color={C.accent}>{num(sum.peak.n)}</Mono> requêtes aux modèles
-          {sum.peak.voix ? <span style={{ color: C.text2 }}> (et <Mono>{num(sum.peak.voix)}</Mono> phrases de voix)</span> : null}
+          {sum.peak.voix ? <span style={{ color: C.text2 }}> (et <Mono>{num(sum.peak.voix)}</Mono> phrases de voix{sum.peak.voixStatus === "observe" ? " observées" : ""})</span> : null}
           {sum.peak.status === "partiel" && <span style={{ color: C.dim }}> (reconstitué, partiel)</span>}
         </Body>
       ) : <Body style={{ fontSize: 14, color: C.text2 }}>Aucune requête sur la période couverte.</Body>}
@@ -187,9 +214,10 @@ export function UsagePanel() {
         </div>
       )) : <Body style={{ fontSize: 14, color: C.text2 }}>Aucune requête LiteLLM sur cette période.</Body>}
       {!voiceRoute && <Note>Voix de Jeffrey : non mesurée sur le téléphone (la synthèse part de la partie Android). Ses chiffres viendront du serveur LiteLLM, à brancher.</Note>}
+      {voiceRoute && seen.observed > 0 && <Note>Voix : {seen.covered ? "hors de la plage couverte par le serveur" : "relevé partiel du serveur"}, observée sur {seen.observed} jour{seen.observed > 1 ? "s" : ""} (<Mono>{observedList}</Mono>){sum.server?.lastEntry ? <>, dernière entrée le <Mono>{dm(sum.server.lastEntry)}</Mono></> : null}. Les jours sans observation sont indisponibles, pas à 0.{sum.server?.from ? "" : " Texte : non couvert par ce relevé, compté par le téléphone."}</Note>}
       {control && <Note>Contrôle : le serveur compte <Mono>{num(control.server)}</Mono> requêtes texte sur ses jours, le téléphone <Mono>{num(control.phone)}</Mono>. Seul le serveur est retenu ces jours-là.</Note>}
       {Object.entries(sum.upstream).map(([p, u]) => (
-        <Note key={p}>Vu aussi chez {p === "anthropic" ? "Anthropic" : p} : <Mono>{num(u.n)}</Mono> requêtes, déjà comptées dans LiteLLM (incluses, non ajoutées).</Note>
+        <Note key={p}>Service derrière LiteLLM : {p === "anthropic" ? "Anthropic" : p}, <Mono>{num(u.n)}</Mono> requêtes, déjà comptées ci-dessus (incluses, non ajoutées).</Note>
       ))}
       <Label style={{ marginTop: 12, marginBottom: 4 }}>Quota</Label>
       {sum.quotas.length ? sum.quotas.map((q, i) => (

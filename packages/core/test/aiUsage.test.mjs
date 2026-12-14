@@ -125,7 +125,70 @@ test("Sept derniers jours et jour le plus chargé", () => {
   const sum = summarizeUsage({ ...scenario(), now: NOW });
   assert.equal(sum.last7.from, "2026-12-10");
   assert.equal(sum.last7.totals.n, 8, "brief + photo + 6 cette semaine");
-  assert.deepEqual(sum.peak, { day: "2026-12-15", n: 6, voix: null, status: "mesure" });
+  assert.deepEqual(sum.peak, { day: "2026-12-15", n: 6, voix: null, voixStatus: "indispo", status: "mesure" });
+});
+
+// Relevé partiel (format du 14/12/2026) : `couvre` à null, voix observée certains jours seulement.
+// Chiffres et dates inventés.
+const partialVoice = () => readServerUsage({
+  schema: 1, fuseau: "Europe/Paris", genere: "2026-12-16T06:00:00+00:00",
+  couvre: { du: null, au: null }, couverture: "observations_partielles_voix_seulement",
+  periode_demandee: { du: "2026-11-11", au: "2026-12-16" }, derniere_entree: "2026-12-11",
+  jours: [
+    { date: "2026-11-17", cle: "voix", type: "voix", modele: "protocole/jeffrey", fournisseur: "Voix maison", requetes: 2, reussies: 2, erreurs: 0, caracteres: null, cout_estime_usd: null },
+    { date: "2026-12-11", cle: "voix", type: "voix", modele: "protocole/jeffrey", fournisseur: "Voix maison", requetes: 5, reussies: 4, erreurs: 1, caracteres: null, cout_estime_usd: null },
+    // Texte hors couverture : ni substitué au compteur du téléphone, ni ajouté.
+    { date: "2026-12-11", cle: "texte", type: "texte", modele: sonnet, fournisseur: "anthropic", requetes: 40, reussies: 40, erreurs: 0 },
+  ],
+  quotas: [], facture: [],
+});
+
+test("Relevé partiel : voix observée à part, texte du téléphone intact, pas de moyenne inventée", () => {
+  const server = partialVoice();
+  assert.equal(server.from, null);
+  assert.deepEqual(server.observed.voix, ["2026-11-17", "2026-12-11"]);
+  assert.deepEqual(server.asked, { from: "2026-11-11", to: "2026-12-16" });
+  assert.equal(server.lastEntry, "2026-12-11");
+  const base = scenario();
+  const withS = summarizeUsage({ ...base, server, now: NOW });
+  const without = summarizeUsage({ ...base, server: null, now: NOW });
+  // Tout le texte est celui du téléphone, à l'identique.
+  assert.deepEqual(withS.window.totals, without.window.totals);
+  assert.deepEqual(withS.last7.totals, without.last7.totals);
+  assert.deepEqual(withS.average, without.average);
+  assert.deepEqual(withS.weeks.map((w) => [w.counts, w.totals]), without.weeks.map((w) => [w.counts, w.totals]));
+  assert.ok(withS.weeks.every((w) => w.counts.serveur === 0), "aucun jour ne devient « serveur »");
+  // Voix : observée, jamais ramenée à une semaine.
+  assert.equal(withS.voiceAverage, null);
+  assert.equal(withS.voiceSeen.n, 7);
+  assert.deepEqual([withS.voiceSeen.ok, withS.voiceSeen.err, withS.voiceSeen.covered, withS.voiceSeen.observed], [6, 1, 0, 2]);
+  assert.deepEqual(withS.weeks.map((w) => [w.voice.covered, w.voice.observed, w.voice.totals.n]), [[0, 1, 2], [0, 0, 0], [0, 0, 0], [0, 1, 5]]);
+  const d11 = withS.weeks[3].views.find((v) => v.day === "2026-12-11");
+  assert.equal(d11.status, "mesure");
+  assert.equal(d11.voice.status, "observe");
+  const d12 = withS.weeks[3].views.find((v) => v.day === "2026-12-12");
+  assert.equal(d12.voice.status, "indispo", "jour sans observation : indisponible, pas 0");
+  assert.equal(withS.last7.voice.observed, 1);
+  // Le pic reste le texte ; sa voix est indisponible ce jour-là.
+  assert.deepEqual([withS.peak.day, withS.peak.n, withS.peak.voix, withS.peak.voixStatus], ["2026-12-15", 6, null, "indispo"]);
+  assert.equal(withS.byFeature.find((f) => f.key === "voix").n, 7, "détails : 4 semaines + semaine en cours");
+  assert.ok(!withS.byRoute.some((r) => r.n === 40), "le texte du serveur hors couverture n'est pas compté");
+  assert.deepEqual(withS.upstream, { "Voix maison": { n: 7 } }, "service derrière LiteLLM : lignes retenues seulement");
+});
+
+test("Plage couverte + voix observée avant : la moyenne de la voix ne prend que les jours couverts", () => {
+  const server = readServerUsage({
+    schema: 1, couvre: { du: "2026-12-09", au: "2026-12-13" },
+    jours: [
+      { date: "2026-11-20", type: "voix", modele: "protocole/jeffrey", requetes: 30, reussies: 30, erreurs: 0 },
+      { date: "2026-12-10", type: "voix", modele: "protocole/jeffrey", requetes: 10, reussies: 10, erreurs: 0 },
+    ],
+  });
+  const sum = summarizeUsage({ ...scenario(), server, now: NOW });
+  assert.equal(sum.voiceAverage.covered, 5);
+  assert.ok(Math.abs(sum.voiceAverage.n - (10 * 7) / 5) < 1e-9, "les 30 observées le 20/11 n'entrent pas dans la moyenne");
+  assert.equal(sum.voiceSeen.n, 40);
+  assert.deepEqual([sum.voiceSeen.covered, sum.voiceSeen.observed], [5, 1]);
 });
 
 test("Requête vue par LiteLLM et chez le fournisseur : jamais comptée deux fois", () => {
@@ -142,6 +205,7 @@ test("Requête vue par LiteLLM et chez le fournisseur : jamais comptée deux foi
     quotas: [], facture: [],
   });
   assert.equal(server.upstream.anthropic.n, 4, "vu chez le fournisseur, pour information");
+  assert.equal(summarizeUsage({ local: withDirect, jeffreyLog: {}, server, now: NOW }).upstream.anthropic.n, 4);
   const sum = summarizeUsage({ local: withDirect, jeffreyLog: {}, server, now: NOW });
   const d9 = sum.weeks[3].views.find((v) => v.day === "2026-12-09");
   assert.equal(d9.status, "serveur");
