@@ -192,6 +192,11 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   coach**, **carnet de bord** (lisible/corrigeable/videable) et **fenêtre
   d'objectif temporaire** (dates + cibles macros) — les trois ajoutés le
   30/07/2026.
+- **Réglages › Conso** (14/12/2026, v3.210.0) : consommation IA de PROTOCOLE par
+  semaine (4 semaines complètes, heure de Paris), compteur par requête `aiUsage`
+  branché dans `claudeApi.js`, usage observé / coût estimé / facturé séparés,
+  interrupteur « Démonstration » (rien d'écrit). Voix et quotas : à connecter au
+  serveur (`docs/suivi-serveur/`).
 - **Profil permanent du coach** (clé `coachProfile`) : texte libre envoyé dans
   le `system` à chaque analyse, présenté au modèle comme une contrainte. Amorcé
   une seule fois (`SEED_COACH_PROFILE`) avec les règles de coaching qui étaient

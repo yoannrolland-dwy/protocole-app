@@ -18,6 +18,10 @@ import { loadData, aiFromSettings, runReply, runBrief, readBriefState, writeBrie
 import { briefHandoff, briefMissing, jeffreyBackupDue } from "@rawcare/core/coach/brief";
 import { sendBackup } from "./lib/serverBackup.js";
 import { notificationSpec } from "./lib/jeffreyNotify.js";
+import { installUsageRecorder } from "./lib/aiUsage.js";
+
+// Consommation IA (14/12/2026) : brief et réponses depuis la notification, app fermée possible.
+installUsageRecorder("fond");
 
 const bridge = window.BriefBridge;
 

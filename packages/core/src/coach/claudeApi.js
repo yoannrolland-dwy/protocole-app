@@ -7,6 +7,7 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { today } from "../dateUtils.js";
 import { createSSEParser, createMessageAccumulator } from "./stream.js";
+import { classifyBody } from "../aiUsage.js";
 
 // Tarifs Anthropic en $ par million de tokens (relevés le 29/07/2026). `intro` est un
 // tarif de lancement à durée limitée : au-delà de `introUntil` on repasse au tarif normal,
@@ -120,6 +121,23 @@ export async function listLiteLLMModels({ baseUrl, apiKey }) {
   return (res.data?.data || []).map((x) => x.id).filter(Boolean).sort();
 }
 
+// --- Compteur de consommation (14/12/2026, Réglages › Conso) ---------------------------------
+// Chaque page (app, page sans écran du brief, pont JEFFREY) installe son enregistreur : chaque
+// TENTATIVE HTTP lui est signalée, réussie ou non, reprises et bascule comprises. Un enregistreur
+// qui échoue ne fait jamais échouer l'appel. `usageTag` (facultatif) = { feature, relance }.
+let usageHook = null;
+export const setUsageHook = (fn) => { usageHook = typeof fn === "function" ? fn : null; };
+function report({ provider, model, body, usageTag, outcome, reprise, usage, cents, status }) {
+  if (!usageHook) return;
+  try {
+    usageHook({
+      provider, model, kind: classifyBody(body), feature: usageTag?.feature || "autre",
+      relance: !!usageTag?.relance, outcome, reprise: !!reprise, usage: usage || null,
+      cents: Number.isFinite(cents) ? cents : null, status: status ?? null,
+    });
+  } catch { /* jamais bloquant */ }
+}
+
 /**
  * Un appel à l'API Messages, avec reprise automatique.
  *
@@ -134,8 +152,10 @@ export async function listLiteLLMModels({ baseUrl, apiKey }) {
  * `provider` : "anthropic" (défaut, comportement inchangé) ou "litellm" (+ `baseUrl`).
  * Retourne { data, usedModel, cents } — `cents` null si le coût est inconnu.
  */
-export async function callClaude({ apiKey, model, system, user, effort, maxTokens, tools, onRetry, provider = "anthropic", baseUrl, transport = defaultTransport, retryDelays = [1200, 4000] }) {
+export async function callClaude({ apiKey, model, system, user, effort, maxTokens, tools, onRetry, provider = "anthropic", baseUrl, transport = defaultTransport, retryDelays = [1200, 4000], usageTag }) {
+  let tries = 0;
   const attempt = async (m) => {
+    const reprise = tries++ > 0;
     const body = {
       model: m,
       max_tokens: maxTokens,
@@ -144,15 +164,25 @@ export async function callClaude({ apiKey, model, system, user, effort, maxToken
     };
     if (effort && SUPPORTS_EFFORT.has(baseModel(m))) body.output_config = { effort };
     if (tools) body.tools = tools;
-    const res = await transport({ provider, baseUrl, apiKey, body });
+    let res;
+    try {
+      res = await transport({ provider, baseUrl, apiKey, body });
+    } catch (e) {
+      // Pas de réponse du tout (hors ligne, délai) : compté à part, pas comme une requête.
+      report({ provider, model: m, body, usageTag, outcome: "reseau", reprise });
+      throw e;
+    }
     const data = res.data;
     if (!res.ok || !data || data.type === "error") {
+      report({ provider, model: m, body, usageTag, outcome: res.status > 0 ? "erreur" : "reseau", reprise, status: res.status });
       const err = new Error(data?.error?.message || `HTTP ${res.status} ${res.statusText || ""}`.trim());
       err.status = res.status;
       err.retryable = res.status === 429 || res.status >= 500;
       throw err;
     }
-    return { data, usedModel: m, cents: callCents(m, data.usage, res.header?.("x-litellm-response-cost")) };
+    const cents = callCents(m, data.usage, res.header?.("x-litellm-response-cost"));
+    report({ provider, model: m, body, usageTag, outcome: "ok", reprise, usage: data.usage, cents, status: res.status });
+    return { data, usedModel: m, cents };
   };
 
   const fallback = fallbackFor(provider, model);
@@ -231,8 +261,10 @@ export function messagesEndpoint({ provider, baseUrl, apiKey }) {
  * serait dupliqué). `onText(delta, texteComplet)` à chaque morceau visible.
  * Retourne { message, usedModel, cents } — `message` a la forme d'une réponse non-flux.
  */
-export async function streamClaude({ apiKey, model, system, messages, effort, maxTokens, tools, toolChoice, onText, onRetry, provider = "anthropic", baseUrl, streamTransport = fetchStreamTransport, retryDelays = [1200, 4000] }) {
+export async function streamClaude({ apiKey, model, system, messages, effort, maxTokens, tools, toolChoice, onText, onRetry, provider = "anthropic", baseUrl, streamTransport = fetchStreamTransport, retryDelays = [1200, 4000], usageTag }) {
+  let tries = 0;
   const attempt = async (m) => {
+    const reprise = tries++ > 0;
     const body = { model: m, max_tokens: maxTokens, system, messages, stream: true };
     if (effort && SUPPORTS_EFFORT.has(baseModel(m))) body.output_config = { effort };
     if (tools) body.tools = tools;
@@ -244,17 +276,23 @@ export async function streamClaude({ apiKey, model, system, messages, effort, ma
     try {
       res = await streamTransport({ url, headers, body, onEvent: (n, d) => acc.push(n, d) });
     } catch (e) {
+      // Réponse déjà commencée : la requête est bien partie (erreur) ; sinon, pas de réponse du tout.
+      report({ provider, model: m, body, usageTag, outcome: acc.started() ? "erreur" : "reseau", reprise });
       if (acc.started()) e.retryable = false; // déjà en cours d'affichage : pas de reprise
       throw e;
     }
     if (!res.ok) {
+      // Relais des pages sans écran : statut -1 quand le natif n'a rien reçu.
+      report({ provider, model: m, body, usageTag, outcome: res.status > 0 ? "erreur" : "reseau", reprise, status: res.status });
       const err = new Error(res.data?.error?.message || `HTTP ${res.status}`);
       err.status = res.status;
       err.retryable = res.status === 429 || res.status >= 500;
       throw err;
     }
     const message = acc.message();
-    return { message, usedModel: m, cents: callCents(m, message.usage, res.header?.("x-litellm-response-cost")) };
+    const cents = callCents(m, message.usage, res.header?.("x-litellm-response-cost"));
+    report({ provider, model: m, body, usageTag, outcome: "ok", reprise, usage: message.usage, cents, status: res.status });
+    return { message, usedModel: m, cents };
   };
 
   const fallback = fallbackFor(provider, model);

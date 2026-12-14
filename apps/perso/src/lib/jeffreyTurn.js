@@ -115,6 +115,8 @@ export async function jeffreyTurn({ history, mode, coach, ai, note, transport, f
         effort: effortFor(mode), maxTokens: 16000, streamTransport: transport,
         onText: onText ? (_, all) => onText(readReply([{ type: "text", text: all }]).text) : undefined,
         onRetry,
+        // Réglages › Conso (14/12/2026) : usage (conversation, brief, point, bilan) et relance payée.
+        usageTag: { feature: mode === "chat" || !mode ? "jeffrey" : mode, relance: pass > 0 },
       });
       recordSpend(cents);
       const { text, journal: j } = readReply(message.content);

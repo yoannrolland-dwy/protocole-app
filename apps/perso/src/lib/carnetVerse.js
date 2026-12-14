@@ -33,6 +33,7 @@ export async function runVerse(args, { ai, aiMissing, coachFacts, transport, rec
     const r = await call({
       provider: ai.provider, baseUrl: ai.baseUrl, apiKey: ai.apiKey, model: ai.model,
       system: req.system, messages: req.messages, effort: "low", maxTokens: 4000, streamTransport: transport,
+      usageTag: { feature: "memoire" }, // Réglages › Conso (14/12/2026)
     });
     message = r?.message;
     recordSpend(r?.cents ?? null);

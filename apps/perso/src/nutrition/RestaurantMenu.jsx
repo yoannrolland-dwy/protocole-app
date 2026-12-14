@@ -236,6 +236,7 @@ export default function RestaurantMenu({ ai, remaining, meal, onLogDishes, onBac
       const { data, usedModel, cents } = await callClaude({
         provider: ai.provider, baseUrl: ai.baseUrl, apiKey: ai.apiKey, model: askedModel, system: SYSTEM_PROMPT, user, tools,
         effort: "medium", maxTokens: 16000, onRetry: setProgress, // 16000 : Opus 5.5 (26/10/2026)
+        usageTag: { feature: "resto" }, // Réglages › Conso (14/12/2026)
       });
       setProgress("");
       // Compté dès que la réponse est là : une réponse illisible ou coupée a été payée aussi, et

@@ -6,6 +6,10 @@
 // actions relues puis confirmées par Monsieur (`agir`, G3).
 import { handleBridgeRequest } from "./lib/bridge.js";
 import { pageTransport } from "./lib/pageHttp.js";
+import { installUsageRecorder } from "./lib/aiUsage.js";
+
+// Consommation IA (14/12/2026) : requêtes demandées par l'appli JEFFREY, comptées à part.
+installUsageRecorder("jeffrey");
 
 const bridge = window.JeffreyBridgePage;
 const finish = (result) => {

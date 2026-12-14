@@ -161,6 +161,8 @@ export const DATA_KEYS = [
   "jeffreyVoice",
   // Coût de l'IA du mois en cours (J1.3) : { month: "AAAA-MM", cents }.
   "aiSpend",
+  // Consommation IA par jour (14/12/2026, Réglages › Conso) : { v, since, days }, 100 jours gardés.
+  "aiUsage",
   "foodLog", "foodPins", "foodMuted", "foodPortions", "foodRecipes", "foodOverrides",
   // Favoris et masqués PAR REPAS (04/11/2026) : { [repas]: [{ ref, name, per100 }] } et
   // { [repas]: [ref] }. Remplacent `foodPins`/`foodMuted` (plus lus, gardés ici pour ne pas
@@ -203,7 +205,7 @@ const LISTS = ["weightLog", "sleepLog", "trainingLog", "kneeLog", "rhrLog", "nap
   "stepsLog", "targetHistory", "foodLog", "foodRecipes"];
 const OBJECTS = ["targets", "basketSchedule", "exoNotes", "jeffreyLog", "jeffreyVoice", "foodPortions",
   "foodOverrides", "foodMealPins", "foodMealMuted"];
-const OBJECTS_OR_NULL = ["palierWeekly", "aiSpend", "coachProfileBase"];
+const OBJECTS_OR_NULL = ["palierWeekly", "aiSpend", "coachProfileBase", "aiUsage"];
 const STRINGS = ["phase", "model", "aiProvider", "litellmUrl", "litellmModel", "backupUrl", "coachJournal"];
 const STRINGS_OR_NULL = ["coachProfile", "jeffreyPersona", "coachProfileAt"];
 const isPlain = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

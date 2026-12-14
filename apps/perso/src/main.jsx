@@ -6,6 +6,7 @@ import App from "./App.jsx";
 import { AppErrorBoundary } from "./components/RecoveryScreen.jsx";
 import { releaseRestoreLock } from "./store.js";
 import { isSilentSync } from "./silentSync.js";
+import { installUsageRecorder, ensureUsageStarted } from "./lib/aiUsage.js";
 import "./index.css";
 import "./design/theme.css";
 import { applyTheme } from "./design/tokens.js";
@@ -16,6 +17,11 @@ applyTheme();
 // Restauration (audit du 10/11/2026, point 4) : la page principale qui (re)démarre lève le gel posé
 // pour les pages sans écran, avant tout rendu et toute écriture.
 releaseRestoreLock();
+
+// Consommation IA (14/12/2026, Réglages › Conso) : chaque requête de l'app est comptée ; la période
+// mesurée commence au premier lancement de cette version.
+installUsageRecorder("app");
+ensureUsageStarted();
 
 if (Capacitor.isNativePlatform()) {
   // App native : les assets sont embarqués dans l'APK, le service worker n'apporte rien

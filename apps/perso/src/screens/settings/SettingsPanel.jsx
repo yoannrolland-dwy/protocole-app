@@ -11,6 +11,7 @@ import { PHASES, kcalFromMacros } from "@rawcare/core/targets";
 import { C, today, fmt, Card, Label, Body, Btn, inputStyle, TextInput, Stepper, Field, Pills, ScreenHeader } from "../../design/compat.jsx";
 import { BasketScheduleCard } from "./BasketScheduleCard.jsx";
 import { ServerBackupCard } from "./ServerBackupCard.jsx";
+import { UsagePanel } from "./UsagePanel.jsx";
 import { SubTabs } from "../../components/SubTabs.jsx";
 import { APP_VERSION } from "../../version.js";
 import { listLiteLLMModels } from "@rawcare/core/coach/claudeApi";
@@ -105,6 +106,8 @@ const SETTINGS_TABS = [
   { key: "objectifs", label: "Objectifs" },
   { key: "jeffrey", label: "Jeffrey" },
   { key: "appareil", label: "Appareil" },
+  // Consommation IA et services (14/12/2026).
+  { key: "conso", label: "Conso" },
 ];
 // Onglet ouvert retenu pendant la session (fermer puis rouvrir les Réglages y revient).
 let lastSettingsTab = "objectifs";
@@ -188,7 +191,7 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {/* Titre et bouton de fermeture : dans l'en-tête de l'app (AppHeader) depuis U3. */}
 
-      {/* Trois onglets depuis le 29/10/2026 (retour de Yoann : « c'est un peu le bordel ») :
+      {/* Quatre onglets depuis le 14/12/2026 (« Conso » ajouté). Trois onglets depuis le 29/10/2026 (retour de Yoann : « c'est un peu le bordel ») :
           Objectifs, Jeffrey, Appareil. Dans chaque onglet, l'ordre reste celui du 14/09/2026 (du
           plus utilisé au moins utilisé). « Objectif temporaire » reste retiré de l'écran. */}
       <SubTabs label="Réglages" tabs={SETTINGS_TABS} value={sub} onChange={setSub} />
@@ -322,6 +325,8 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
       </Card>
 
       </>)}
+
+      {sub === "conso" && <UsagePanel />}
 
       {sub === "appareil" && (<>
       {Capacitor.isNativePlatform() && (

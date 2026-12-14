@@ -75,6 +75,7 @@ export default function PhotoDish({ ai, onAdd, onBack }) {
         provider: ai.provider, baseUrl: ai.baseUrl, apiKey: ai.apiKey, model: askedModel, system: DISH_PROMPT, user,
         // 1024 → 16000 (26/10/2026) : avec Opus 5.5 la réflexion toujours active aurait coupé le JSON.
         effort: "medium", maxTokens: 16000, onRetry: setProgress,
+        usageTag: { feature: "photo" }, // Réglages › Conso (14/12/2026)
       });
       setProgress("");
       // Compté dès que la réponse est là : une réponse illisible ou « plat non reconnu » a été payée
