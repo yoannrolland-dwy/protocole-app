@@ -82,15 +82,18 @@ const TEMPLATES = {
   // La presse HSR n'est plus prescrite ; la table HSR ne pilote plus que la leg extension.
   // La presse et les mollets à la presse restent dans la bibliothèque (même nom, même
   // historique) : « Ajouter un exercice » ou « Remplacer » sur le squat (même `famille`).
+  // Soulevé de terre roumain toujours avant le squat (14/12/2026, demande de Yoann), dans Lower A,
+  // Lower C et Full Body. L'iso leg extension facultative reste en tête de Lower A et C (choix de
+  // Yoann : iso, roumain, squat). Les mollets restent juste après le squat (superset).
   "Lower A": { kind: "muscu", knee: true, hsr: true, chargeTags: ["genou"], exos: [
     { n: "Iso leg extension @60° (si genou raide)", s: 5, r: "45 s", rest: 120, mode: "temps", opt: true, c: "primer antalgique · effort ~70 %",
       groupe: "quadriceps", mouvement: "genou", materiel: "machine", tendon: "genou", famille: "iso-leg-extension" },
+    { n: "Soulevé de terre roumain", s: 3, r: "8-10", rest: 150, mode: "reps", c: "genou peu sollicité",
+      groupe: "ischios-fessiers", mouvement: "hanche", materiel: "barre", tendon: null },
     { n: "Squat sur sécurités", s: 4, r: "4-6", rest: 180, mode: "reps", c: "descente lente 3 s jusqu'aux sécurités (~60°) · arrêt complet · remontée explosive",
       groupe: "quadriceps", mouvement: "genou", materiel: "barre", tendon: "genou", famille: "presse-cuisses" },
     { n: "Mollets debout à la barre", s: 4, r: "8-12", rest: 90, mode: "reps", c: "en superset avec le squat · cale sous l'avant du pied · montée rapide, descente 2 s", supersetAvec: "Squat sur sécurités",
       groupe: "mollets", mouvement: "isolation", materiel: "barre", tendon: null, famille: "mollets-presse" },
-    { n: "Soulevé de terre roumain", s: 3, r: "8-10", rest: 150, mode: "reps", c: "genou peu sollicité",
-      groupe: "ischios-fessiers", mouvement: "hanche", materiel: "barre", tendon: null },
     { n: "Leg extension unilatérale", s: 3, r: "table HSR", rest: 120, mode: "reps", hsr: true, c: "tempo 6 s",
       groupe: "quadriceps", mouvement: "genou", materiel: "machine", tendon: "genou", famille: "leg-extension-unilaterale" },
   ]},
@@ -113,12 +116,12 @@ const TEMPLATES = {
   "Lower C": { kind: "muscu", knee: true, hsr: true, chargeTags: ["genou"], exos: [
     { n: "Iso leg extension @60° (si genou raide)", s: 5, r: "45 s", rest: 120, mode: "temps", opt: true, c: "primer antalgique · effort ~70 %",
       groupe: "quadriceps", mouvement: "genou", materiel: "machine", tendon: "genou", famille: "iso-leg-extension" },
+    { n: "Soulevé de terre roumain", s: 3, r: "8-10", rest: 150, mode: "reps", c: "genou peu sollicité",
+      groupe: "ischios-fessiers", mouvement: "hanche", materiel: "barre", tendon: null },
     { n: "Squat sur sécurités", s: 4, r: "4-6", rest: 180, mode: "reps", c: "descente lente 3 s jusqu'aux sécurités (~60°) · arrêt complet · remontée explosive",
       groupe: "quadriceps", mouvement: "genou", materiel: "barre", tendon: "genou", famille: "presse-cuisses" },
     { n: "Mollets debout à la barre", s: 4, r: "8-12", rest: 90, mode: "reps", c: "en superset avec le squat · cale sous l'avant du pied · montée rapide, descente 2 s", supersetAvec: "Squat sur sécurités",
       groupe: "mollets", mouvement: "isolation", materiel: "barre", tendon: null, famille: "mollets-presse" },
-    { n: "Soulevé de terre roumain", s: 3, r: "8-10", rest: 150, mode: "reps", c: "genou peu sollicité",
-      groupe: "ischios-fessiers", mouvement: "hanche", materiel: "barre", tendon: null },
     { n: "Hip thrust", s: 3, r: "8-10", rest: 120, mode: "reps", c: "genou-safe",
       groupe: "fessiers", mouvement: "hanche", materiel: "machine", tendon: null, famille: "hip-thrust" },
     { n: "Leg extension unilatérale", s: 3, r: "table HSR", rest: 120, mode: "reps", hsr: true, c: "tempo 6 s",
@@ -128,7 +131,7 @@ const TEMPLATES = {
   // match (détection côté app, `isPostMatchDay` → recommandeur `postMatch`). Base Lower C
   // (choix de Yoann) + 1 pec + 1 dos + 1 épaule, ce qui ajoute une 3e exposition pecs/épaules
   // ces semaines-là. Le bloc genou (squat sur sécurités depuis le 09/11/2026, leg extension
-  // HSR) reste en tête : si ce lundi remplace un Lower C (deux matchs consécutifs), c'est la
+  // HSR) reste en tête, juste après le soulevé de terre roumain depuis le 14/12/2026 : si ce lundi remplace un Lower C (deux matchs consécutifs), c'est la
   // seule séance lourde genou de la semaine. Mollets en superset avec le squat (aucun temps
   // perdu). RDL/hip thrust : chaîne postérieure déjà chargée par le match → 2-3 reps en
   // réserve, jamais à l'échec. Mêmes noms d'exercices qu'Upper/Lower : historique, records et
@@ -140,12 +143,12 @@ const TEMPLATES = {
   // historique et records partagés). Leg extension HSR inchangée (table du protocole du genou).
   // 26 → 20 séries prévues, ~75 min estimées.
   "Full Body": { kind: "muscu", knee: true, hsr: true, chargeTags: ["genou", "tirage"], exos: [
+    { n: "Soulevé de terre roumain", s: 3, r: "8-10", rest: 150, mode: "reps", c: "lendemain de match : 2-3 reps en réserve, jamais à l'échec",
+      groupe: "ischios-fessiers", mouvement: "hanche", materiel: "barre", tendon: null },
     { n: "Squat sur sécurités", s: 3, r: "4-6", rest: 180, mode: "reps", c: "descente lente 3 s jusqu'aux sécurités (~60°) · arrêt complet · remontée explosive",
       groupe: "quadriceps", mouvement: "genou", materiel: "barre", tendon: "genou", famille: "presse-cuisses" },
     { n: "Mollets debout à la barre", s: 3, r: "8-12", rest: 90, mode: "reps", c: "en superset avec le squat · cale sous l'avant du pied · montée rapide, descente 2 s", supersetAvec: "Squat sur sécurités",
       groupe: "mollets", mouvement: "isolation", materiel: "barre", tendon: null, famille: "mollets-presse" },
-    { n: "Soulevé de terre roumain", s: 3, r: "8-10", rest: 150, mode: "reps", c: "lendemain de match : 2-3 reps en réserve, jamais à l'échec",
-      groupe: "ischios-fessiers", mouvement: "hanche", materiel: "barre", tendon: null },
     // Leg extension en dernier exercice de jambes (10/10/2026), avant de passer au haut du corps.
     { n: "Leg extension unilatérale", s: 3, r: "table HSR", rest: 120, mode: "reps", hsr: true, c: "tempo 6 s",
       groupe: "quadriceps", mouvement: "genou", materiel: "machine", tendon: "genou", famille: "leg-extension-unilaterale" },

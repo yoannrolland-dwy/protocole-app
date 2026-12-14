@@ -52,7 +52,7 @@ test("Full Body (allégée le 23/11/2026) : HSR, tag genou, contenu, ordre et s�
   assert.ok(TYPES.includes("Full Body"));
   assert.ok(FB.hsr && FB.chargeTags.includes("genou"));
   assert.equal(FB.exos.map((e) => e.n).join("|"),
-    "Squat sur sécurités|Mollets debout à la barre|Soulevé de terre roumain|Leg extension unilatérale|Développé incliné haltères|Tirage vertical prise neutre|Élévations latérales poulie");
+    "Soulevé de terre roumain|Squat sur sécurités|Mollets debout à la barre|Leg extension unilatérale|Développé incliné haltères|Tirage vertical prise neutre|Élévations latérales poulie");
   // 3 séries partout, 2 pour les épaules ; la leg extension suit la table HSR (`s` ignoré).
   assert.deepEqual(FB.exos.filter((e) => !e.hsr).map((e) => e.s), [3, 3, 3, 3, 3, 2]);
   const poulie = FB.exos.find((e) => e.n === "Élévations latérales poulie");
@@ -105,9 +105,10 @@ test("core retiré des gabarits de muscu : plus aucune planche ni crunch hors Mo
 
 test("ordre des exercices (10/10/2026) : composés lourds d'abord, isolations ensuite, mollets collés à la presse, leg extension après le soulevé de terre", () => {
   const order = (t) => TEMPLATES[t].exos.map((e) => e.n);
-  assert.deepEqual(order("Lower A"), ["Iso leg extension @60° (si genou raide)", "Squat sur sécurités", "Mollets debout à la barre", "Soulevé de terre roumain", "Leg extension unilatérale"]);
+  // Roumain avant le squat depuis le 14/12/2026 (demande de Yoann).
+  assert.deepEqual(order("Lower A"), ["Iso leg extension @60° (si genou raide)", "Soulevé de terre roumain", "Squat sur sécurités", "Mollets debout à la barre", "Leg extension unilatérale"]);
   assert.deepEqual(order("Lower B"), ["Squat sur sécurités", "Mollets debout à la barre", "Hip thrust", "Leg extension unilatérale", "Leg curl unilatéral"]);
-  assert.deepEqual(order("Lower C"), ["Iso leg extension @60° (si genou raide)", "Squat sur sécurités", "Mollets debout à la barre", "Soulevé de terre roumain", "Hip thrust", "Leg extension unilatérale"]);
+  assert.deepEqual(order("Lower C"), ["Iso leg extension @60° (si genou raide)", "Soulevé de terre roumain", "Squat sur sécurités", "Mollets debout à la barre", "Hip thrust", "Leg extension unilatérale"]);
   for (const t of ["Lower A", "Lower B", "Lower C", "Full Body"]) {
     const o = order(t), i = o.indexOf("Squat sur sécurités");
     assert.ok(i >= 0, `${t} : squat sur sécurités`);
@@ -155,4 +156,25 @@ test("hip thrust (12/12/2026) : « Remplacer » propose les versions poulie et d
     assert.deepEqual(ex.series.map((s) => [s.poids, s.val]), [[80, 9], [80, 9], [80, 9]], nom);
   }
   assert.equal(DEFAULT_WEIGHTS["Hip thrust"], 200, "le hip thrust machine garde sa charge et son historique");
+});
+
+test("soulevé de terre roumain toujours avant le squat (14/12/2026)", () => {
+  const avecLesDeux = Object.entries(TEMPLATES).filter(([, t]) => {
+    const noms = (t.exos || []).map((e) => e.n);
+    return noms.includes("Soulevé de terre roumain") && noms.includes("Squat sur sécurités");
+  });
+  assert.deepEqual(avecLesDeux.map(([nom]) => nom).sort(), ["Full Body", "Lower A", "Lower C"]);
+  for (const [nom, t] of avecLesDeux) {
+    const noms = t.exos.map((e) => e.n);
+    const rdl = noms.indexOf("Soulevé de terre roumain");
+    const squat = noms.indexOf("Squat sur sécurités");
+    assert.equal(rdl, squat - 1, `${nom} : roumain juste avant le squat`);
+    assert.equal(noms[squat + 1], "Mollets debout à la barre", `${nom} : mollets toujours en superset après le squat`);
+  }
+  // Iso leg extension facultative toujours en tête (choix de Yoann : iso, roumain, squat).
+  for (const nom of ["Lower A", "Lower C"]) {
+    assert.deepEqual(TEMPLATES[nom].exos.slice(0, 3).map((e) => e.n),
+      ["Iso leg extension @60° (si genou raide)", "Soulevé de terre roumain", "Squat sur sécurités"]);
+  }
+  assert.equal(TEMPLATES["Full Body"].exos[0].n, "Soulevé de terre roumain");
 });
