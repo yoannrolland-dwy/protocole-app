@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.208.0, commit `18d64c6`, le 14/12/2026 à 17 h 01 (montre : nom des repas en vert et
+- **Installé sur le S25** : v3.209.0, commit `bca826a`, le 14/12/2026 à 17 h 10 (montre : calories du repas sous
+  son nom, « Petit-déjeuner » sur une ligne). Avant : v3.208.0, commit `18d64c6`, le 14/12/2026 à 17 h 01 (montre : nom des repas en vert et
   en grand dans le Journal, appli de la montre inchangée). Avant : v3.207.0, commit `323910a`, le 14/12/2026 à 9 h 26 (soulevé de terre roumain toujours
   avant le squat dans Lower A, Lower C et Full Body). Avant : v3.206.0, commit `8b48e35`, le 12/12/2026 à 11 h 49 (hip thrust : versions poulie et
   disque dans « Remplacer », 80 kg la première fois). Avant : v3.205.0, commit `4d89f28`, le 11/12/2026 à 16 h 45 (proactivité de Jeffrey, lot 2 :
@@ -47,8 +48,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : `dev` en avance sur `origin/dev` (v3.208.0 commitée le 14/12/2026, pas encore poussée ; v3.207.0 poussée), dossier propre, rien de mis de côté.
-  `main` a été aligné sur `dev` le 14/12/2026 (v3.207.0 installée, commit `9f1735a`), à la demande de Yoann : il ne déclenche plus
+- **Git** : `dev` en avance sur `origin/dev` (v3.209.0 commitée le 14/12/2026, pas encore poussée ; v3.208.0 poussée), dossier propre, rien de mis de côté.
+  `main` a été aligné sur `dev` le 14/12/2026 (v3.208.0 installée, commit `59a4836`), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
