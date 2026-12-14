@@ -187,3 +187,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Hip thrust : versions poulie et disque dans « Remplacer », 80 kg la première fois (12/12/2026, apps/perso v3.206.0)
 - Soulevé de terre roumain toujours avant le squat dans Lower A, Lower C et Full Body (14/12/2026, apps/perso v3.207.0)
 - Montre : nom des repas en vert et en grand dans le Journal, distinct des aliments (14/12/2026, apps/perso v3.208.0)
+- Montre : calories du repas sous son nom, « Petit-déjeuner » sur une ligne (14/12/2026, apps/perso v3.209.0)

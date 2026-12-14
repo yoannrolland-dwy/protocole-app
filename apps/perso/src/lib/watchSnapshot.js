@@ -217,8 +217,10 @@ function journalDay(items, { date, label, log, overrides, macros, targets, train
     // montre, repas et aliments se confondaient, blanc gras 14 contre blanc semi-gras 13). Seuls des
     // champs que la montre lit déjà (`sep`, `col`, `big`) : pas de réinstallation de la montre.
     items.push({ t: "sep" });
-    items.push({ t: "kv", label: meal.label, value: `${n0(mt.kcal)} kcal`, col: COLORS.accent, valueCol: COLORS.accent, big: true,
-      note: `P${n1(mt.prot)} G${n1(mt.gluc)} L${n1(mt.lip)} Fib${n1(mt.fib)}` });
+    // Calories du repas sous le nom, pas à sa droite (14/12/2026) : en grand, « Petit-déjeuner »
+    // passait à la ligne. Sans `value`, le nom prend toute la largeur de l'écran rond.
+    items.push({ t: "kv", label: meal.label, col: COLORS.accent, big: true,
+      note: `${n0(mt.kcal)} kcal\nP${n1(mt.prot)} G${n1(mt.gluc)} L${n1(mt.lip)} Fib${n1(mt.fib)}` });
     for (const e of entries) {
       const a = amounts(e);
       items.push({ t: "food", name: `${e.name}${overrides?.[e.ref] ? " *" : ""}`,

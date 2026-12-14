@@ -134,9 +134,12 @@ test("cartes : trois cartes d'un écran, tirées des mêmes blocs que les pages"
 test("Journal (14/12/2026) : chaque repas en vert et en grand, un trait au-dessus, distinct des aliments", async () => {
   const { COLORS } = await import("../src/design/tokens.js");
   const items = page(buildWatchSnapshot(data(), new Date()), "journal").items;
-  const meals = items.filter((i) => i.t === "kv" && /kcal$/.test(i.value));
+  const meals = items.filter((i) => i.t === "kv" && i.big);
   assert.deepEqual(meals.map((m) => m.label), ["Déjeuner", "Dîner"]);
   for (const m of meals) {
+    // Calories sous le nom (pas de `value` à droite) : « Petit-déjeuner » tient sur une ligne.
+    assert.equal(m.value, undefined);
+    assert.match(m.note, /^\d+ kcal\nP[\d.,]+ G/);
     assert.equal(m.col, COLORS.accent);
     assert.equal(m.big, true);
     assert.equal(items[items.indexOf(m) - 1].t, "sep", `${m.label} : trait au-dessus`);
