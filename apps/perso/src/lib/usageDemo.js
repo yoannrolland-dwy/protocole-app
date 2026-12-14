@@ -42,16 +42,19 @@ export function buildUsageDemo(now = new Date()) {
     jeffreyLog[d] = Array.from({ length: 2 + (k % 3) }, () => ({ role: "assistant", meta: { model: SONNET, cents: 2.5 } }));
   }
 
-  // Serveur : les deux dernières semaines complètes et celle-ci, mêmes requêtes texte que le
-  // téléphone (sans le direct Anthropic), plus la voix que seul le serveur voit.
+  // Serveur (format `couvre_par_type` validé le 14/12/2026) : les deux dernières semaines complètes
+  // et celle-ci jusqu'à HIER (`au` = dernier jour clos), mêmes requêtes texte que le téléphone (sans le
+  // direct Anthropic ; photo et lecture web rangées en « texte », comme le fait la vraie clé), plus la
+  // voix que seul le serveur voit. Aujourd'hui reste au compteur du téléphone.
   const from = addDays(monday, -14);
+  const yesterday = addDays(today, -1);
   const jours = [];
-  for (let d = from, i = 0; d <= today; d = addDays(d, 1), i++) {
+  for (let d = from, i = 0; d <= yesterday; d = addDays(d, 1), i++) {
     const rows = Object.values(local.days[d] || {}).filter((r) => r.provider === "litellm");
     const byKind = {};
     for (const r of rows) {
-      const k = `${r.model}|${r.kind}`;
-      byKind[k] = byKind[k] || { date: d, cle: "texte", modele: r.model, type: r.kind, fournisseur: "anthropic", requetes: 0, reussies: 0, erreurs: 0, jetons_entree: 0, jetons_sortie: 0, cout_estime_usd: 0 };
+      const k = r.model;
+      byKind[k] = byKind[k] || { date: d, cle: "texte", modele: r.model, type: "texte", fournisseur: "anthropic", requetes: 0, reussies: 0, erreurs: 0, jetons_entree: 0, jetons_sortie: 0, cout_estime_usd: 0 };
       const b = byKind[k];
       b.requetes += r.n; b.reussies += r.ok; b.erreurs += r.err; b.jetons_entree += r.tin; b.jetons_sortie += r.tout;
       b.cout_estime_usd += r.cents / 100;
@@ -66,8 +69,9 @@ export function buildUsageDemo(now = new Date()) {
     jours.push({ date: addDays(monday, -k), cle: "voix", modele: "protocole/jeffrey", type: "voix", requetes: 9 + k, reussies: 9 + k, erreurs: 0, caracteres: null, cout_estime_usd: null });
   }
   const server = readServerUsage({
-    schema: 1, fuseau: "Europe/Paris", couvre: { du: from, au: today }, jours,
-    genere: `${today}T05:00:00+00:00`, periode_demandee: { du: addDays(monday, -28), au: today }, derniere_entree: today,
+    schema: 1, fuseau: "Europe/Paris", couvre: { du: null, au: null },
+    couvre_par_type: { texte: { du: from, au: yesterday }, voix: { du: from, au: yesterday } }, jours,
+    genere: `${today}T05:00:00+00:00`, periode_demandee: { du: addDays(monday, -28), au: today }, derniere_entree: yesterday,
     quotas: [{ route: "Voix (Pocket TTS, serveur Oracle)", unite: "aucun quota", limite: null, source: "démonstration" }],
     facture: [{ fournisseur: "anthropic", mois: today.slice(0, 7), montant_usd: null, source: null }],
   });

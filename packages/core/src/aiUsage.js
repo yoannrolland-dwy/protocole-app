@@ -138,10 +138,10 @@ export function reconstructFromJeffreyLog(jeffreyLog, beforeDay, todayKey, keepD
  * Chaque ligne du serveur devient une ligne `provider: "litellm"` ; le fournisseur derrière LiteLLM
  * (`fournisseur`) est gardé à part, pour information : la même requête n'est jamais comptée deux fois.
  *
- * Couverture, par type d'usage (relevé de Codex du 14/12/2026) :
- * - `couvre.du`/`couvre.au` renseignés : tous les types sont COUVERTS ces jours-là (un jour sans ligne
- *   y vaut vraiment 0) ;
- * - hors de cette plage (ou `couvre` à null) : un type n'est qu'OBSERVÉ les jours où il a une ligne
+ * Couverture, par type d'usage (relevé de Codex du 14/12/2026, `ranges`) :
+ * - `couvre_par_type.texte` / `.voix` (`du`, `au`) : ce type est COUVERT ces jours-là (un jour sans ligne
+ *   y vaut vraiment 0) ; ancien relevé sans `couvre_par_type` : `couvre` vaut pour tous les types ;
+ * - hors de cette plage (ou plage à null) : un type n'est qu'OBSERVÉ les jours où il a une ligne
  *   (`observed[type]`), et INDISPONIBLE les autres jours. `periode_demandee` n'est PAS une couverture :
  *   un jour examiné sans entrée ne prouve pas qu'il n'y a pas eu d'usage.
  */
@@ -180,8 +180,20 @@ export function readServerUsage(json) {
   }
   for (const k of Object.keys(observed)) observed[k].sort();
   const dayOrNull = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? v : null);
+  // Couverture par type (format validé par Codex le 14/12/2026) : `couvre_par_type.texte` et
+  // `couvre_par_type.voix`, bornes incluses, heure de Paris, `au` = dernier jour clos et vérifié.
+  // Une plage n'est retenue que si ses deux bornes sont là (pas de « jusqu'à aujourd'hui » implicite,
+  // qui donnerait de faux zéros sur un jour en cours). Ancien relevé sans `couvre_par_type` : `couvre`,
+  // s'il est renseigné, vaut pour tous les types (comportement d'avant, `au` absent = aujourd'hui).
+  const legacy = dayOrNull(json.couvre?.du) ? { from: json.couvre.du, to: dayOrNull(json.couvre?.au) } : null;
+  const perType = json.couvre_par_type && typeof json.couvre_par_type === "object" ? json.couvre_par_type : null;
+  const rangeOf = (t) => {
+    const du = dayOrNull(t?.du), au = dayOrNull(t?.au);
+    return du && au && du <= au ? { from: du, to: au } : null;
+  };
+  const ranges = perType ? { texte: rangeOf(perType.texte), voix: rangeOf(perType.voix) } : { texte: legacy, voix: legacy };
   return {
-    from: dayOrNull(json.couvre?.du), to: dayOrNull(json.couvre?.au), days, upstream, observed,
+    from: legacy?.from || null, to: legacy?.to || null, ranges, days, upstream, observed,
     quotas: Array.isArray(json.quotas) ? json.quotas : [],
     invoices: Array.isArray(json.facture) ? json.facture : [],
     // Pour l'affichage seulement (jamais pour décider d'une couverture).
@@ -226,12 +238,16 @@ export function dayView(day, { local, measuredFrom, reconstructed, server, today
   const localRows = measuredFrom && day >= measuredFrom ? Object.values(local?.days?.[day] || {}) : null;
   const sRows = Object.values(server?.days?.[day] || {});
   const sVoice = sRows.filter((r) => r.kind === "voix");
-  const inRange = !!(server && server.from && day >= server.from && day <= (server.to || todayKey));
-  const voice = inRange ? { status: "serveur", rows: sVoice }
+  const covers = (rg) => !!(rg && day >= rg.from && day <= (rg.to || todayKey));
+  const textIn = covers(server?.ranges?.texte);
+  const voiceIn = covers(server?.ranges?.voix);
+  const voice = voiceIn ? { status: "serveur", rows: sVoice }
     : sVoice.length ? { status: "observe", rows: sVoice }
       : { status: "indispo", rows: [] };
   const withVoice = (status, rows, extra) => ({ status, rows: [...rows, ...voice.rows], ...extra, voice });
-  if (inRange) {
+  if (textIn) {
+    // Texte couvert : le relevé serveur fait référence pour LiteLLM (photo et lecture web y sont rangées
+    // avec le texte), le compteur du téléphone reste en contrôle ; Anthropic en direct reste au téléphone.
     const direct = (localRows || []).filter((r) => r.provider !== "litellm");
     const control = localRows ? sumRows(localRows.filter((r) => r.provider === "litellm")).n : null;
     return withVoice("serveur", [...sRows.filter((r) => r.kind !== "voix"), ...direct], { control });
@@ -323,7 +339,7 @@ export function summarizeUsage({ local, jeffreyLog, server = null, now = new Dat
   const last7 = periodOf(Array.from({ length: 7 }, (_, i) => addDays(todayKey, i - 6)), ctx);
 
   // Jour le plus chargé, sur toute la période couverte (mesurée, serveur ou reconstituée).
-  const firstDay = [measuredFrom, reconstructed.from, server?.from].filter(Boolean).sort()[0] || todayKey;
+  const firstDay = [measuredFrom, reconstructed.from, server?.ranges?.texte?.from].filter(Boolean).sort()[0] || todayKey;
   let peak = null;
   for (let d = firstDay; d <= todayKey; d = addDays(d, 1)) {
     const v = dayView(d, ctx);
@@ -352,6 +368,7 @@ export function summarizeUsage({ local, jeffreyLog, server = null, now = new Dat
     today: todayKey, measuredFrom, reconstructedFrom: reconstructed.from,
     server: server ? {
       from: server.from, to: server.to, generatedAt: server.generatedAt || null,
+      ranges: server.ranges || { texte: null, voix: null },
       asked: server.asked || null, lastEntry: server.lastEntry || null,
       observed: server.observed || {}, coverage: server.coverage || null,
     } : null,

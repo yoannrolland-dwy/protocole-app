@@ -106,6 +106,8 @@ export function UsagePanel() {
   } : null;
   const voiceRoute = liteRoutes.find((r) => r.sample.kind === "voix");
   const seen = sum.voiceSeen;
+  const texteRange = sum.server?.ranges?.texte || null;
+  const voixRange = sum.server?.ranges?.voix || null;
   const observedList = seen.observedDays.map(dm).join(", ");
 
   return (<>
@@ -121,9 +123,12 @@ export function UsagePanel() {
         Période couverte (heure de Paris) :{" "}
         {sum.measuredFrom ? <>compteur du téléphone depuis le <Mono>{dm(sum.measuredFrom)}</Mono></> : "compteur du téléphone pas encore démarré"}
         {sum.reconstructedFrom && <>, Jeffrey reconstitué (partiel) à partir du <Mono>{dm(sum.reconstructedFrom)}</Mono></>}
-        {!sum.server ? ", serveur LiteLLM pas encore branché"
-          : sum.server.from ? <>, serveur LiteLLM du <Mono>{dm(sum.server.from)}</Mono> au <Mono>{dm(sum.server.to)}</Mono></>
-            : <>, relevé partiel du serveur{sum.server.generatedAt ? <> daté du <Mono>{dm(parisDay(new Date(sum.server.generatedAt)))}</Mono></> : null} : voix observée certains jours seulement, texte non couvert</>}.
+        {!sum.server ? ", serveur LiteLLM pas encore branché" : (<>
+          , serveur LiteLLM{sum.server.generatedAt ? <> (relevé daté du <Mono>{dm(parisDay(new Date(sum.server.generatedAt)))}</Mono>)</> : null} :{" "}
+          {texteRange ? <>texte du <Mono>{dm(texteRange.from)}</Mono> au <Mono>{dm(texteRange.to || sum.today)}</Mono></> : "texte non couvert (compté par le téléphone)"},{" "}
+          {voixRange ? <>voix du <Mono>{dm(voixRange.from)}</Mono> au <Mono>{dm(voixRange.to || sum.today)}</Mono></>
+            : sum.server.observed?.voix?.length ? "voix observée certains jours seulement" : "voix indisponible"}
+        </>)}.
       </Body>
     </Card>
 
@@ -214,7 +219,8 @@ export function UsagePanel() {
         </div>
       )) : <Body style={{ fontSize: 14, color: C.text2 }}>Aucune requête LiteLLM sur cette période.</Body>}
       {!voiceRoute && <Note>Voix de Jeffrey : non mesurée sur le téléphone (la synthèse part de la partie Android). Ses chiffres viendront du serveur LiteLLM, à brancher.</Note>}
-      {voiceRoute && seen.observed > 0 && <Note>Voix : {seen.covered ? "hors de la plage couverte par le serveur" : "relevé partiel du serveur"}, observée sur {seen.observed} jour{seen.observed > 1 ? "s" : ""} (<Mono>{observedList}</Mono>){sum.server?.lastEntry ? <>, dernière entrée le <Mono>{dm(sum.server.lastEntry)}</Mono></> : null}. Les jours sans observation sont indisponibles, pas à 0.{sum.server?.from ? "" : " Texte : non couvert par ce relevé, compté par le téléphone."}</Note>}
+      {voiceRoute && seen.observed > 0 && <Note>Voix : {seen.covered ? "hors de la plage couverte par le serveur" : "relevé partiel du serveur"}, observée sur {seen.observed} jour{seen.observed > 1 ? "s" : ""} (<Mono>{observedList}</Mono>){sum.server?.lastEntry ? <>, dernière entrée le <Mono>{dm(sum.server.lastEntry)}</Mono></> : null}. Les jours sans observation sont indisponibles, pas à 0.{texteRange ? "" : " Texte : non couvert par ce relevé, compté par le téléphone."}</Note>}
+      {texteRange && <Note>Les jours où le texte est couvert, le serveur range la photo d'un plat et la carte resto avec le texte ; leur détail par usage vient du téléphone (carte « Par usage »).</Note>}
       {control && <Note>Contrôle : le serveur compte <Mono>{num(control.server)}</Mono> requêtes texte sur ses jours, le téléphone <Mono>{num(control.phone)}</Mono>. Seul le serveur est retenu ces jours-là.</Note>}
       {Object.entries(sum.upstream).map(([p, u]) => (
         <Note key={p}>Service derrière LiteLLM : {p === "anthropic" ? "Anthropic" : p}, <Mono>{num(u.n)}</Mono> requêtes, déjà comptées ci-dessus (incluses, non ajoutées).</Note>

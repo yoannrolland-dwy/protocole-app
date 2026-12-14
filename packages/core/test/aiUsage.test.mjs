@@ -176,6 +176,50 @@ test("Relevé partiel : voix observée à part, texte du téléphone intact, pas
   assert.deepEqual(withS.upstream, { "Voix maison": { n: 7 } }, "service derrière LiteLLM : lignes retenues seulement");
 });
 
+test("Couverture par type : texte couvert par le serveur, voix seulement observée", () => {
+  const server = readServerUsage({
+    schema: 1, couvre: { du: null, au: null },
+    couvre_par_type: { texte: { du: "2026-12-09", au: "2026-12-13" }, voix: { du: null, au: null } },
+    jours: [
+      { date: "2026-12-09", cle: "texte", type: "texte", modele: sonnet, fournisseur: "anthropic", requetes: 4, reussies: 3, erreurs: 1, jetons_entree: 3000, jetons_sortie: 600, cout_estime_usd: 0.012 },
+      // La photo du 11, rangée en texte par le serveur.
+      { date: "2026-12-11", cle: "texte", type: "texte", modele: sonnet, requetes: 1, reussies: 1, erreurs: 0 },
+      { date: "2026-12-10", cle: "voix", type: "voix", modele: "protocole/jeffrey", requetes: 6, reussies: 6, erreurs: 0 },
+      // Jour en cours, hors plage : le téléphone reste la référence.
+      { date: "2026-12-15", cle: "texte", type: "texte", modele: sonnet, requetes: 2, reussies: 2, erreurs: 0 },
+    ],
+  });
+  assert.deepEqual(server.ranges, { texte: { from: "2026-12-09", to: "2026-12-13" }, voix: null });
+  const sum = summarizeUsage({ ...scenario(), server, now: NOW });
+  const w4 = sum.weeks[3];
+  assert.deepEqual(w4.counts, { serveur: 5, mesure: 0, partiel: 1, indispo: 1, futur: 0 });
+  const day = (d) => w4.views.find((v) => v.day === d);
+  const textN = (v) => v.rows.filter((r) => r.kind !== "voix").reduce((a, r) => a + r.n, 0);
+  assert.deepEqual([textN(day("2026-12-09")), day("2026-12-09").control], [4, 4]);
+  // Jour couvert sans ligne texte : vraiment 0 (le brief compté par le téléphone reste en contrôle).
+  assert.deepEqual([textN(day("2026-12-10")), day("2026-12-10").control], [0, 1]);
+  assert.equal(day("2026-12-10").voice.status, "observe", "voix hors plage : observée, pas couverte");
+  assert.deepEqual([textN(day("2026-12-11")), day("2026-12-11").control], [1, 1]);
+  assert.equal(textN(day("2026-12-12")), 0);
+  const d15 = sum.last7.views.find((v) => v.day === "2026-12-15");
+  assert.deepEqual([d15.status, textN(d15)], ["mesure", 6], "après « au » : compteur du téléphone");
+  assert.equal(sum.voiceAverage, null);
+  assert.deepEqual([sum.voiceSeen.n, sum.voiceSeen.covered, sum.voiceSeen.observed], [6, 0, 1]);
+  assert.deepEqual(sum.server.ranges.texte, { from: "2026-12-09", to: "2026-12-13" });
+});
+
+test("Couverture par type : plage sans « au » ignorée, et prioritaire sur l'ancien « couvre »", () => {
+  const jours = [{ date: "2026-12-09", type: "texte", modele: sonnet, requetes: 40, reussies: 40, erreurs: 0 }];
+  const sansAu = readServerUsage({ couvre_par_type: { texte: { du: "2026-12-09", au: null }, voix: { du: null, au: null } }, jours });
+  assert.deepEqual(sansAu.ranges, { texte: null, voix: null });
+  const prioritaire = readServerUsage({ couvre: { du: "2026-12-09", au: "2026-12-13" }, couvre_par_type: { texte: null, voix: null }, jours });
+  assert.deepEqual(prioritaire.ranges, { texte: null, voix: null });
+  const ancien = readServerUsage({ couvre: { du: "2026-12-09", au: "2026-12-13" }, jours });
+  assert.deepEqual(ancien.ranges.texte, { from: "2026-12-09", to: "2026-12-13" });
+  const base = scenario();
+  assert.deepEqual(summarizeUsage({ ...base, server: sansAu, now: NOW }).window.totals, summarizeUsage({ ...base, server: null, now: NOW }).window.totals);
+});
+
 test("Plage couverte + voix observée avant : la moyenne de la voix ne prend que les jours couverts", () => {
   const server = readServerUsage({
     schema: 1, couvre: { du: "2026-12-09", au: "2026-12-13" },

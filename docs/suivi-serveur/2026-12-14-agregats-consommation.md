@@ -132,3 +132,12 @@ lire : voix couverte / observée / indisponible par jour, texte toujours compté
 moyenne tirée des seuls jours observés. Restent chez Codex : la route et le jeton (remis à Yoann hors
 sauvegarde). Reste côté app : l'appel à la route et le champ du jeton (hors `DATA_KEYS`), quand ils existeront.
 Attribution du texte : à faire par une empreinte de la clé configurée, rapprochée en privé (décision de Yoann).
+
+## Format validé par Codex (14/12/2026), lu par l'app depuis v3.212.0
+
+- `couvre_par_type.texte` et `couvre_par_type.voix`, chacun `{ du, au }`, bornes incluses, heure de Paris ;
+  `couvre` global à `null` (lu seulement pour un ancien relevé sans `couvre_par_type`).
+- `au` = dernier jour clos et vérifié, au plus tard la veille de la génération ; plage sans trou ; dans la
+  plage, un jour sans ligne vaut 0 ; hors plage, une ligne = observé, pas de ligne = indisponible.
+- Lignes de la clé `PROTOCOLE-texte` : `cle: "texte"`, `type: "texte"` (photo et outil web compris), `modele`
+  tel que LiteLLM le journalise. `texte.du` reste `null` jusqu'au rapprochement du 15/12 ; voix à `null`.
