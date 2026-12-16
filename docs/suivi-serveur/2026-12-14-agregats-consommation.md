@@ -156,3 +156,10 @@ Attribution du texte : à faire par une empreinte de la clé configurée, rappro
   l'ouverture de Conso s'il date de plus d'une heure.
 - Questions ouvertes pour Codex : `texte.au` avance-t-il seul à chaque export de 6 h ? Codes renvoyés
   pour un jeton faux (401 ?), une période de plus de 100 jours (400 ?), trop de demandes (429 ?).
+
+## Réponses de Codex (16/12/2026, après le test sur le S25)
+
+- `couvre_par_type.texte.au` reste au dernier jour validé jusqu'au rapprochement de la journée suivante ;
+  l'export de 6 h actualise les données. Lignes texte après `au` : affichées « observées » (v3.215.0).
+- Codes : 401 jeton absent, faux ou révoqué ; 400 dates mal formées, inversées, une seule borne ou plus de
+  100 jours inclus ; 503 relevé indisponible. Pas de 429 propre au service PROTOCOLE.

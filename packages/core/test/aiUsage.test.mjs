@@ -203,9 +203,34 @@ test("Couverture par type : texte couvert par le serveur, voix seulement observ�
   assert.equal(textN(day("2026-12-12")), 0);
   const d15 = sum.last7.views.find((v) => v.day === "2026-12-15");
   assert.deepEqual([d15.status, textN(d15)], ["mesure", 6], "après « au » : compteur du téléphone");
+  // Texte vu par le serveur hors couverture (16/12/2026) : montré à part, jamais additionné.
+  assert.deepEqual([d15.serverText.status, d15.serverText.rows.reduce((a, r) => a + r.n, 0), d15.serverText.partial], ["observe", 2, false]);
+  const d16 = sum.last7.views.find((v) => v.day === "2026-12-16");
+  assert.deepEqual([d16.serverText.status, d16.serverText.partial], ["indispo", true], "jour courant : partiel");
+  const d14 = sum.last7.views.find((v) => v.day === "2026-12-14");
+  assert.deepEqual([d14.serverText.status, d14.serverText.partial], ["indispo", false], "hors plage sans ligne : indisponible");
+  assert.equal(day("2026-12-09").serverText.status, "serveur");
+  const t7 = sum.last7.serverText;
+  assert.deepEqual([t7.outside, t7.observed, t7.indispo, t7.todayPartial, t7.totals.n], [3, 1, 2, false, 2]);
+  assert.deepEqual(t7.observedDays, ["2026-12-15"]);
+  assert.deepEqual([w4.serverText.outside, w4.serverText.observed, w4.serverText.indispo], [2, 0, 2], "07 et 08/12 avant la plage, sans ligne");
+  assert.equal(sum.last7.totals.n, sum.last7.views.reduce((a, v) => a + textN(v), 0), "totaux = texte retenu seulement");
+  const sansServeur = summarizeUsage({ ...scenario(), server: null, now: NOW });
+  assert.equal(sansServeur.last7.serverText, null, "sans relevé : rien à montrer");
   assert.equal(sum.voiceAverage, null);
   assert.deepEqual([sum.voiceSeen.n, sum.voiceSeen.covered, sum.voiceSeen.observed], [6, 0, 1]);
   assert.deepEqual(sum.server.ranges.texte, { from: "2026-12-09", to: "2026-12-13" });
+});
+
+test("Texte du serveur observé le jour même : signalé partiel, jamais additionné", () => {
+  const jours = [{ date: "2026-12-16", cle: "texte", type: "texte", modele: sonnet, requetes: 3, reussies: 3, erreurs: 0 }];
+  const server = readServerUsage({ schema: 1, couvre_par_type: { texte: { du: "2026-12-09", au: "2026-12-13" }, voix: null }, jours });
+  const sum = summarizeUsage({ ...scenario(), server, now: NOW });
+  const sans = summarizeUsage({ ...scenario(), server: null, now: NOW });
+  const t7 = sum.last7.serverText;
+  assert.deepEqual([t7.observed, t7.todayPartial, t7.totals.n], [1, true, 3]);
+  const d16 = (x) => x.last7.views.find((v) => v.day === "2026-12-16");
+  assert.deepEqual(d16(sum).rows, d16(sans).rows, "le téléphone reste le chiffre retenu");
 });
 
 test("Couverture par type : plage sans « au » ignorée, et prioritaire sur l'ancien « couvre »", () => {

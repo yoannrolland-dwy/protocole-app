@@ -242,11 +242,15 @@ export function sumRows(rows) {
  * 0 possible), « observe » (jour hors couverture où le serveur a vu de la voix) ou « indispo ». Un jour
  * où la voix est seulement observée ne devient jamais « serveur » pour le texte, et les lignes texte
  * du serveur hors couverture ne sont ni substituées ni ajoutées (pas de faux zéro, pas de double compte).
- * → { status: "serveur"|"mesure"|"partiel"|"indispo"|"futur", rows, control, voice: { status, rows } }
+ * Elles restent visibles à part (16/12/2026, demande de Codex validée par Yoann) : `serverText` =
+ * « observe » (lignes texte du serveur ce jour-là, le téléphone reste le chiffre retenu), « indispo »
+ * (aucune ligne) ou « serveur » (jour couvert) ; null sans relevé. Le jour courant est `partial`.
+ * → { status: "serveur"|"mesure"|"partiel"|"indispo"|"futur", rows, control, voice: { status, rows },
+ *     serverText: { status, rows, partial } | null }
  * (`rows` = texte retenu + voix retenue.)
  */
 export function dayView(day, { local, measuredFrom, reconstructed, server, todayKey }) {
-  if (day > todayKey) return { status: "futur", rows: [], voice: { status: "futur", rows: [] } };
+  if (day > todayKey) return { status: "futur", rows: [], voice: { status: "futur", rows: [] }, serverText: null };
   const localRows = measuredFrom && day >= measuredFrom ? Object.values(local?.days?.[day] || {}) : null;
   const sRows = Object.values(server?.days?.[day] || {});
   const sVoice = sRows.filter((r) => r.kind === "voix");
@@ -256,13 +260,16 @@ export function dayView(day, { local, measuredFrom, reconstructed, server, today
   const voice = voiceIn ? { status: "serveur", rows: sVoice }
     : sVoice.length ? { status: "observe", rows: sVoice }
       : { status: "indispo", rows: [] };
-  const withVoice = (status, rows, extra) => ({ status, rows: [...rows, ...voice.rows], ...extra, voice });
+  const sText = sRows.filter((r) => r.kind !== "voix");
+  const serverText = !server ? null
+    : { status: textIn ? "serveur" : sText.length ? "observe" : "indispo", rows: textIn ? [] : sText, partial: day === todayKey };
+  const withVoice = (status, rows, extra) => ({ status, rows: [...rows, ...voice.rows], ...extra, voice, serverText });
   if (textIn) {
     // Texte couvert : le relevé serveur fait référence pour LiteLLM (photo et lecture web y sont rangées
     // avec le texte), le compteur du téléphone reste en contrôle ; Anthropic en direct reste au téléphone.
     const direct = (localRows || []).filter((r) => r.provider !== "litellm");
     const control = localRows ? sumRows(localRows.filter((r) => r.provider === "litellm")).n : null;
-    return withVoice("serveur", [...sRows.filter((r) => r.kind !== "voix"), ...direct], { control });
+    return withVoice("serveur", [...sText, ...direct], { control });
   }
   if (localRows) return withVoice("mesure", localRows);
   if (reconstructed?.from && day >= reconstructed.from) {
@@ -290,7 +297,17 @@ function periodOf(days, ctx) {
     totals: sumRows(rows.filter(isVoice)),
     coveredTotals: sumRows(vCovered.flatMap((v) => v.voice.rows)),
   };
-  return { from: days[0], to: days[days.length - 1], counts, covered, totals: sumRows(rows.filter((r) => !isVoice(r))), voice, rows, views };
+  // Texte vu par le serveur hors de sa couverture (16/12/2026) : affiché à part, jamais additionné.
+  const past = views.filter((v) => v.serverText);
+  const sObs = past.filter((v) => v.serverText.status === "observe");
+  const serverText = past.length ? {
+    outside: past.filter((v) => v.serverText.status !== "serveur").length,
+    observed: sObs.length, observedDays: sObs.map((v) => v.day),
+    indispo: past.filter((v) => v.serverText.status === "indispo").length,
+    todayPartial: sObs.some((v) => v.serverText.partial),
+    totals: sumRows(sObs.flatMap((v) => v.serverText.rows)),
+  } : null;
+  return { from: days[0], to: days[days.length - 1], counts, covered, totals: sumRows(rows.filter((r) => !isVoice(r))), voice, serverText, rows, views };
 }
 
 function groupBy(rows, keyOf) {

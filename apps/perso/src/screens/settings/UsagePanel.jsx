@@ -62,6 +62,21 @@ function voiceDays(v, days) {
   if (rest > 0) parts.push(`${rest} indisponible${s(rest)}`);
   return ` (${parts.join(", ")})`;
 }
+/**
+ * Texte vu par le serveur hors de sa couverture (16/12/2026) : « Serveur · 3 requêtes observées
+ * (2 j observés, 1 indisponible) ». Jamais additionné : le téléphone reste le chiffre retenu ces
+ * jours-là. "" quand toute la période est couverte ; « Serveur · indisponible » sans aucune ligne.
+ */
+function serverTextLine(t) {
+  if (!t || !t.outside) return "";
+  const s = (n) => (n > 1 ? "s" : "");
+  if (!t.observed) return "Serveur · indisponible";
+  const parts = [`${t.observed} j observé${s(t.observed)}`];
+  if (t.indispo) parts.push(`${t.indispo} indisponible${s(t.indispo)}`);
+  if (t.todayPartial) parts.push("aujourd'hui partiel");
+  return `Serveur · ${nf(t.totals.n)} ${pl(t.totals.n, "requête")} ${pl(t.totals.n, "observée")} (${parts.join(", ")})`;
+}
+
 const voiceSeenAt = (v) => v.covered > 0 || v.observed > 0;
 const voiceText = (v, days) => (voiceSeenAt(v) ? `voix ${nf(v.totals.n)}${voiceDays(v, days)}` : "voix : indisponible");
 
@@ -225,14 +240,16 @@ export function UsagePanel() {
             {w.covered ? <><Mono>{num(w.totals.n)}</Mono> req. · <Mono>{costText(w.totals)}</Mono></> : <span style={{ color: C.dim }}>indisponible</span>}
           </Line>
           <div style={{ fontSize: 13, color: C.dim }}>{coverText(w.counts)}{w.totals.err ? ` · ${w.totals.err} erreur${w.totals.err > 1 ? "s" : ""}` : ""}{sum.server ? ` · ${voiceText(w.voice, 7)}` : ""}</div>
+          {serverTextLine(w.serverText) && <div style={{ fontSize: 13, color: C.dim }}>{serverTextLine(w.serverText)}</div>}
         </div>
       ))}
     </Card>
 
     <Card>
       <Label style={{ marginBottom: 6 }}>7 derniers jours</Label>
-      <Body style={{ fontSize: 13, color: C.dim, marginBottom: 6 }}>Du <Mono>{dm(sum.last7.from)}</Mono> à aujourd'hui compris · {coverText(sum.last7.counts)}.</Body>
+      <Body style={{ fontSize: 13, color: C.dim, marginBottom: 6 }}>Du <Mono>{dm(sum.last7.from)}</Mono> à aujourd'hui compris · {coverText(sum.last7.counts)}. Aujourd'hui est en cours : partiel.</Body>
       {sum.last7.covered ? <Totals t={sum.last7.totals} /> : <Body style={{ fontSize: 14, color: C.text2 }}>Indisponible.</Body>}
+      {serverTextLine(sum.last7.serverText) && <Note>{serverTextLine(sum.last7.serverText)} : hors de la plage couverte par le serveur, montré pour comparer ; les totaux ci-dessus restent ceux du téléphone.</Note>}
       <Line label="Voix de Jeffrey">{!sum.server ? "non mesurée" : voiceSeenAt(sum.last7.voice) ? `${nf(sum.last7.voice.totals.n)} phrases${voiceDays(sum.last7.voice, 7)}` : "indisponible"}</Line>
     </Card>
 
