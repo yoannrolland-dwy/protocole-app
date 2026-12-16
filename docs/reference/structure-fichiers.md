@@ -52,6 +52,8 @@ protocole-app/                    (racine = workspaces npm uniquement)
         lib/helpers.js, lib/plan.js # utilitaires partagés, planning idéal / semaine de match
         lib/jeffrey*.js, brief.js, # Jeffrey : phrases fixes, tour de conversation, brief,
           voice*.js, ai.js...       #   notification, voix, fournisseur IA (voir en tête)
+        lib/serverBackup.js,       # serveur Oracle : sauvegarde (02/11/2026) et relevé de
+          usageServer.js            #   consommation LiteLLM pour Réglages › Conso (16/12/2026)
         components/                # composants partagés (SyncedBanner, TabBar, SubTabs,
                                     # SessionBar, JeffreyBubble, JeffreyOverlay...)
         screens/                   # un fichier par écran (U0, 25/10/2026) :

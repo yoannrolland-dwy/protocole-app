@@ -25,6 +25,7 @@ beforeEach(() => {
   put("weightLog", [{ date: "2026-11-02", kg: 93.4 }]);
   put("apiKey", "sk-secret"); put("litellmKey", "lk-secret"); put("voiceKey", "vk-secret");
   put("backupKey", "cle-sauvegarde");
+  put("usageKey", "jeton-secret"); put("usageServer", { at: "2026-11-02T06:00:00.000Z", json: { schema: 1, jours: [] } });
 });
 
 test("sans clé : rien ne part", async () => {
@@ -47,8 +48,8 @@ test("envoi : PUT /v1/backup, clé et créneau en en-têtes, export sans aucune 
   const body = JSON.parse(c.body);
   assert.equal(body.app, "PROTOCOLE");
   assert.deepEqual(body.data.weightLog, [{ date: "2026-11-02", kg: 93.4 }]);
-  for (const k of ["apiKey", "litellmKey", "voiceKey", "backupKey", "serverBackup"]) assert.equal(body.data[k], undefined, k);
-  assert.doesNotMatch(c.body, /secret|cle-sauvegarde/);
+  for (const k of ["apiKey", "litellmKey", "voiceKey", "backupKey", "serverBackup", "usageKey", "usageServer"]) assert.equal(body.data[k], undefined, k);
+  assert.doesNotMatch(c.body, /secret|cle-sauvegarde|jeton-secret/);
   assert.deepEqual(read("serverBackup"), { okAt: now.toISOString(), okId: "b42", slot: "14h", errorAt: null, error: null });
 });
 

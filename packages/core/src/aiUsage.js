@@ -145,6 +145,18 @@ export function reconstructFromJeffreyLog(jeffreyLog, beforeDay, todayKey, keepD
  *   (`observed[type]`), et INDISPONIBLE les autres jours. `periode_demandee` n'est PAS une couverture :
  *   un jour examiné sans entrée ne prouve pas qu'il n'y a pas eu d'usage.
  */
+/**
+ * Dates à demander à la route du serveur (16/12/2026, bornes incluses, heure de Paris) : du lundi
+ * d'il y a quatre semaines (début de la moyenne) à aujourd'hui, jamais plus de 100 jours (limite
+ * de la route).
+ */
+export function serverRequestRange(now = new Date()) {
+  const au = parisDay(now);
+  const start = addDays(mondayOf(au), -28);
+  const floor = addDays(au, -(USAGE_KEEP_DAYS - 1));
+  return { du: start > floor ? start : floor, au };
+}
+
 export function readServerUsage(json) {
   if (!json || typeof json !== "object" || !Array.isArray(json.jours)) return null;
   const days = {};

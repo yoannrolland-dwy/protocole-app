@@ -2,12 +2,14 @@
 // packages/core/src/aiUsage.js ; compteur par requête branché dans claudeApi.js (lib/aiUsage.js).
 // Usage observé, coût estimé au tarif API et montant facturé restent séparés ; une valeur absente
 // s'écrit « inconnu ». Aucune clé ni adresse n'est affichée, seulement leur présence.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { summarizeUsage, sumRows, parisDay } from "@rawcare/core/aiUsage";
-import { C, Card, Label, Body, Pills } from "../../design/compat.jsx";
+import { C, Card, Label, Body, Pills, Btn, TextInput } from "../../design/compat.jsx";
 import { getSync } from "../../store.js";
 import { voiceSettings, voiceKey } from "../../lib/voiceConfig.js";
 import { buildUsageDemo } from "../../lib/usageDemo.js";
+import { usageKey, usageCache, usageStale, cachedServerUsage, fetchServerUsage, saveUsageKey, removeUsageKey } from "../../lib/usageServer.js";
+import { backupRequest } from "../../lib/backupNative.js";
 
 const nf = (x, d = 0) => (x == null ? "inconnu" : x.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const num = (x) => (x == null ? "inconnu" : Number.isInteger(x) ? nf(x) : nf(x, 1));
@@ -84,14 +86,61 @@ function Totals({ t }) {
   </>);
 }
 
+const when = (iso) => {
+  const d = new Date(iso);
+  return `${d.toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", timeZone: "Europe/Paris" })} à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}`;
+};
+
+/**
+ * Relevé du serveur LiteLLM (16/12/2026) : jeton de consultation (jamais affiché ni exporté),
+ * date du relevé gardé, dernier échec. Logique dans lib/usageServer.js.
+ */
+function ServerUsageCard({ hasKey, busy, onSave, onRefresh, onRemove }) {
+  const [key, setKey] = useState("");
+  const cache = usageCache();
+  const failedLast = cache.errorAt && (!cache.at || cache.errorAt > cache.at);
+  return (
+    <Card>
+      <Label style={{ marginBottom: 6 }}>Relevé du serveur LiteLLM</Label>
+      <Body style={{ fontSize: 13, color: C.text2, marginBottom: 8 }}>
+        {!hasKey ? "Sans jeton de consultation, les chiffres viennent du seul téléphone. Le jeton se demande à Codex ; il n'est jamais affiché ni exporté."
+          : cache.at ? `Relevé récupéré le ${when(cache.at)}. Le serveur prépare un nouveau relevé chaque matin à 6 h.`
+            : busy ? "Demande du relevé en cours…" : "Pas encore de relevé reçu."}
+        {hasKey && failedLast && <span style={{ color: C.warn }}>{` Dernier essai le ${when(cache.errorAt)} : ${cache.error}.${cache.at ? " Le relevé affiché reste le précédent." : " Les chiffres viennent du seul téléphone."}`}</span>}
+      </Body>
+      <Label style={{ marginBottom: 6 }}>{hasKey ? "Jeton de consultation · posé" : "Jeton de consultation"}</Label>
+      <TextInput type="password" value={key} onChange={(e) => setKey(e.target.value)}
+        placeholder={hasKey ? "Laisser vide pour le garder" : "Collez le jeton ici"} style={{ marginBottom: 10 }} />
+      <Btn variant="primary" disabled={busy || !key.trim()} onClick={() => { onSave(key); setKey(""); }} style={{ width: "100%" }}>Enregistrer</Btn>
+      {hasKey && (
+        <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+          <Btn variant="outline" disabled={busy} onClick={onRefresh} style={{ width: "100%" }}>{busy ? "Demande en cours…" : "Actualiser le relevé"}</Btn>
+          <Btn variant="plain" disabled={busy} onClick={onRemove} style={{ width: "100%" }}>Retirer le jeton</Btn>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function UsagePanel() {
   const [mode, setMode] = useState("reel");
   const demo = mode === "demo";
+  const [hasUsageKey, setHasUsageKey] = useState(() => !!usageKey());
+  const [fetching, setFetching] = useState(false);
+  const [tick, setTick] = useState(0); // relevé gardé changé : recalculer
+  const refreshServer = async () => {
+    setFetching(true);
+    await fetchServerUsage(backupRequest);
+    setFetching(false);
+    setTick((t) => t + 1);
+  };
+  // À l'ouverture : redemander le relevé s'il manque ou date de plus d'une heure.
+  useEffect(() => { if (usageStale()) refreshServer(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const sum = useMemo(() => {
     const now = new Date();
     if (demo) return summarizeUsage({ ...buildUsageDemo(now), now });
-    return summarizeUsage({ local: getSync("aiUsage", null), jeffreyLog: getSync("jeffreyLog", {}), server: null, now });
-  }, [demo]);
+    return summarizeUsage({ local: getSync("aiUsage", null), jeffreyLog: getSync("jeffreyLog", {}), server: cachedServerUsage(), now });
+  }, [demo, tick]);
 
   const provider = getSync("aiProvider", "anthropic") === "litellm" ? "litellm" : "anthropic";
   const textModel = provider === "litellm" ? getSync("litellmModel", "") : getSync("model", "claude-sonnet-5-5");
@@ -125,7 +174,7 @@ export function UsagePanel() {
         Période couverte (heure de Paris) :{" "}
         {sum.measuredFrom ? <>compteur du téléphone depuis le <Mono>{dm(sum.measuredFrom)}</Mono></> : "compteur du téléphone pas encore démarré"}
         {sum.reconstructedFrom && <>, Jeffrey reconstitué (partiel) à partir du <Mono>{dm(sum.reconstructedFrom)}</Mono></>}
-        {!sum.server ? ", serveur LiteLLM pas encore branché" : (<>
+        {!sum.server ? (demo || hasUsageKey ? ", relevé du serveur LiteLLM pas encore reçu" : ", serveur LiteLLM non lu (pas de jeton)") : (<>
           , serveur LiteLLM{sum.server.generatedAt ? <> (relevé daté du <Mono>{dm(parisDay(new Date(sum.server.generatedAt)))}</Mono>)</> : null} :{" "}
           {texteRange ? <>texte du <Mono>{dm(texteRange.from)}</Mono> au <Mono>{dm(texteRange.to || sum.today)}</Mono></> : "texte non couvert (compté par le téléphone)"},{" "}
           {voixRange ? <>voix du <Mono>{dm(voixRange.from)}</Mono> au <Mono>{dm(voixRange.to || sum.today)}</Mono></>
@@ -253,5 +302,12 @@ export function UsagePanel() {
       <Line label="Health Connect">sur le téléphone, sans réseau</Line>
       <Note>Anthropic direct : {sum.measuredFrom ? <>compté par le téléphone depuis le {dm(sum.measuredFrom)}</> : "pas encore compté par le téléphone"}, facturé sur la console Anthropic (montant inconnu ici). Les autres services n'ont ni clé payante ni compteur dans l'app.</Note>
     </Card>
+
+    {!demo && (
+      <ServerUsageCard hasKey={hasUsageKey} busy={fetching}
+        onSave={(k) => { saveUsageKey(k); setHasUsageKey(!!usageKey()); refreshServer(); }}
+        onRefresh={refreshServer}
+        onRemove={() => { removeUsageKey(); setHasUsageKey(false); setTick((t) => t + 1); }} />
+    )}
   </>);
 }

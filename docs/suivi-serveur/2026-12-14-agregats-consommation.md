@@ -141,3 +141,18 @@ Attribution du texte : à faire par une empreinte de la clé configurée, rappro
   plage, un jour sans ligne vaut 0 ; hors plage, une ligne = observé, pas de ligne = indisponible.
 - Lignes de la clé `PROTOCOLE-texte` : `cle: "texte"`, `type: "texte"` (photo et outil web compris), `modele`
   tel que LiteLLM le journalise. `texte.du` reste `null` jusqu'au rapprochement du 15/12 ; voix à `null`.
+
+## Route livrée par Codex (16/12/2026), lue par PROTOCOLE v3.214.0
+
+- Rapprochement du 15/12 validé : 2 appels Opus 5.5 réussis sous `PROTOCOLE-texte` (07:33:31 versement
+  au carnet, 18:19:56 photo d'un plat), autant que le compteur du téléphone, jetons identiques.
+  `couvre_par_type.texte = 2026-12-15 → 2026-12-15` ; voix toujours en données observées.
+- Route : `GET https://141.253.109.120/protocole-usage/v1/daily?du=AAAA-MM-JJ&au=AAAA-MM-JJ`, bornes
+  incluses, heure de Paris, 100 jours au plus, schéma 1, `Authorization: Bearer <jeton de consultation>`.
+  Export chaque jour à 6 h (Paris). Sans jeton : 401 (vérifié depuis le Mac, certificat valide).
+- Jeton saisi à la main dans Réglages › Conso, jamais dans Git, le chat ni un journal.
+- Côté app : `apps/perso/src/lib/usageServer.js` demande du lundi d'il y a quatre semaines à
+  aujourd'hui, garde le dernier relevé valide (`usageServer`, hors export), relevé redemandé à
+  l'ouverture de Conso s'il date de plus d'une heure.
+- Questions ouvertes pour Codex : `texte.au` avance-t-il seul à chaque export de 6 h ? Codes renvoyés
+  pour un jeton faux (401 ?), une période de plus de 100 jours (400 ?), trop de demandes (429 ?).

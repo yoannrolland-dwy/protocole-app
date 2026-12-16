@@ -162,6 +162,8 @@ export const DATA_KEYS = [
   // Coût de l'IA du mois en cours (J1.3) : { month: "AAAA-MM", cents }.
   "aiSpend",
   // Consommation IA par jour (14/12/2026, Réglages › Conso) : { v, since, days }, 100 jours gardés.
+  // Le relevé du serveur (16/12/2026) reste HORS export : jeton `usageKey` (secret) et relevé
+  // gardé `usageServer` (cache relu sur le serveur, comme le marqueur `serverBackup`).
   "aiUsage",
   "foodLog", "foodPins", "foodMuted", "foodPortions", "foodRecipes", "foodOverrides",
   // Favoris et masqués PAR REPAS (04/11/2026) : { [repas]: [{ ref, name, per100 }] } et

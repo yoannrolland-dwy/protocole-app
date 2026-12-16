@@ -51,13 +51,13 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.213.0 (libellés de Réglages › Conso : pluriels, dernière entrée du relevé, départ du compteur) commitée sur `dev` le 16/12/2026, pas encore poussée ni installée (v3.212.0 poussée le 14/12, couverture texte validée par Codex à partir du 15/12) ; rien de mis de côté.
+- **Git** : v3.214.0 (Réglages › Conso lit le relevé du serveur LiteLLM, route `/protocole-usage/v1/daily` et jeton de consultation) commitée sur `dev` le 16/12/2026, pas encore poussée ni installée (v3.213.0 poussée) ; rien de mis de côté.
   `main` a été aligné sur `dev` le 14/12/2026 (v3.208.0 installée, commit `59a4836`), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 563 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 569 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
@@ -180,7 +180,7 @@ versions plus anciennes que Claude connaîtrait mieux par défaut) :
    `jeffreyMemoryDate` et `jeffreyBrief` (les restaurer ferait sauter un brief ou une mise en
    mémoire) ; `restoreLock` (gel de 15 s après une restauration, 11/11/2026) ; `jeffreyAgir` (jetons de relecture du pont, valables 3 minutes) ; `jeffreyVerse` (jours déjà versés
    au carnet par JEFFREY, 28/11/2026, même raison que `jeffreyMemoryDate`) ; `jeffreyStart` (séance à
-   ouvrir demandée par JEFFREY, valable 10 minutes) ; `lastPosition` (position du téléphone, propre à l'appareil). `climbScheme` reste
+   ouvrir demandée par JEFFREY, valable 10 minutes) ; `usageKey` (jeton de consultation du relevé de consommation, secret, 16/12/2026) ; `usageServer` (dernier relevé du serveur gardé, cache relu sur le serveur, même raison que `serverBackup`) ; `lastPosition` (position du téléphone, propre à l'appareil). `climbScheme` reste
    dans `DATA_KEYS` mais n'est plus lu depuis le 08/10/2026 (même cas qu'`elbowLog`).
 2. **Toujours vérifier que le build passe** (`npm run build --workspace=apps/perso`,
    toujours depuis la racine du monorepo : contrôle rapide seulement ; avant une installation, la
