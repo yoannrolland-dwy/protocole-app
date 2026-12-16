@@ -14,6 +14,8 @@ const num = (x) => (x == null ? "inconnu" : Number.isInteger(x) ? nf(x) : nf(x, 
 const r1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
 const kTok = (x) => (x == null ? "inconnu" : x >= 1e6 ? `${nf(x / 1e6, 2)} M` : x >= 1e3 ? `${nf(x / 1e3, 1)} k` : nf(x));
 const usd = (cents) => (cents == null ? "inconnu" : `${nf(cents / 100, cents < 100 ? 3 : 2)} $`);
+// Pluriel français : 0 et 1 au singulier (« 0 erreur », « 1 requête »).
+const pl = (n, w) => (n > 1 ? `${w}s` : w);
 const dm = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "?");
 const longDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 
@@ -189,7 +191,7 @@ export function UsagePanel() {
       <Label style={{ marginBottom: 6 }}>Jour le plus chargé</Label>
       {sum.peak ? (
         <Body style={{ fontSize: 15, color: C.text }}>
-          {longDay(sum.peak.day).replace(/^./, (c) => c.toUpperCase())} : <Mono color={C.accent}>{num(sum.peak.n)}</Mono> requêtes aux modèles
+          {longDay(sum.peak.day).replace(/^./, (c) => c.toUpperCase())} : <Mono color={C.accent}>{num(sum.peak.n)}</Mono> {pl(sum.peak.n, "requête")} aux modèles
           {sum.peak.voix ? <span style={{ color: C.text2 }}> (et <Mono>{num(sum.peak.voix)}</Mono> phrases de voix{sum.peak.voixStatus === "observe" ? " observées" : ""})</span> : null}
           {sum.peak.status === "partiel" && <span style={{ color: C.dim }}> (reconstitué, partiel)</span>}
         </Body>
@@ -209,7 +211,7 @@ export function UsagePanel() {
           <div style={{ fontSize: 13, color: C.text2 }}>
             <Mono>{num(r.n)}</Mono> req.{r.rec === r.n
               ? <> (reconstituées : réussite et erreurs inconnues)</>
-              : <> (<Mono>{num(r.ok)}</Mono> réussies, <Mono>{num(r.err)}</Mono> erreurs, <Mono>{num(r.rep)}</Mono> reprises{r.rec ? <>, <Mono>{num(r.rec)}</Mono> reconstituées</> : null})</>}
+              : <> (<Mono>{num(r.ok)}</Mono> {pl(r.ok, "réussie")}, <Mono>{num(r.err)}</Mono> {pl(r.err, "erreur")}, <Mono>{num(r.rep)}</Mono> {pl(r.rep, "reprise")}{r.rec ? <>, <Mono>{num(r.rec)}</Mono> {pl(r.rec, "reconstituée")}</> : null})</>}
             {r.sample.kind === "voix"
               ? <> · <Mono>{r.chars == null ? "?" : nf(r.chars)}</Mono> caractères</>
               : <> · jetons <Mono>{r.tokN ? `${kTok(r.tin)} / ${kTok(r.tout)}` : "inconnus"}</Mono></>}
@@ -219,11 +221,11 @@ export function UsagePanel() {
         </div>
       )) : <Body style={{ fontSize: 14, color: C.text2 }}>Aucune requête LiteLLM sur cette période.</Body>}
       {!voiceRoute && <Note>Voix de Jeffrey : non mesurée sur le téléphone (la synthèse part de la partie Android). Ses chiffres viendront du serveur LiteLLM, à brancher.</Note>}
-      {voiceRoute && seen.observed > 0 && <Note>Voix : {seen.covered ? "hors de la plage couverte par le serveur" : "relevé partiel du serveur"}, observée sur {seen.observed} jour{seen.observed > 1 ? "s" : ""} (<Mono>{observedList}</Mono>){sum.server?.lastEntry ? <>, dernière entrée le <Mono>{dm(sum.server.lastEntry)}</Mono></> : null}. Les jours sans observation sont indisponibles, pas à 0.{texteRange ? "" : " Texte : non couvert par ce relevé, compté par le téléphone."}</Note>}
+      {voiceRoute && seen.observed > 0 && <Note>Voix : {seen.covered ? "hors de la plage couverte par le serveur" : "relevé partiel du serveur"}, observée sur {seen.observed} jour{seen.observed > 1 ? "s" : ""} (<Mono>{observedList}</Mono>){sum.server?.lastEntry ? <>, dernière entrée du relevé (tous types) le <Mono>{dm(sum.server.lastEntry)}</Mono></> : null}. Les jours sans observation sont indisponibles, pas à 0.{texteRange ? "" : " Texte : non couvert par ce relevé, compté par le téléphone."}</Note>}
       {texteRange && <Note>Les jours où le texte est couvert, le serveur range la photo d'un plat et la carte resto avec le texte ; leur détail par usage vient du téléphone (carte « Par usage »).</Note>}
-      {control && <Note>Contrôle : le serveur compte <Mono>{num(control.server)}</Mono> requêtes texte sur ses jours, le téléphone <Mono>{num(control.phone)}</Mono>. Seul le serveur est retenu ces jours-là.</Note>}
+      {control && <Note>Contrôle : le serveur compte <Mono>{num(control.server)}</Mono> {pl(control.server, "requête")} texte sur ses jours, le téléphone <Mono>{num(control.phone)}</Mono>. Seul le serveur est retenu ces jours-là.</Note>}
       {Object.entries(sum.upstream).map(([p, u]) => (
-        <Note key={p}>Service derrière LiteLLM : {p === "anthropic" ? "Anthropic" : p}, <Mono>{num(u.n)}</Mono> requêtes, déjà comptées ci-dessus (incluses, non ajoutées).</Note>
+        <Note key={p}>Service derrière LiteLLM : {p === "anthropic" ? "Anthropic" : p}, <Mono>{num(u.n)}</Mono> {pl(u.n, "requête")}, déjà {pl(u.n, "comptée")} ci-dessus (incluses, non ajoutées).</Note>
       ))}
       <Label style={{ marginTop: 12, marginBottom: 4 }}>Quota</Label>
       {sum.quotas.length ? sum.quotas.map((q, i) => (
@@ -238,7 +240,7 @@ export function UsagePanel() {
       {sum.byFeature.length ? sum.byFeature.map((f) => (
         <Line key={f.key} label={FEATURE[f.key] || f.key}><Mono>{num(f.n)}</Mono> · <Mono>{f.key === "voix" && !f.centsN ? "coût inconnu" : costText(f)}</Mono></Line>
       )) : <Body style={{ fontSize: 14, color: C.text2 }}>Rien sur cette période.</Body>}
-      <Note>Dont tâches automatiques ou app fermée (brief, versement au carnet, réponses depuis la notification, demandes de JEFFREY) : <Mono>{num(sum.automatic.n)}</Mono> requêtes, coût estimé <Mono>{costText(sum.automatic)}</Mono>.{sum.byRoute.some((r) => r.rec) ? " Les jours reconstitués ne distinguent pas le brief de la conversation." : ""}</Note>
+      <Note>Dont tâches automatiques ou app fermée (brief, versement au carnet, réponses depuis la notification, demandes de JEFFREY) : <Mono>{num(sum.automatic.n)}</Mono> {pl(sum.automatic.n, "requête")}, coût estimé <Mono>{costText(sum.automatic)}</Mono>.{sum.byRoute.some((r) => r.rec) ? " Les jours reconstitués ne distinguent pas le brief de la conversation." : ""}</Note>
     </Card>
 
     <Card>
@@ -249,7 +251,7 @@ export function UsagePanel() {
       <Line label="Open-Meteo (météo du brief)">gratuit, non compté</Line>
       <Line label="Sauvegarde serveur Oracle">3 fois par jour, sans IA, non comptée</Line>
       <Line label="Health Connect">sur le téléphone, sans réseau</Line>
-      <Note>Anthropic direct : compté par le téléphone depuis le {dm(sum.detail.from)}, facturé sur la console Anthropic (montant inconnu ici). Les autres services n'ont ni clé payante ni compteur dans l'app.</Note>
+      <Note>Anthropic direct : {sum.measuredFrom ? <>compté par le téléphone depuis le {dm(sum.measuredFrom)}</> : "pas encore compté par le téléphone"}, facturé sur la console Anthropic (montant inconnu ici). Les autres services n'ont ni clé payante ni compteur dans l'app.</Note>
     </Card>
   </>);
 }

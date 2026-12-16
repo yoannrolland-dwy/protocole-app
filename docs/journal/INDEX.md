@@ -191,3 +191,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Réglages › Conso : consommation IA et services de PROTOCOLE, compteur par requête, démonstration (14/12/2026, apps/perso v3.210.0)
 - Réglages › Conso : voix observée par le serveur à part, couverture par type d'usage, jours sans observation « indisponible » (14/12/2026, apps/perso v3.211.0)
 - Réglages › Conso : couverture séparée du texte et de la voix (couvre_par_type validé par Codex) (14/12/2026, apps/perso v3.212.0)
+- Réglages › Conso : libellés corrigés (pluriels, dernière entrée du relevé, départ du compteur) (16/12/2026, apps/perso v3.213.0)

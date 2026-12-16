@@ -51,7 +51,7 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.212.0 (couverture texte/voix séparée dans Réglages › Conso) commitée sur `dev` le 14/12/2026, pas encore poussée ni installée (v3.211.0 poussée) ; rien de mis de côté.
+- **Git** : v3.213.0 (libellés de Réglages › Conso : pluriels, dernière entrée du relevé, départ du compteur) commitée sur `dev` le 16/12/2026, pas encore poussée ni installée (v3.212.0 poussée le 14/12, couverture texte validée par Codex à partir du 15/12) ; rien de mis de côté.
   `main` a été aligné sur `dev` le 14/12/2026 (v3.208.0 installée, commit `59a4836`), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
