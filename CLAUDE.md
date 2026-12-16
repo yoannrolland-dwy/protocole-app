@@ -6,10 +6,11 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.210.0, commit `1db6d4c`, le 14/12/2026 à 19 h 14 (Réglages › Conso :
-  consommation IA et services ; le compteur `aiUsage` démarre à cette installation ; voix, quotas et
-  facturé attendent la réponse de Codex, demande `docs/suivi-serveur/2026-12-14-agregats-consommation.md`).
-  Avant : v3.209.0, commit `bca826a`, le 14/12/2026 à 17 h 10 (montre : calories du repas sous
+- **Installé sur le S25** : v3.214.0, commit `062db62`, le 16/12/2026 à 10 h 54 (Réglages › Conso lit le
+  relevé du serveur LiteLLM avec un jeton de consultation saisi par Yoann ; couverture texte validée par
+  Codex à partir du 15/12 ; inclut v3.211.0 à v3.213.0). Avant : v3.210.0, commit `1db6d4c`, le 14/12/2026
+  à 19 h 14 (Réglages › Conso : consommation IA et services ; le compteur `aiUsage` démarre à cette
+  installation). Avant : v3.209.0, commit `bca826a`, le 14/12/2026 à 17 h 10 (montre : calories du repas sous
   son nom, « Petit-déjeuner » sur une ligne). Avant : v3.208.0, commit `18d64c6`, le 14/12/2026 à 17 h 01 (montre : nom des repas en vert et
   en grand dans le Journal, appli de la montre inchangée). Avant : v3.207.0, commit `323910a`, le 14/12/2026 à 9 h 26 (soulevé de terre roumain toujours
   avant le squat dans Lower A, Lower C et Full Body). Avant : v3.206.0, commit `8b48e35`, le 12/12/2026 à 11 h 49 (hip thrust : versions poulie et
@@ -51,7 +52,7 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.214.0 (Réglages › Conso lit le relevé du serveur LiteLLM, route `/protocole-usage/v1/daily` et jeton de consultation) commitée sur `dev` le 16/12/2026, pas encore poussée ni installée (v3.213.0 poussée) ; rien de mis de côté.
+- **Git** : v3.214.0 commitée et poussée sur `dev` (`062db62`) le 16/12/2026 et installée ; rien de mis de côté.
   `main` a été aligné sur `dev` le 14/12/2026 (v3.208.0 installée, commit `59a4836`), à la demande de Yoann : il ne déclenche plus
   rien et n'est mis à jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
