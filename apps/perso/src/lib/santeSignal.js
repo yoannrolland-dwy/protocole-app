@@ -4,9 +4,9 @@
 //
 // Appelé après CHAQUE écriture du journal du genou : `save.knee` d'App.jsx (écran Douleurs, saisie
 // rapide du Bord, action de Jeffrey confirmée dans l'app) et `applyActionStored` (action du pont
-// `agir`, réponse à la notification de Jeffrey, app fermée). Trois façons d'envoyer, selon la page :
+// `agir`, app fermée). Deux façons d'envoyer, selon la page (la réponse à la notification de
+// Jeffrey, qui passait par la page du brief, a été retirée le 20/12/2026) :
 // - page sans écran du pont (JeffreyBridgeService) : `window.JeffreyBridgePage.signalSante` ;
-// - page sans écran du brief et des réponses (BriefRunner) : `window.BriefBridge.signalSante` ;
 // - app ouverte : greffon Capacitor `Brief.signalSante` (briefNative.js).
 // Le natif envoie même sans casque (S36). Jamais d'erreur remontée : un signal ne bloque rien.
 import { today } from "@rawcare/core/dateUtils";
@@ -22,7 +22,7 @@ const hhmm = () => new Date().toTimeString().slice(0, 5);
 /** Envoie le signal par la voie de la page courante. */
 export function sendSante(payload) {
   const json = JSON.stringify(payload);
-  const page = typeof window !== "undefined" ? (window.JeffreyBridgePage || window.BriefBridge) : null;
+  const page = typeof window !== "undefined" ? window.JeffreyBridgePage : null;
   if (page && typeof page.signalSante === "function") {
     try { page.signalSante(json); } catch (e) { console.warn("santé", e); }
     return;

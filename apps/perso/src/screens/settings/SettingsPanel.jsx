@@ -18,13 +18,12 @@ import { listLiteLLMModels } from "@rawcare/core/coach/claudeApi";
 import { fmtCost, monthSpend } from "../../lib/ai.js";
 import { widgetBackgroundStatus, requestWidgetBackground } from "../../healthSync.js";
 import { say, sayStable } from "../../lib/jeffrey.js";
-import { JEFFREY_PERSONA } from "@rawcare/core/coach/jeffrey";
 import { briefEnabled, setBriefEnabled } from "../../lib/briefNative.js";
-import { voiceSettings, saveVoiceSettings, voiceKey, saveVoiceKey, speak, stopSpeaking, setVoiceEnabled } from "../../lib/voice.js";
 import { getSync } from "../../store.js";
 
 // Brief du matin (J4.1), app native seulement (le réglage vit côté Android). Depuis le
-// 01/11/2026, le brief part dans l'app quand Monsieur note son genou : plus de réveil ni d'essai.
+// 01/11/2026, il part quand Monsieur note son genou ; depuis le 20/12/2026, c'est l'appli JEFFREY
+// qui le fait (PROTOCOLE la prévient et ne l'écrit plus).
 function BriefCard() {
   const [on, setOn] = useState(true);
   useEffect(() => { briefEnabled().then(setOn); }, []);
@@ -33,71 +32,12 @@ function BriefCard() {
     <Card>
       <Label style={{ marginBottom: 8 }}>Jeffrey · brief du matin</Label>
       <Body style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>
-        Le brief part le matin, dès que vous notez votre genou : Jeffrey relit Health Connect, puis
-        l'écrit dans la conversation et en notification. S'il manque la nuit ou la pesée, il le dit.
-        Sur le Bord, « Le brief tout de suite » le lance sans attendre le genou.
+        Le matin, dès que vous notez votre genou, PROTOCOLE relit Health Connect et prévient l'appli
+        JEFFREY, qui vous fait le brief. S'il manque la nuit ou la pesée, elle le sait. Désactivé :
+        JEFFREY n'est plus prévenu.
       </Body>
       <Pills options={[{ key: true, label: "Activé" }, { key: false, label: "Désactivé" }]} value={on}
         onChange={(v) => { setOn(v); setBriefEnabled(v); }} />
-    </Card>
-  );
-}
-
-// Voix de Jeffrey (29/10/2026), app native seulement : Pocket TTS sur le serveur Oracle, via
-// LiteLLM. Adresse (vide = celle de LiteLLM), clé dédiée à la voix (jamais exportée), vitesse de
-// lecture (le serveur produit à 1,00, le téléphone accélère sans changer la hauteur). « Tester »
-// joue une phrase sans cache et affiche le délai mesuré jusqu'au premier son. Interrupteur « Voix de
-// Jeffrey » (01/11/2026) : coupé, il ne parle plus nulle part (natif compris) ; serveur, clé et
-// vitesse restent enregistrés pour la réactivation.
-const VOICE_TEST = "Bonjour Monsieur. Votre séance est prévue à 18h30, et je me permets de vous rappeler le genou : 3/10 hier.";
-function VoiceCard() {
-  const [v, setV] = useState(voiceSettings);
-  const [key, setKey] = useState(voiceKey);
-  const [msg, setMsg] = useState("");
-  const [testing, setTesting] = useState(false);
-  if (!Capacitor.isNativePlatform()) return null;
-  const set = (patch) => { const next = { ...v, ...patch }; setV(next); saveVoiceSettings(next); };
-  const test = async () => {
-    setTesting(true);
-    setMsg("");
-    const r = await speak(VOICE_TEST, { cache: false });
-    setTesting(false);
-    if (r.skipped) setMsg(say("voiceMissing"));
-    else if (r.ok) setMsg(`Premier son après ${(r.firstAudioMs / 1000).toFixed(1).replace(".", ",")} s · ${r.underruns ? `${r.underruns} coupure${r.underruns > 1 ? "s" : ""}` : "aucune coupure"}.`);
-    else if (!r.cancelled) setMsg(say("voiceDown"));
-  };
-  return (
-    <Card>
-      <Label style={{ marginBottom: 8 }}>Jeffrey · voix</Label>
-      <Pills options={[{ key: true, label: "Activée" }, { key: false, label: "En vacances" }]} value={v.enabled}
-        onChange={(on) => { setV({ ...v, enabled: on }); setTesting(false); setVoiceEnabled(on); setMsg(say(on ? "voiceOn" : "voiceOff")); }} />
-      {!v.enabled && <Body style={{ fontSize: 13, color: C.text2, margin: "8px 0" }}>{sayStable("voiceOffNote")}</Body>}
-      <Body style={{ fontSize: 13, color: C.dim, margin: "8px 0" }}>
-        Sa voix vient du serveur, en flux : une question posée au micro reçoit sa réponse à voix
-        haute dès la première phrase. Sans réseau, il répond par écrit. Le brief du matin est
-        préparé en audio dès qu'il est écrit et se réécoute sans réseau.
-      </Body>
-      <Field label="Serveur">
-        <TextInput value={v.url} onChange={(e) => set({ url: e.target.value.trim() })}
-          placeholder={getSync("litellmUrl", "") || "https://…"} style={{ marginBottom: 10 }} />
-      </Field>
-      <Field label="Clé de la voix">
-        <TextInput type="password" value={key} onChange={(e) => { setKey(e.target.value.trim()); saveVoiceKey(e.target.value.trim()); }}
-          placeholder="sk-..." style={{ marginBottom: 10 }} />
-      </Field>
-      <Field label="Vitesse de lecture">
-        <Stepper value={v.speed} set={(x) => set({ speed: Math.round(Math.min(1.6, Math.max(0.8, x)) * 100) / 100 })} step={0.05} min={0.8} max={1.6} />
-      </Field>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8, marginTop: 8 }}>
-        <Btn variant="outline" disabled={testing || !v.enabled} aria-disabled={!v.enabled} onClick={test}>
-          {!v.enabled ? "Tester (voix coupée)" : testing ? "Écoute…" : "Tester"}
-        </Btn>
-        <Btn variant="plain" disabled={!v.enabled} onClick={() => stopSpeaking()}>Arrêter</Btn>
-      </div>
-      {msg && <Body style={{ fontSize: 13, color: C.text2, marginTop: 8 }}>{msg}</Body>}
-      <Body style={{ fontSize: 12, color: C.dim, marginTop: 8 }}>
-        Voix : Pocket TTS de Kyutai, poids français sous licence CC-BY-4.0.
-      </Body>
     </Card>
   );
 }
@@ -117,7 +57,7 @@ let lastSettingsTab = "objectifs";
    ============================================================ */
 export function SettingsPanel({ apiKey, setApiKey, model, setModel,
                          aiProvider, setAiProvider, litellmUrl, setLitellmUrl, litellmKey, setLitellmKey, litellmModel, setLitellmModel, onClose, healthSync, onHealthSync,
-                         coachProfile, setCoachProfile, coachJournal, setCoachJournal, jeffreyPersona, setJeffreyPersona, targets, saveTargets, buildBriefing,
+                         coachProfile, setCoachProfile, coachJournal, setCoachJournal, targets, saveTargets, buildBriefing,
                          lastAutoBackup, lastCloudBackup, lastOffPhone, onCloudBackupDone, onServerBackupChange, phase, setPhase,
                          basketSchedule, setBasketSchedule }) {
   const [sub, setSubState] = useState(lastSettingsTab);
@@ -145,8 +85,6 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
   // ouverts → le champ suit, sinon quitter le champ réécrirait l'ancien texte.
   useEffect(() => { setProf(coachProfile); }, [coachProfile]);
   const [jour, setJour] = useState(coachJournal);
-  const [pers, setPers] = useState(jeffreyPersona || "");
-  const [persMsg, setPersMsg] = useState("");
   const [briefing, setBriefing] = useState("");   // rempli seulement si la copie auto échoue
 
   // navigator.clipboard existe dans la WebView Capacitor (origine sécurisée), mais peut
@@ -253,23 +191,6 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
 
       {sub === "jeffrey" && (<>
       <BriefCard />
-      <VoiceCard />
-
-      <Card>
-        <Label style={{ marginBottom: 8 }}>Jeffrey · personnalité</Label>
-        <Body style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>
-          Sa façon de parler. Deux règles passent toujours avant ce texte : le ton ne change jamais
-          les faits, et une alerte est toujours dite clairement.
-        </Body>
-        <textarea rows={8} value={pers} onChange={(e) => { setPers(e.target.value); setPersMsg(""); }}
-          onBlur={() => setJeffreyPersona(pers)} aria-label="Personnalité de Jeffrey"
-          style={{ ...inputStyle(false), fontFamily: "inherit", fontSize: 13, fontWeight: 400, resize: "vertical", padding: "10px 12px", minHeight: 0, lineHeight: 1.45 }} />
-        <Btn variant="outline" style={{ width: "100%", marginTop: 8 }}
-          onClick={() => { setPers(JEFFREY_PERSONA); setJeffreyPersona(JEFFREY_PERSONA); setPersMsg(say("personaReset")); }}>
-          Rétablir la personnalité d'origine
-        </Btn>
-        {persMsg && <Body style={{ fontSize: 13, color: C.text2, marginTop: 6 }}>{persMsg}</Body>}
-      </Card>
 
       <Card>
         <Label style={{ marginBottom: 8 }}>Coach IA · contexte permanent</Label>

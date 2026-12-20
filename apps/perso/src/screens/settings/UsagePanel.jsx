@@ -6,7 +6,6 @@ import { useEffect, useMemo, useState } from "react";
 import { summarizeUsage, sumRows, parisDay } from "@rawcare/core/aiUsage";
 import { C, Card, Label, Body, Pills, Btn, TextInput } from "../../design/compat.jsx";
 import { getSync } from "../../store.js";
-import { voiceSettings, voiceKey } from "../../lib/voiceConfig.js";
 import { buildUsageDemo } from "../../lib/usageDemo.js";
 import { usageKey, usageCache, usageStale, cachedServerUsage, fetchServerUsage, saveUsageKey, removeUsageKey } from "../../lib/usageServer.js";
 import { backupRequest } from "../../lib/backupNative.js";
@@ -159,8 +158,6 @@ export function UsagePanel() {
 
   const provider = getSync("aiProvider", "anthropic") === "litellm" ? "litellm" : "anthropic";
   const textModel = provider === "litellm" ? getSync("litellmModel", "") : getSync("model", "claude-sonnet-5-5");
-  const voice = voiceSettings();
-  const hasVoiceKey = !!voiceKey().trim();
   const avg = sum.average;
   const liteRoutes = sum.byRoute.filter((r) => r.sample.provider === "litellm");
   const directRoutes = sum.byRoute.filter((r) => r.sample.provider !== "litellm");
@@ -268,7 +265,7 @@ export function UsagePanel() {
       <Label style={{ marginBottom: 6 }}>LiteLLM · PROTOCOLE</Label>
       <Body style={{ fontSize: 13, color: C.text2, marginBottom: 8 }}>
         Réglage actuel du texte : <b>{PROVIDER[provider]}</b>{textModel ? <>, modèle <Mono>{textModel}</Mono></> : ", modèle non choisi"}.
-        Voix : {voice.enabled ? "activée" : "en vacances"}, clé {hasVoiceKey ? "présente" : "absente"}, {voice.url ? "adresse à part" : "même serveur que LiteLLM"}.
+        La voix de Jeffrey n'est plus dans PROTOCOLE depuis le 20/12/2026 (appli JEFFREY).
       </Body>
       <Label style={{ marginBottom: 4 }}>Par modèle et type · depuis le {dm(sum.detail.from)}</Label>
       {liteRoutes.length ? liteRoutes.map((r) => (

@@ -31,8 +31,8 @@ protocole-app/                    (racine = workspaces npm uniquement)
         coach/
           claudeApi.js             # appel API Anthropic/LiteLLM (PRICING, callClaude, streamClaude)
           prompt.js                # buildCoachPrompt/buildCoachBriefing, splitCarnet
-          jeffrey.js, brief.js,    # Jeffrey : personnalité, outils, brief, flux, texte pour la
-          stream.js, speechText.js #   voix (voir « Jeffrey, état actuel » en tête)
+          jeffrey.js, brief.js,    # Jeffrey (moteur du point et du bilan du pont), règles du
+          stream.js                #   brief et de la copie du matin, flux (voir jeffrey-etat.md)
         nutrition/
           ciqual.js, off.js, scan.js, imageUtils.js
           foodStore.js             # fonctions pures (le hook useFoodLog reste dans l'app)
@@ -55,15 +55,15 @@ protocole-app/                    (racine = workspaces npm uniquement)
         lib/serverBackup.js,       # serveur Oracle : sauvegarde (02/11/2026) et relevé de
           usageServer.js            #   consommation LiteLLM pour Réglages › Conso (16/12/2026)
         components/                # composants partagés (SyncedBanner, TabBar, SubTabs,
-                                    # SessionBar, JeffreyBubble, JeffreyOverlay...)
+                                    # SessionBar...)
         screens/                   # un fichier par écran (U0, 25/10/2026) :
-                                    # dashboard/ (Dashboard, JeffreyCard, PalierCard, WhyNot,
+                                    # dashboard/ (Dashboard, PalierCard, WhyNot,
                                     # KneeQuickLog, InsightsCard), WeightTab, SleepTab,
                                     # StepsTab, PainTab, train/ (TrainTab, MuscuLogger,
                                     # ProgressScreen, GeneField, VolumeCard), perf/
-                                    # (PerformanceTab, TdeeCard, JeffreyChat, ReferenceCards),
+                                    # (PerformanceTab, TdeeCard, ReferenceCards),
                                     # settings/ (SettingsPanel, BasketScheduleCard)
-        briefPage.js (+ brief.html) # page sans écran du brief du matin (Jeffrey)
+        briefPage.js (+ brief.html) # page sans écran : sauvegardes serveur (14 h, 23 h, matin)
         store.js                   # persistance localStorage + export/import JSON
         healthSync.js              # synchro Health Connect (pas/sommeil/macros/eau)
         design/                    # design system v2 (U2) : tokens.js (source unique des
@@ -83,8 +83,8 @@ protocole-app/                    (racine = workspaces npm uniquement)
           HealthNutritionPlugin.kt # lecteur natif maison (macros complètes,
                                     # voir section Health Connect)
           HealthReads.kt            # nuit, pesée, FC repos (partagé avec le brief)
-          JeffreyVoice.kt, JeffreyHttpPlugin.kt, JeffreyNotifReceiver.kt,
-          Brief*.kt                 # Jeffrey : voix, relais HTTP, notification, brief
+          Headset.kt, JeffreySignal.kt,
+          Brief*.kt                 # casque, signaux vers JEFFREY, page sans écran, réglage du brief
           RestTimerPlugin.kt, RestAlarmReceiver.kt  # minuteur de repos, réveil, voix
           DashboardWidgetProvider.kt, WidgetBridgePlugin.kt,
           WidgetStepsRefresher.kt   # widget d'écran d'accueil

@@ -69,11 +69,6 @@
         <receiver
             android:name=".BriefAlarmReceiver"
             android:exported="false" />
-        <!-- Boutons de la notification de Jeffrey (J4.3) : Écouter, Répondre, réponse rapide,
-             Confirmer. Non exporté : seules les notifications de l'app l'appellent. -->
-        <receiver
-            android:name=".JeffreyNotifReceiver"
-            android:exported="false" />
         <!-- Pendant l'appel à l'IA seulement : rend le réseau quand l'économie d'énergie le coupe
              aux apps en arrière-plan (essai réel du 29/10/2026, voir BriefService.kt). -->
         <service
@@ -158,20 +153,10 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <!-- Météo du brief (J4.2) : position APPROXIMATIVE seulement, lue app ouverte (jamais en
-         arrière-plan) ; arrondie à ~1 km, elle ne part qu'à Open-Meteo. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <!-- Voix de Jeffrey (J3) : dictée dans la conversation, micro demandé à la première fois. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Android 11+ : sans ces déclarations, l'app ne voit ni le service de dictée ni la
-         synthèse vocale. -->
+    <!-- 20/12/2026 (v3.217.0) : position (météo du brief), micro (dictée) et services de dictée et
+         de synthèse vocale retirés avec le Jeffrey intégré. Android 11+ : sans cette déclaration,
+         l'app ne voit pas l'appli JEFFREY (signaux du pont). -->
     <queries>
-        <intent>
-            <action android:name="android.speech.RecognitionService" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
         <package android:name="fr.yrolland.jeffrey" />
     </queries>
 

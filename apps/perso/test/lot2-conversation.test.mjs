@@ -122,13 +122,11 @@ test("brief et point du pont : le tour est rangé dans la conversation du moment
   putDay([u1, u2]);                                        // l'app a écrit entre-temps
   saveTurn(D, base, [...base, ask, { id: "b1r", role: "assistant", text: "Bonjour, Monsieur." }]);
   assert.deepEqual(readDay().map((e) => e.id), ["u1", "b1", "b1r", "u2"]);
-  // Le code passe bien par cette écriture (brief.js : brief et réponse ; bridge.js : point, bilan).
-  const brief = readFileSync(new URL("../src/lib/brief.js", import.meta.url), "utf8");
+  // Le code passe bien par cette écriture (bridge.js : point, bilan). Le brief et la réponse depuis
+  // la notification écrits par PROTOCOLE (brief.js) ont été retirés le 20/12/2026.
   const bridge = readFileSync(new URL("../src/lib/bridge.js", import.meta.url), "utf8");
-  assert.equal((brief.match(/saveTurn\(date, entries, h/g) || []).length, 2);
-  assert.match(brief, /saveDayMerged\(date, next\)/);
   assert.match(bridge, /saveTurn\(date, entries, h\)/);
-  assert.doesNotMatch(brief + bridge, /saveDay\(date, h\)/);
+  assert.doesNotMatch(bridge, /saveDay\(date, h\)/);
 });
 
 test("« Confirmer » depuis la notification : la carte décidée, le message écrit dans l'app gardé", () => {
@@ -141,16 +139,8 @@ test("« Confirmer » depuis la notification : la carte décidée, le message é
   assert.equal(day[1].actions[0].status, "done");
 });
 
-test("branchement : l'écran ajoute ou modifie ses entrées une à une, jamais le jour entier", () => {
-  const chat = readFileSync(new URL("../src/screens/perf/JeffreyChat.jsx", import.meta.url), "utf8");
-  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(chat, /setDay\(date, \(cur\) => mergeTurn\(cur, history, h\)\)/);
-  assert.match(chat, /setDay\(today\(\), \(cur\) => \[\.\.\.\(patch \? cur\.map\(patch\) : cur\), mine\]\)/);
-  assert.match(chat, /const fresh = unionDay\(entries, getSync\("jeffreyLog"/);
-  assert.match(chat, /if \(busy \|\| !turnFlight\.begin\(\)\) return;/);
-  assert.doesNotMatch(chat, /setDay\(today\(\), next\)/);
-  assert.match(app, /const base = unionDay\(prev\[date\] \|\| \[\], stored\);/);
-});
+// « branchement : l'écran ajoute ou modifie ses entrées une à une » : la conversation à l'écran
+// (JeffreyChat.jsx) et sa copie dans App.jsx ont été retirées le 20/12/2026.
 
 // --- Point 14 : écran de Corps laissé ouvert la nuit ------------------------------------------
 

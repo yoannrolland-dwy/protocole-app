@@ -14,33 +14,29 @@ import { progressColor, MACRO_KIND } from "../../lib/progress.js";
 import { macroAverages, dailyKcal, mealBreakdown, regularity } from "@rawcare/core/nutritionStats";
 import { TdeeCard } from "./TdeeCard.jsx";
 import { WEEKLY_PLAN } from "../../lib/plan.js";
-// Jeffrey (chantier J, J1.2, 29/10/2026) : la conversation remplace la carte Coach IA, à la même
-// place (« Faites-moi le point » remplace « Analyser », le bilan 3 mois passe dans sa voix).
-import { JeffreyChat } from "./JeffreyChat.jsx";
+// La conversation avec Jeffrey (chantier J, 29/10/2026) a été retirée le 20/12/2026 (v3.217.0) :
+// l'appli JEFFREY la remplace. Le point et le bilan passent par elle (pont, lib/bridge.js).
 import { sayStable } from "../../lib/jeffrey.js";
 import { SubTabs } from "../../components/SubTabs.jsx";
 
-// Sous-onglets (30/10/2026, retour de Yoann : la conversation prenait toute la place). Dépense
-// s'ouvre d'abord et Jeffrey passe en dernier (08/11/2026 : l'appli JEFFREY prend le relais) ; le
-// dernier sous-onglet ouvert est retenu pendant la session, comme Corps et les Réglages. Chaque
-// sous-onglet ne calcule que ce qu'il affiche.
+// Sous-onglets (30/10/2026). Dépense s'ouvre d'abord ; « Jeffrey » retiré le 20/12/2026. Le dernier
+// sous-onglet ouvert est retenu pendant la session, comme Corps et les Réglages. Chaque sous-onglet
+// ne calcule que ce qu'il affiche.
 const ANALYSE_TABS = [
   { key: "depense", label: "Dépense" },
   { key: "calories", label: "Calories" },
-  { key: "jeffrey", label: "Jeffrey" },
 ];
 let lastAnalyseTab = "depense";
 
 /* ============================================================
    TAB — PERFORMANCE
    ============================================================ */
-export function PerformanceTab({ macros, targets, training, weight, phase, coach, jeffrey }) {
+export function PerformanceTab({ macros, targets, training, weight, phase, coach }) {
   const [sub, setSub] = useState(lastAnalyseTab);
   const pick = (k) => { lastAnalyseTab = k; setSub(k); };
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
       <SubTabs label="Sections de l'analyse" tabs={ANALYSE_TABS} value={sub} onChange={pick} sticky />
-      {sub === "jeffrey" && jeffrey && <JeffreyChat {...jeffrey} />}
       {sub === "calories" && <CaloriesView macros={macros} targets={targets} />}
       {sub === "depense" && <DepenseView macros={macros} targets={targets} weight={weight} phase={phase} />}
     </div>

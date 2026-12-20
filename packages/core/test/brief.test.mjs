@@ -25,11 +25,11 @@ test("briefInApp : le brief part quand le genou est noté (01/11/2026), le matin
   // Genou noté : brief, quelle que soit l'heure du matin.
   assert.equal(briefInApp({ now: t(5, 0), today: D, knee }), "brief");
   assert.equal(briefInApp({ now: t(11, 59), today: D, knee }), "brief");
-  // « Le brief tout de suite » : sans genou.
-  assert.equal(briefInApp({ now: t(6, 30), today: D, knee: [], force: true }), "brief");
-  // Hors du matin : rien, même avec le genou ou le bouton.
+  // « Le brief tout de suite » retiré le 20/12/2026 : sans genou, on attend.
+  assert.equal(briefInApp({ now: t(6, 30), today: D, knee: [] }), "wait");
+  // Hors du matin : rien, même avec le genou.
   assert.equal(briefInApp({ now: t(4, 59), today: D, knee }), "off");
-  assert.equal(briefInApp({ now: t(12, 0), today: D, knee, force: true }), "off");
+  assert.equal(briefInApp({ now: t(12, 0), today: D, knee }), "off");
   // Déjà fait aujourd'hui : jamais un second brief payé ; un marqueur de la veille ne compte pas.
   assert.equal(briefInApp({ now: t(7, 0), today: D, knee, state: { doneDate: D } }), "done");
   assert.equal(briefInApp({ now: t(7, 0), today: D, knee, state: { doneDate: "2026-10-29" } }), "brief");

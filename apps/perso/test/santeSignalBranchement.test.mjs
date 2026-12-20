@@ -42,18 +42,17 @@ test("applyActionStored : sans onKnee (ancien appel) le genou s'écrit comme ava
   assert.equal(calls.length, 0, "une suppression ne prévient pas");
 });
 
-test("branchement : écran (save.knee), pont (agir) et réponse à la notification passent par afterKneeWrite", () => {
+test("branchement : écran (save.knee) et pont (agir) passent par afterKneeWrite", () => {
   const app = src("../src/App.jsx");
   assert.match(app, /store\.set\("kneeLog", v\)\.then\(\(ok\) => \{ if \(ok\) afterKneeWrite\(before, v, \{ briefEnabled: briefOn \}\); \}\)/);
   assert.match(src("../src/lib/bridge.js"), /applyActionStored\(res\.act, \{ onKnee: afterKneeWrite \}\)/);
-  assert.match(src("../src/lib/brief.js"), /apply: \(act\) => applyActionStored\(act, \{ onKnee: afterKneeWrite \}\)/);
   const s = src("../src/lib/santeSignal.js");
-  assert.match(s, /window\.JeffreyBridgePage \|\| window\.BriefBridge/);
+  assert.match(s, /\? window\.JeffreyBridgePage : null/);
   assert.match(s, /knee: after/, "séances écartées recalculées avec le nouveau journal");
   assert.match(s, /briefAfterKnee\(\{ now: new Date\(\), today: t, knee: after, state: getSync\("jeffreyBrief", \{\}\) \|\| \{\}, enabled \}\)/, "brief du matin lancé par cette note (S37)");
 });
 
-test("natif : diffusion PROTOCOLE_SANTE sans condition de casque, trois voies d'envoi, essai adb", () => {
+test("natif : diffusion PROTOCOLE_SANTE sans condition de casque, deux voies d'envoi, essai adb", () => {
   const base = "../android/app/src/main/";
   const sig = src(`${base}java/com/yoannrolland/protocole/JeffreySignal.kt`);
   assert.match(sig, /ACTION_SANTE = "fr\.yrolland\.jeffrey\.action\.PROTOCOLE_SANTE"/);
@@ -62,7 +61,6 @@ test("natif : diffusion PROTOCOLE_SANTE sans condition de casque, trois voies d'
   // Les trois autres signaux gardent la règle du casque (valeur par défaut).
   for (const f of ["sendRecord", "sendExercise", "sendSession"]) assert.match(sig, new RegExp(`fun ${f}\\(context: Context, json: String\\): String = send\\([^)]*"\\)\\n`));
   assert.match(src(`${base}java/com/yoannrolland/protocole/BriefPlugin.kt`), /fun signalSante\(call: PluginCall\)/);
-  assert.match(src(`${base}java/com/yoannrolland/protocole/BriefRunner.kt`), /@JavascriptInterface fun signalSante\(json: String\)/);
   assert.match(src(`${base}java/com/yoannrolland/protocole/bridge/JeffreyBridgeService.kt`), /@JavascriptInterface fun signalSante\(json: String\)/);
   assert.match(src(`${base}AndroidManifest.xml`), /android:name="\.SanteSignalTestReceiver"\s+android:exported="true"\s+android:permission="android\.permission\.DUMP"/);
 });

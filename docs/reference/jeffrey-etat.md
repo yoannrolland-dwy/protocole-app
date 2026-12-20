@@ -2,7 +2,31 @@
 
 Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de toucher à Jeffrey.
 
-## Jeffrey, état actuel (mis à jour le 23/11/2026, apps/perso v3.178.0 : pont, repas détaillés, jour et période)
+## Jeffrey, état actuel (mis à jour le 20/12/2026, apps/perso v3.217.0 : Jeffrey intégré retiré)
+
+**Depuis v3.217.0 (20/12/2026, décision de Yoann : « tout retirer »), PROTOCOLE n'a plus de Jeffrey à
+l'écran.** Plus de conversation (sous-onglet Analyse › Jeffrey, bulle, surimpression, carte du Bord),
+plus de voix ni de dictée, plus de notification de conversation, plus de brief écrit par PROTOCOLE
+(ni brief de secours, ni « Le brief tout de suite »), plus de météo du brief, plus d'écran
+« Jeffrey · personnalité ». C'est l'appli JEFFREY qui parle. Ce qui reste dans PROTOCOLE :
+- le **pont** (toutes ses opérations, dont `analyse` : le point et le bilan que JEFFREY demande
+  passent toujours par le moteur de Jeffrey, avec la personnalité `jeffreyPersona`, lue en silence,
+  et sont rangés dans `jeffreyLog`, invisibles à l'écran) ;
+- le **signal du brief** (`PROTOCOLE_BRIEF_READY`) quand le genou est noté le matin, l'interrupteur
+  Réglages › Jeffrey › brief du matin, et la **copie du matin** sur le serveur, qui part après le
+  `brief_fait` de JEFFREY ou, sans réponse, une minute après le signal (`morningBackupDue`) ;
+- les quatre autres signaux (record, fin d'exercice, compte rendu, santé), le bip de repos ;
+- les **textes façon Jeffrey** de l'app (recueil `PHRASES`, `say`, `sayStable`, `sayError`) ;
+- Réglages › Jeffrey : brief du matin, contexte permanent, carnet de bord, revue claude.ai.
+Clés : `jeffreyLog`, `jeffreyPersona`, `jeffreyVoice` restent dans `DATA_KEYS` (historique) ;
+`voiceKey`, `lastPosition` ne sont plus lues. La « Note du jour » n'a plus de champ dans PROTOCOLE
+(elle était dans la conversation) : JEFFREY l'écrit (`ecrire_note`), décision de Yoann du 20/12/2026. Au lancement, l'app retire l'ancienne notification,
+le fil gardé pour la notification et le cache audio de la voix (`BriefRunner.cleanupOldJeffrey`).
+Permissions micro et position retirées du manifeste. Étude : `docs/suivi-jeffrey/2026-12-20-retirer-jeffrey-integre-etude.md`.
+**Le reste de cette section décrit l'état d'avant v3.217.0** pour ce qui est de l'écran, de la voix,
+du brief écrit et de la notification ; le pont plus bas reste juste.
+
+### Avant v3.217.0 (23/11/2026, apps/perso v3.178.0 : pont, repas détaillés, jour et période)
 
 Résumé de référence. Les sections datées plus bas (chantier J, 29-31/10/2026) racontent comment on
 en est arrivé là ; **en cas de désaccord, c'est cette section qui fait foi**. À tenir à jour à

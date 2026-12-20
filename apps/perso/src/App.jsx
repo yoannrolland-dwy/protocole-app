@@ -7,13 +7,10 @@ import { computeEnergyScore, scoreLabel } from "@rawcare/core/energy";
 import { PHASES, DEFAULT_TARGETS, targetsForDate, waterTargetFor, kcalFromMacros, kcalOfEntry, buildKcalByDate, weightTrend7, recompWindows } from "@rawcare/core/targets";
 import { recommendTargets, palierWeekOf, loggedRateLastDays } from "@rawcare/core/palier";
 import { buildCoachBriefing, SEED_COACH_PROFILE } from "@rawcare/core/coach/prompt";
-import { JEFFREY_PERSONA, pendingMemoryDate, applyWater, applyKnee, foodEntriesFor } from "@rawcare/core/coach/jeffrey";
+import { JEFFREY_PERSONA } from "@rawcare/core/coach/jeffrey";
 import { afterKneeWrite } from "./lib/santeSignal.js";
-import { deriveMacroLog, resolveLog, FOOD_LOG_EVENT } from "./nutrition/foodStore.js";
-import { JeffreyBubble } from "./components/JeffreyBubble.jsx";
-import { unionDay } from "./lib/jeffreyTurn.js";
+import { FOOD_LOG_EVENT } from "./nutrition/foodStore.js";
 import { writeProfile } from "./lib/coachContext.js";
-import { JeffreyOverlay } from "./components/JeffreyOverlay.jsx";
 import { syncHealthConnect } from "./healthSync.js";
 import { mergeSteps, mergeSleep, mergeWeight, mergeRhr, mergeNaps } from "@rawcare/core/healthMerge";
 import { updateDashboardWidget, consumeWidgetTab } from "./widgetSync.js";
@@ -29,19 +26,15 @@ import { progressColor } from "./lib/progress.js";
 import { COLORS } from "./design/tokens.js";
 import { isMatchWeek, isPostMatchDay, planForDate } from "./lib/plan.js";
 import { makeCoach } from "./lib/coachInputs.js";
-import { briefMissing, briefInApp, briefHandoff, jeffreyBackupDue } from "@rawcare/core/coach/brief";
-import { readBriefState, writeBriefState, runBrief, missingText, claimBrief, releaseClaim } from "./lib/brief.js";
-import { cancelBriefAlarm, briefEnabled, postJeffreyNotification, signalJeffrey } from "./lib/briefNative.js";
+import { briefMissing, briefInApp, briefHandoff, morningBackupDue } from "@rawcare/core/coach/brief";
+import { readBriefState, writeBriefState } from "./lib/brief.js";
+import { cleanupOldJeffrey, briefEnabled, signalJeffrey } from "./lib/briefNative.js";
 import { sendBackup, backupReady, lastOffPhoneBackup } from "./lib/serverBackup.js";
 import { backupRequest, setServerBackupAlarms } from "./lib/backupNative.js";
-import { notificationSpec, JEFFREY_START_KEY, JEFFREY_START_MS } from "./lib/jeffreyNotify.js";
+import { JEFFREY_START_KEY, JEFFREY_START_MS } from "./lib/jeffreyNotify.js";
 import { TEMPLATES } from "@rawcare/core/session/templates";
 import { DRAFT_EVENT } from "./lib/sessionDraft.js";
-import { streamTransportFor } from "./lib/jeffreyHttp.js";
-import { aiMissing } from "./lib/ai.js";
 import { say } from "./lib/jeffrey.js";
-import { notePosition } from "./lib/weather.js";
-import { speak, headsetConnected, syncVoiceEnabled } from "./lib/voice.js";
 import { SettingsPanel } from "./screens/settings/SettingsPanel.jsx";
 import { Dashboard } from "./screens/dashboard/Dashboard.jsx";
 import { WeightTab } from "./screens/WeightTab.jsx";
@@ -143,24 +136,17 @@ export default function App({ silent = false } = {}) {
   const [litellmModel, setLitellmModelState] = useState("");
   const [coachProfile, setCoachProfileState] = useState("");
   const [coachJournal, setCoachJournalState] = useState("");
-  // Jeffrey (J1.2) : conversations par jour { "AAAA-MM-JJ": [messages] } et personnalité.
-  const [jeffreyLog, setJeffreyLog] = useState({});
+  // Personnalité de Jeffrey (J1.2) : plus d'écran pour la modifier depuis le 20/12/2026, mais encore
+  // lue par le pont (le point et le bilan que l'appli JEFFREY lit, lib/bridge.js). Les conversations
+  // (`jeffreyLog`) ne sont plus montrées : seul le pont les écrit et les relit (mémoire de la veille).
   const [jeffreyPersona, setJeffreyPersonaState] = useState("");
-  // J1.3 : dernier jour de conversation déjà versé au carnet (marqueur hors sauvegarde, comme
-  // lastCloudBackup : restaurer un vieux fichier ne doit pas faire croire qu'il est fait) et
-  // conversation ouverte par-dessus l'écran ({ initialAsk } ou null).
-  const [jeffreyMemoryDate, setJeffreyMemoryDateState] = useState(null);
-  const [chatOpen, setChatOpen] = useState(null);
-  // Brief du matin dans l'app (J4.1 ; déclenché par le genou depuis le 01/11/2026) : phrase
-  // d'attente de la carte du Bord, « Le brief tout de suite » (compteur : chaque tap relance),
-  // réglage Activé / Désactivé, et date du genou pour laquelle Health Connect a déjà été relu.
-  const [briefWaiting, setBriefWaiting] = useState(null);
+  // Brief du matin (J4.1 ; déclenché par le genou depuis le 01/11/2026) : depuis le 20/12/2026,
+  // PROTOCOLE prévient seulement l'appli JEFFREY. Réglage Activé / Désactivé, et date du genou pour
+  // laquelle Health Connect a déjà été relu.
   const [briefTick, setBriefTick] = useState(0);
-  const [briefNow, setBriefNow] = useState(0);
   const [briefOn, setBriefOn] = useState(true);
   const briefRunning = useRef(false);
   const kneeSynced = useRef(null);
-  const briefForced = useRef(0); // dernier tap sur « Le brief tout de suite » déjà servi
   const [lastAutoBackup, setLastAutoBackup] = useState(null);
   const [lastCloudBackup, setLastCloudBackup] = useState(null);
   // Sauvegarde serveur (02/11/2026) : relue à chaque retour au premier plan (les réveils de 14 h et
@@ -168,10 +154,6 @@ export default function App({ silent = false } = {}) {
   const [serverBackupTick, setServerBackupTick] = useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const lastOffPhone = useMemo(() => lastOffPhoneBackup(lastCloudBackup), [lastCloudBackup, serverBackupTick]);
-
-  // Interrupteur « Voix de Jeffrey » recopié vers le natif à chaque lancement (01/11/2026) : le
-  // stockage de l'app fait foi (restauration d'une sauvegarde, installation neuve).
-  useEffect(() => { syncVoiceEnabled(); }, []);
 
   useEffect(() => {
     (async () => {
@@ -248,8 +230,6 @@ export default function App({ silent = false } = {}) {
       } else {
         setJeffreyPersonaState(storedPersona);
       }
-      setJeffreyLog(await store.get("jeffreyLog", {}));
-      setJeffreyMemoryDateState(await store.get("jeffreyMemoryDate", null));
       setLastAutoBackup(await store.get("lastAutoBackupDate", null));
       // Hors de DATA_KEYS volontairement (voir cloudBackup.js) : restaurer une vieille
       // sauvegarde ne doit pas faire croire à l'app qu'elle vient d'être sauvegardée.
@@ -347,7 +327,9 @@ export default function App({ silent = false } = {}) {
   // écritures d'affilée = une seule relecture. Seules les clés qu'une page sans écran écrit.
   // `coachProfile` (28/11/2026) : modifié à la voix par JEFFREY (modifier_contexte) ; sans relecture,
   // les Réglages réécriraient l'ancien texte.
-  const EXTERNAL_KEYS = ["weightLog", "kneeLog", "macroLog", "noteLog", "foodLog", "jeffreyLog", "coachJournal", "jeffreyMemoryDate", "trainingLog", JEFFREY_START_KEY, "trainingDraft", "coachProfile"];
+  // 20/12/2026 : `jeffreyLog` et `jeffreyMemoryDate` ne sont plus gardés en mémoire par l'app (plus de
+  // conversation à l'écran) : rien à relire, rien à écraser.
+  const EXTERNAL_KEYS = ["weightLog", "kneeLog", "macroLog", "noteLog", "foodLog", "coachJournal", "trainingLog", JEFFREY_START_KEY, "trainingDraft", "coachProfile"];
   const reloadTimer = useRef(null);
   // G4-A : séance demandée par JEFFREY (`demarrer_seance`) → même chemin que « Démarrer ». Jamais
   // par-dessus une séance en cours (le carnet effacerait son brouillon) ; périmée au bout de 10 min.
@@ -360,12 +342,12 @@ export default function App({ silent = false } = {}) {
     // G4-C3 : séance de carnet créée par la voix → ouverte telle quelle, jamais effacée.
     if (s.resume) {
       if (draft?.type !== s.type) return;
-      setShowSettings(false); setChatOpen(null);
+      setShowSettings(false);
       resumeSession();
       return;
     }
     if (draft?.type) return;
-    setShowSettings(false); setChatOpen(null);
+    setShowSettings(false);
     startSession(s.type);
   };
   const reloadExternal = () => {
@@ -375,9 +357,7 @@ export default function App({ silent = false } = {}) {
     setKnee(getSync("kneeLog", []));
     setMacros(getSync("macroLog", []));
     setNotes(getSync("noteLog", []));
-    setJeffreyLog(getSync("jeffreyLog", {}));
     setCoachJournalState(getSync("coachJournal", ""));
-    setJeffreyMemoryDateState(getSync("jeffreyMemoryDate", null));
     // Contexte permanent modifié à la voix (28/11/2026) ; null = jamais amorcé, l'état garde l'amorce.
     const storedProfile = getSync("coachProfile", null);
     if (storedProfile != null) setCoachProfileState(storedProfile);
@@ -404,16 +384,16 @@ export default function App({ silent = false } = {}) {
   // Resynchro à chaque retour au premier plan (pas seulement au lancement à froid)
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    // Une réponse depuis la notification (J4.3) ou une action de JEFFREY (G3) a pu écrire pendant
-    // que l'app dormait : relue AVANT la synchro Health Connect, qui part de l'état en mémoire.
-    const handle = CapacitorApp.addListener("resume", () => { reloadExternal(); runHealthSync(); doAutoBackup(); setPalierTick((t) => t + 1); openWidgetTab(); setBriefTick((t) => t + 1); setServerBackupTick((t) => t + 1); notePosition(); setWatchTick((t) => t + 1); });
+    // Une action de JEFFREY (G3) a pu écrire pendant que l'app dormait : relue AVANT la synchro
+    // Health Connect, qui part de l'état en mémoire.
+    const handle = CapacitorApp.addListener("resume", () => { reloadExternal(); runHealthSync(); doAutoBackup(); setPalierTick((t) => t + 1); openWidgetTab(); setBriefTick((t) => t + 1); setServerBackupTick((t) => t + 1); setWatchTick((t) => t + 1); });
     return () => { handle.then((h) => h.remove()); };
   }, []);
 
   // Tap sur une tuile du widget (27/10/2026) : l'app s'ouvre sur l'écran de la tuile. Lu au
   // lancement (app fermée) et à chaque retour au premier plan (app déjà ouverte).
-  // « jeffrey » : tap sur la notification du brief (BriefRunner.kt) → la conversation.
-  const openWidgetTab = () => consumeWidgetTab().then((t) => { if (t === "jeffrey") setChatOpen({}); else if (t) goTo(t); });
+  // « jeffrey » (ancienne notification de conversation, retirée le 20/12/2026) : ouvre le Bord.
+  const openWidgetTab = () => consumeWidgetTab().then((t) => { if (t && t !== "jeffrey") goTo(t); });
   useEffect(() => { if (!silent) openWidgetTab(); }, []);
   useEffect(() => { if (!loading) consumeJeffreyStart(); }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -596,35 +576,6 @@ export default function App({ silent = false } = {}) {
   // revoir » du pont JEFFREY, lib/coachContext.js) ; identique au texte rangé, rien n'est écrit.
   const setCoachProfile = (v) => { setCoachProfileState(v); writeProfile(v); };
   const setCoachJournal = (v) => { setCoachJournalState(v); store.set("coachJournal", v); };
-  const setJeffreyPersona = (v) => { setJeffreyPersonaState(v); store.set("jeffreyPersona", v); };
-  const setJeffreyMemoryDate = (v) => { setJeffreyMemoryDateState(v); store.set("jeffreyMemoryDate", v); };
-  // Écriture fonctionnelle : une réponse qui arrive après un changement d'onglet s'enregistre
-  // quand même. On ne garde que 30 jours de conversations (décision du chantier J).
-  // Audit du 10/11/2026, point 13 : le jour est d'abord réuni avec celui du stockage (une page sans
-  // écran — notification, brief, pont — a pu y écrire avant la relecture), pour qu'aucun message ne
-  // soit effacé et qu'aucune action décidée ne redevienne « à confirmer » (`unionDay`). `entries`
-  // peut être une fonction (conversation du moment → nouvelle) ; sinon, la version donnée fait foi
-  // pour ses entrées, et la réunion garde le reste.
-  const setJeffreyDay = (date, entries) => setJeffreyLog((prev) => {
-    const oldest = shiftDateKey(today(), -30);
-    const stored = getSync("jeffreyLog", {})[date] || [];
-    const base = unionDay(prev[date] || [], stored);
-    const day = typeof entries === "function" ? entries(base) : unionDay(entries, base);
-    const next = Object.fromEntries(Object.entries({ ...prev, [date]: day }).filter(([d]) => d >= oldest));
-    store.set("jeffreyLog", next);
-    return next;
-  });
-
-  const todayNote = notes.find((n) => n.date === today())?.text || "";
-  const saveNote = (text) => {
-    const t = (text || "").trim();
-    const rest = notes.filter((n) => n.date !== today());
-    save.notes(t ? [...rest, { date: today(), text: t }].sort(byDate) : rest);
-  };
-  // Écrit par le modèle en fin d'analyse (voir splitCarnet), relisible et corrigeable dans
-  // les Réglages : c'est la mémoire du coach, elle ne doit pas être une boîte noire.
-  const saveJournal = (text) => setCoachJournal((text || "").trim());
-
   // Assemble le "sac de données" pour @rawcare/core/coach/prompt. `foodLog`/`foodOverrides`
   // sont lus fraîchement (getSync, jamais mis en cache) au moment précis de l'appel — un
   // repas ajouté dans l'onglet Repas pendant la session en cours doit être vu immédiatement.
@@ -642,129 +593,42 @@ export default function App({ silent = false } = {}) {
     ai,
   };
 
-  // Conversation avec Jeffrey (J1.2/J1.3) : mêmes réglages dans Analyse et par-dessus l'écran.
-  const memDate = pendingMemoryDate(jeffreyLog, today(), jeffreyMemoryDate);
-  const jeffreyChat = {
-    coach, ai, entries: jeffreyLog[today()] || [], setDay: setJeffreyDay, todayNote, saveNote, saveJournal,
-    onStart: (t) => { setChatOpen(null); startSession(t); },
-    memory: memDate ? { date: memDate, entries: jeffreyLog[memDate] } : null,
-    onMemoryDone: setJeffreyMemoryDate,
-    // Actions confirmées (J2) : même écriture que l'écran correspondant (fonctions de core testées).
-    // Renvoie l'eau avant/après : Jeffrey reçoit le nouveau total (confirmedResult).
-    onAction: (a) => {
-      if (a.kind === "eau") {
-        const before = macros.find((m) => m.date === today())?.water ?? 0;
-        const next = applyWater(macros, today(), a.ml);
-        save.macros(next);
-        return { before, after: next.find((m) => m.date === today()).water };
-      }
-      if (a.kind === "genou") save.knee(applyKnee(knee, today(), a.pain, a.baseline));
-      // Repas repris / habituel (J2b) : lignes ajoutées au journal (jamais rien d'effacé), puis
-      // macros du jour dérivées comme le fait Nutrition (eau préservée par upsert), car l'onglet
-      // n'est pas forcément ouvert ; s'il l'est, l'événement lui fait relire le journal.
-      if (a.kind === "repas" || a.kind === "habituel") {
-        const raw = getSync("foodLog", []);
-        const date = today();
-        const added = foodEntriesFor(a, raw, date);
-        if (!added.length) return null;
-        const next = [...raw, ...added];
-        store.set("foodLog", next);
-        const derived = deriveMacroLog(resolveLog(next, getSync("foodOverrides", {}))).find((d) => d.date === date);
-        if (derived) save.macros(upsert(macros, derived));
-        window.dispatchEvent(new Event(FOOD_LOG_EVENT));
-      }
-      return null;
-    },
-    // Journal alimentaire lu au moment de la réponse (J2b) : Jeffrey ne propose qu'un repas ou un
-    // habituel qui existe vraiment.
-    foodContext: () => ({
-      foodLog: getSync("foodLog", []), overrides: getSync("foodOverrides", {}),
-      mealPins: getSync("foodMealPins", {}), mealMuted: getSync("foodMealMuted", {}), today: today(),
-    }),
-  };
-  // Brief du matin (J4.1 ; 01/11/2026, v3.148.0, demande de Yoann) : il part quand Monsieur note
-  // son genou, sa dernière saisie du matin, toujours dans l'app. Health Connect est relu une fois à
-  // ce moment-là (la pesée vient peut-être d'arriver) ; s'il manque encore la nuit ou la pesée, le
-  // brief part quand même et Jeffrey le dit. Plus aucun réveil en arrière-plan : celui qu'une
-  // ancienne version aurait laissé est retiré au lancement. Règles : core/coach/brief.js.
-  useEffect(() => { if (!silent) cancelBriefAlarm(); }, []);
+  // Brief du matin (J4.1 ; 01/11/2026, v3.148.0) : il part quand Monsieur note son genou, sa dernière
+  // saisie du matin. Depuis le 20/12/2026 (v3.217.0, décision de Yoann : « tout retirer »), PROTOCOLE
+  // n'écrit plus de brief : il relit Health Connect une fois (la pesée vient peut-être d'arriver),
+  // prévient l'appli JEFFREY (G2, signal PROTOCOLE_BRIEF_READY) qui fait le brief, puis envoie la
+  // copie du matin sur le serveur dès que JEFFREY a confirmé (`brief_fait`) ou que la minute
+  // d'attente est passée. App quittée pendant la minute : le contrôle natif lance la page sans écran
+  // (briefPage.js, mode « signal »), qui envoie la copie. Règles : core/coach/brief.js.
+  useEffect(() => { if (!silent) cleanupOldJeffrey(); }, []);
   useEffect(() => { if (!showSettings) briefEnabled().then(setBriefOn); }, [showSettings]);
-  // Météo du brief (J4.2) : position approximative notée à l'ouverture (et au retour au premier plan).
-  useEffect(() => { if (!silent) notePosition(); }, []);
-  // G2 (pont JEFFREY, 05/11/2026, « secours seulement ») : au moment du brief, PROTOCOLE prévient
-  // d'abord l'appli JEFFREY ; si elle ne confirme pas (`brief_fait`) dans la minute, PROTOCOLE fait
-  // son brief comme avant. App à l'écran : c'est cet effet qui attend (relecture toutes les 5 s) ;
-  // app quittée : le contrôle natif de la minute lance la page sans écran (briefPage.js, mode
-  // « signal »). Une réservation (claimBrief) empêche deux briefs. Règles : core/coach/brief.js.
   useEffect(() => {
     if (loading || silent || healthSync.status === "running" || healthSync.at == null) return;
     const date = today();
     const state = readBriefState();
-    const decision = briefOn
-      ? briefInApp({ now: new Date(), today: date, knee, state, force: briefNow > briefForced.current })
-      : "off";
-    if (decision === "done" || decision === "off") {
-      setBriefWaiting(null);
-      // Brief dit par JEFFREY : la copie du matin part quand même, une fois.
-      if (jeffreyBackupDue({ today: date, state })) {
-        writeBriefState({ backupDate: date });
-        sendBackup("matin", backupRequest).finally(() => setServerBackupTick((t) => t + 1));
-      }
+    // Copie du matin : une fois par jour, après JEFFREY ou après la minute d'attente.
+    if (morningBackupDue({ nowMs: Date.now(), today: date, state })) {
+      writeBriefState({ backupDate: date });
+      sendBackup("matin", backupRequest).finally(() => setServerBackupTick((t) => t + 1));
       return;
     }
-    const missing = briefMissing({ today: date, sleep, weight, knee });
-    if (decision === "wait") { setBriefWaiting(missingText(missing)); return; }
-    if (briefRunning.current) return;
-    const forced = briefNow > briefForced.current;
-    if (kneeSynced.current !== date && !forced) { kneeSynced.current = date; runHealthSync(); return; }
-    const handoff = briefHandoff({ nowMs: Date.now(), today: date, state, force: forced });
-    if (handoff.step === "done") return;
+    if (!briefOn || briefRunning.current) return;
+    if (briefInApp({ now: new Date(), today: date, knee, state }) !== "brief") return;
+    if (kneeSynced.current !== date) { kneeSynced.current = date; runHealthSync(); return; }
+    const handoff = briefHandoff({ nowMs: Date.now(), today: date, state });
     if (handoff.step === "signal") {
       briefRunning.current = true;
-      signalJeffrey({ date, manque: missing })
+      signalJeffrey({ date, manque: briefMissing({ today: date, sleep, weight, knee }) })
         .then((sent) => writeBriefState({ signal: { date, at: Date.now(), sent } }))
         .finally(() => { briefRunning.current = false; setBriefTick((t) => t + 1); });
       return;
     }
     if (handoff.step === "wait") {
-      setBriefWaiting(say("briefHandoff"));
       const id = setTimeout(() => setBriefTick((t) => t + 1), Math.min(handoff.leftMs, 5000) + 100);
       return () => clearTimeout(id);
     }
-    // Secours : seulement à l'écran (en arrière-plan, le contrôle natif de la minute s'en charge).
-    if (document.visibilityState !== "visible" || aiMissing(ai) || !claimBrief(date)) return;
-    briefForced.current = briefNow;
-    briefRunning.current = true;
-    setBriefWaiting(say("briefPreparing"));
-    runBrief({
-      data: { weight, sleep, training, knee, macros, notes, steps, rhr, naps, targets, phase, basketSchedule, targetHistory, palierWeekly, coachProfile, coachJournal, jeffreyPersona },
-      ai, transport: streamTransportFor(ai), missing,
-    }).then(async (text) => {
-      setBriefWaiting(null);
-      if (!text) return;
-      // La notification part aussi quand c'est l'app qui écrit le brief (30/10/2026, choix de
-      // Yoann), sans bruit. L'audio est préparé tout de suite et gardé sur le téléphone ; lu à
-      // voix haute dès qu'un casque est branché (31/10/2026, séance ou pas).
-      postJeffreyNotification(notificationSpec(getSync("jeffreyLog", {})[today()] || []));
-      speak(text, { play: await headsetConnected() });
-      // Copie du matin sur le serveur (02/11/2026) : juste après le brief, donc avec la nuit, la
-      // pesée et le genou du jour. Sans clé, rien ne part.
-      sendBackup("matin", backupRequest).finally(() => setServerBackupTick((t) => t + 1));
-    }).catch((e) => {
-      console.error("brief", e);
-      releaseClaim();
-      setBriefWaiting(say("briefRetry"));
-    }).finally(() => {
-      briefRunning.current = false;
-      setJeffreyLog(getSync("jeffreyLog", {}));
-      setCoachJournalState(getSync("coachJournal", ""));
-      setJeffreyMemoryDateState(getSync("jeffreyMemoryDate", null));
-    });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, healthSync.at, healthSync.status, sleep, weight, knee, briefTick, briefNow, briefOn]);
-
-  // Bulle : partout sauf dans Analyse (la conversation y est), les Réglages et un carnet ouvert.
-  const bubbleOn = !loading && !showSettings && !chatOpen && tab !== "perf" && !(tab === "train" && getSync("trainingDraft", null)?.type);
+  }, [loading, healthSync.at, healthSync.status, sleep, weight, knee, briefTick, briefOn]);
 
   // Retour en haut au changement d'onglet (07/08/2026, retour de Yoann) : `<main>` est un
   // conteneur scrollable UNIQUE dont le contenu change avec `tab` — React ne le démonte pas
@@ -793,7 +657,7 @@ export default function App({ silent = false } = {}) {
 
       {/* Contenu */}
       <div style={{ flex: 1, minHeight: 0, position: "relative", display: "flex", flexDirection: "column" }}>
-      <main ref={mainRef} style={{ flex: 1, overflowY: "auto", padding: bubbleOn ? "14px 16px 88px" : "14px 16px 24px" }}>
+      <main ref={mainRef} style={{ flex: 1, overflowY: "auto", padding: "14px 16px 24px" }}>
         {storageFail && (
           <div role="alert" style={{ background: COLORS.dangerBg, border: `1.5px solid ${COLORS.danger}`, borderRadius: 8, padding: "10px 12px", marginBottom: 12 }}>
             <div style={{ fontSize: 14, color: COLORS.danger, fontWeight: 700 }}>{say(storageFail.quota ? "storageFull" : "storageFailed")}</div>
@@ -804,10 +668,10 @@ export default function App({ silent = false } = {}) {
           </div>
         )}
         {loading ? <Empty>Chargement…</Empty> : showSettings ? (
-          <SettingsPanel {...{ apiKey, setApiKey, model, setModel, aiProvider, setAiProvider, litellmUrl, setLitellmUrl, litellmKey, setLitellmKey, litellmModel, setLitellmModel, healthSync, coachProfile, setCoachProfile, coachJournal, setCoachJournal, jeffreyPersona, setJeffreyPersona, targets, lastAutoBackup, lastCloudBackup, phase, setPhase, basketSchedule, setBasketSchedule }} onCloudBackupDone={markCloudBackup} lastOffPhone={lastOffPhone} onServerBackupChange={() => setServerBackupTick((t) => t + 1)} saveTargets={save.targets} buildBriefing={coach.buildBriefing} onHealthSync={runHealthSync} onClose={() => setShowSettings(false)} />
+          <SettingsPanel {...{ apiKey, setApiKey, model, setModel, aiProvider, setAiProvider, litellmUrl, setLitellmUrl, litellmKey, setLitellmKey, litellmModel, setLitellmModel, healthSync, coachProfile, setCoachProfile, coachJournal, setCoachJournal, targets, lastAutoBackup, lastCloudBackup, phase, setPhase, basketSchedule, setBasketSchedule }} onCloudBackupDone={markCloudBackup} lastOffPhone={lastOffPhone} onServerBackupChange={() => setServerBackupTick((t) => t + 1)} saveTargets={save.targets} buildBriefing={coach.buildBriefing} onHealthSync={runHealthSync} onClose={() => setShowSettings(false)} />
         ) : (
           <>
-            {tab === "dash" && <Dashboard {...{ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, lastCloudBackup: lastOffPhone, basketSchedule, planFor: planForDate(basketSchedule), palier: palierWeekly, onApplyPalier: applyPalier, saveKnee: save.knee, onStart: startSession, jeffreyEntries: jeffreyLog[today()] || [], onOpenJeffrey: (initialAsk) => setChatOpen({ initialAsk }), briefWaiting, onBriefNow: briefWaiting && !briefRunning.current ? () => setBriefNow((n) => n + 1) : null }} setTab={goTo} openSettings={() => setShowSettings(true)} />}
+            {tab === "dash" && <Dashboard {...{ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, lastCloudBackup: lastOffPhone, basketSchedule, planFor: planForDate(basketSchedule), palier: palierWeekly, onApplyPalier: applyPalier, saveKnee: save.knee, onStart: startSession }} setTab={goTo} openSettings={() => setShowSettings(true)} />}
             {tab === "corps" && (
               <CorpsTab sub={corpsSub} onSub={setCorpsSub}>
                 {corpsSub === "weight" && <WeightTab {...{ weight, targets, save, phase }} />}
@@ -817,12 +681,11 @@ export default function App({ silent = false } = {}) {
               </CorpsTab>
             )}
             {tab === "train" && <TrainTab {...{ training, weight, save, hsrWeek, setHsrWeek, knee, startType, resumeTick }} onStartConsumed={() => setStartType(null)} />}
-            {tab === "perf" && <PerformanceTab {...{ macros, targets, training, weight, phase, coach }} jeffrey={jeffreyChat} />}
+            {tab === "perf" && <PerformanceTab {...{ macros, targets, training, weight, phase, coach }} />}
             {tab === "macro" && <NutritionTab targetsFor={(d) => targetsForDate(d, targets)} macros={macros} save={save} training={training} ai={ai} />}
           </>
         )}
       </main>
-      {bubbleOn && <JeffreyBubble onOpen={() => setChatOpen({})} />}
       </div>
 
       {/* Séance en cours (U3 étape 3) : rappel + minuteur partagé hors de l'onglet Séance. */}
@@ -831,8 +694,6 @@ export default function App({ silent = false } = {}) {
       {/* Navigation */}
       <TabBar tab={tab} dimmed={showSettings} onSelect={goTo} />
 
-      {/* Jeffrey par-dessus l'écran (J1.3), ouvert par la bulle ou la carte du Bord. */}
-      {chatOpen && <JeffreyOverlay chat={jeffreyChat} initialAsk={chatOpen.initialAsk} onClose={() => setChatOpen(null)} />}
     </div>
   );
 }

@@ -8,9 +8,10 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 
 /**
- * Brief du matin vu depuis l'app (J4.1) : poster la notification de Jeffrey, activer/désactiver
- * depuis les Réglages. Depuis le 01/11/2026 (v3.148.0), plus aucun réveil : le brief part dans
- * l'app quand Monsieur note son genou ; `cancelAlarm` retire un réveil laissé par une ancienne version.
+ * Brief du matin vu depuis l'app (J4.1) : activer/désactiver depuis les Réglages, et signaux vers
+ * l'appli JEFFREY. Depuis le 01/11/2026 (v3.148.0), plus aucun réveil ; depuis le 20/12/2026, plus
+ * de notification de conversation (c'est JEFFREY qui fait le brief). `cancelAlarm`, appelé au
+ * lancement, retire ce qu'une ancienne version aurait laissé (réveil, notification, voix).
  */
 @CapacitorPlugin(name = "Brief")
 class BriefPlugin : Plugin() {
@@ -18,17 +19,7 @@ class BriefPlugin : Plugin() {
     @PluginMethod
     fun cancelAlarm(call: PluginCall) {
         BriefScheduler.cancel(context)
-        call.resolve()
-    }
-
-    /** Brief écrit par l'app ouverte (30/10/2026) : la notification part quand même, sans bruit
-     *  (Monsieur a l'app sous les yeux). `spec` : conversation façon messagerie avec ses boutons
-     *  (J4.3, BriefRunner.postThread) ; à défaut, `text` seul. Un tap ouvre la conversation. */
-    @PluginMethod
-    fun post(call: PluginCall) {
-        val spec = call.getString("spec")
-        if (spec != null) BriefRunner.postThread(context, spec, alert = false)
-        else BriefRunner.post(context, call.getString("text") ?: return call.reject("texte manquant"), alert = false)
+        BriefRunner.cleanupOldJeffrey(context)
         call.resolve()
     }
 

@@ -153,11 +153,12 @@ test("genou noté par JEFFREY : brief à faire selon la règle de l'app (même a
   const knee = [{ date: T0, pain: 2, baseline: true }];
   const at = (h) => new Date(2026, 9, 4, h, 0);
   assert.equal(briefAfterKnee({ now: at(7), today: T0, knee }), "a_faire");
-  // Hors de 5 h – midi, déjà fait, réservé par PROTOCOLE, désactivé dans les Réglages : rien.
+  // Hors de 5 h – midi, déjà fait, désactivé dans les Réglages : rien. Une ancienne réservation de
+  // PROTOCOLE (brief de secours, retiré le 20/12/2026) ne bloque plus.
   assert.equal(briefAfterKnee({ now: at(13), today: T0, knee }), null);
   assert.equal(briefAfterKnee({ now: at(4), today: T0, knee }), null);
   assert.equal(briefAfterKnee({ now: at(7), today: T0, knee, state: { doneDate: T0, by: "jeffrey" } }), null);
-  assert.equal(briefAfterKnee({ now: at(7), today: T0, knee, state: { claimDate: T0, claimAt: 0 } }), null);
+  assert.equal(briefAfterKnee({ now: at(7), today: T0, knee, state: { claimDate: T0, claimAt: 0 } }), "a_faire");
   assert.equal(briefAfterKnee({ now: at(7), today: T0, knee, enabled: false }), null);
   // Signal G2 déjà envoyé par l'app ouverte : JEFFREY peut encore le faire (brief_fait l'arbitre).
   assert.equal(briefAfterKnee({ now: at(7), today: T0, knee, state: { signal: { date: T0, at: 1, sent: true } } }), "a_faire");

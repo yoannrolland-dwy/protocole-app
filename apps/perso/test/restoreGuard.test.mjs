@@ -86,13 +86,12 @@ test("contrat du pont : « restauration » est un code connu (jamais réécrit e
   assert.ok(BRIDGE_ERRORS.includes(RESTORING));
 });
 
-test("branchement : le pont et la page de notification passent par la garde", () => {
+test("branchement : le pont et la page sans écran passent par la garde", () => {
   const bridge = readFileSync(new URL("../src/lib/bridge.js", import.meta.url), "utf8");
   const page = readFileSync(new URL("../src/briefPage.js", import.meta.url), "utf8");
   const handler = bridge.slice(bridge.indexOf("export async function handleBridgeRequest"));
   assert.match(handler, /return await dispatchBridge\(op, async \(\) => \{[\s\S]*op === "agir"[\s\S]*\}\);/);
-  assert.match(page, /guardWrite\(\(\) => runReply\(/);
-  assert.match(page, /if \(g\.blocked\) return finish\(\{ notify: [^\n]*say\("restoring"\)/);
-  assert.match(page, /async function signalCheck\(\) \{\n[^\n]*\n  if \(storageFrozen\(\)\) return finish\(\{\}\);/);
-  assert.match(page, /guardWrite\(\(\) => runBrief\(/);
+  // 20/12/2026 : la page n'écrit plus de brief ni de réponse ; restauration en cours → aucune copie.
+  assert.match(page, /async function signalCheck\(\) \{\n[^\n]*\n  if \(storageFrozen\(\) \|\| !bridge\) return finish\(\{\}\);/);
+  assert.doesNotMatch(page, /runReply|runBrief/);
 });

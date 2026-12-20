@@ -51,17 +51,15 @@ test("livraison : chaque étape arrête la chaîne à la première erreur, le ma
 
 // --- Branchements Android ----------------------------------------------------------------------
 
-test("point 16 : chaque usage du service rend son ticket, plus d'arrêt global ; boutons rendus après un délai", () => {
+test("point 16 : chaque usage du service rend son ticket, plus d'arrêt global", () => {
   const runner = src(K + "BriefRunner.kt");
-  const notif = src(K + "JeffreyNotifReceiver.kt");
   const bridge = src(K + "bridge/JeffreyBridgeService.kt");
-  for (const [name, s] of [["BriefRunner", runner], ["JeffreyNotifReceiver", notif], ["JeffreyBridgeService", bridge]]) {
+  // JeffreyNotifReceiver.kt (boutons de la notification de Jeffrey) retiré le 20/12/2026.
+  for (const [name, s] of [["BriefRunner", runner], ["JeffreyBridgeService", bridge]]) {
     assert.doesNotMatch(s, /stopService\(Intent\(context, BriefService::class\.java\)\)/, name);
     assert.match(s, /BriefServiceLease\.(acquire|release)/, name);
   }
-  assert.match(runner, /val stop = \{ BriefServiceLease\.release\(context, held\.getAndSet\(null\)\) \}/);
-  assert.match(runner, /if \(reply && .*postReplyFailed\(context\)/s);
-  assert.match(runner, /REPLY_FAILED = "Je n'ai pas pu vous répondre à temps, Monsieur\. Réessayez dans un instant\."/);
+  assert.match(runner, /BriefServiceLease\.release\(context, held\.getAndSet\(null\)\)/);
 });
 
 test("point 17 : la synchro du widget se referme toujours (JS et garde native de 45 s)", () => {

@@ -22,7 +22,7 @@ import androidx.core.content.ContextCompat
 class RestAlarmReceiver : BroadcastReceiver() {
 
     // Casque connecté : le bip va dans le casque seul (demande explicite, ne pas gêner toute la
-    // salle). Règle dans Headset (JeffreyVoice.kt), appliquée par RestEndAudio (RestAudioService.kt).
+    // salle). Règle dans Headset (Headset.kt), appliquée par RestEndAudio (RestAudioService.kt).
 
     override fun onReceive(context: Context, intent: Intent) {
         val exercise = intent.getStringExtra("exercise") ?: ""

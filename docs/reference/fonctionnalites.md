@@ -199,6 +199,11 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   serveur LiteLLM lu avec un jeton de consultation (`lib/usageServer.js`, clés `usageKey` et
   `usageServer` hors export) : couverture texte et voix par type, contrôle avec le téléphone.
   Quotas et facturé : toujours « inconnu » (`docs/suivi-serveur/`).
+- **Jeffrey intégré retiré** (20/12/2026, v3.217.0, décision de Yoann) : plus de conversation,
+  de voix, de dictée, de notification de conversation ni de brief écrit par PROTOCOLE ; l'appli
+  JEFFREY les remplace. Restent : le pont (dont `analyse`, point et bilan), le signal du brief au
+  genou noté et la copie du matin, les signaux record / exercice / séance / santé, le bip de repos
+  et les textes façon Jeffrey (`PHRASES`). Détail : `docs/reference/jeffrey-etat.md`.
 - **Profil permanent du coach** (clé `coachProfile`) : texte libre envoyé dans
   le `system` à chaque analyse, présenté au modèle comme une contrainte. Amorcé
   une seule fois (`SEED_COACH_PROFILE`) avec les règles de coaching qui étaient

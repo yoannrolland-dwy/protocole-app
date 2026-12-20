@@ -16,13 +16,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetBridgePlugin.class);
         // Montre (Galaxy Watch, 17/11/2026) : instantané des 3 écrans publié pour la montre (voir WatchBridge.kt)
         registerPlugin(WatchBridgePlugin.class);
-        // Relais HTTP en flux vers LiteLLM pour Jeffrey (voir JeffreyHttpPlugin.kt)
-        registerPlugin(JeffreyHttpPlugin.class);
-        // Brief du matin : réveils et notification Jeffrey (voir BriefPlugin.kt, BriefRunner.kt)
+        // Brief du matin : réglage et signaux vers l'appli JEFFREY (voir BriefPlugin.kt)
         registerPlugin(BriefPlugin.class);
         registerPlugin(BackupPlugin.class);
-        // Voix de Jeffrey : dictée et lecture à voix haute (voir JeffreyVoice.kt)
-        registerPlugin(JeffreyVoicePlugin.class);
         super.onCreate(savedInstanceState);
         // Pont JEFFREY, G3 : une page sans écran qui écrit prévient l'app ouverte (ExternalWrites.kt).
         ExternalWrites.attach(this);

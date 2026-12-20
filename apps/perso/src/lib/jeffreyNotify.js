@@ -1,12 +1,6 @@
-// Réponses à Jeffrey depuis la notification (chantier J, J4.3, 30/10/2026). Partagé par la page
-// sans écran (briefPage.js, app fermée) et l'app ouverte (App.jsx) : ce que la notification de
-// Jeffrey affiche, et l'écriture d'une action confirmée sans passer par les écrans.
-//
-// Choix de Yoann : trois boutons au plus (limite d'Android) — « Écouter » (le dernier message,
-// depuis le cache, sans réseau), « Répondre » (réponse écrite dans la notification, Jeffrey
-// répond en arrière-plan et sa réponse s'affiche dans la même notification), et une réponse
-// rapide proposée par Jeffrey. Une action en attente prend la place de la réponse rapide
-// (« Confirmer ») ; une douleur au genou sans réponse sur la base donne « Base » / « Pas la base ».
+// Écriture d'une action confirmée sans passer par les écrans (chantier J, J4.3, 30/10/2026), utilisée
+// aujourd'hui par le pont JEFFREY (`agir`, lib/bridge.js), et séance demandée par JEFFREY. La
+// notification de conversation de Jeffrey (`notificationSpec`) a été retirée le 20/12/2026.
 import { applyWater, applyKnee, appendNote, foodEntriesFor } from "@rawcare/core/coach/jeffrey";
 import { deriveMacroLog, resolveLog, syncMacroLog } from "@rawcare/core/nutrition/foodStore";
 import { editedFoodLog, editedTraining, withoutDay, waterTotal } from "@rawcare/core/coach/bridgeEdits";
@@ -15,39 +9,11 @@ import { getSync, store } from "../store.js";
 import { TEMPLATES } from "@rawcare/core/session/templates";
 import { newSessionDraft } from "@rawcare/core/session/voiceSession";
 import { writeDraft } from "./sessionDraft.js";
-import { voiceServer, speechPlan } from "./voiceConfig.js";
-
-const MAX_MESSAGES = 6;
 
 /** G4-A : séance que JEFFREY a demandé de démarrer, prise en charge par l'app à son prochain
  *  passage au premier plan (hors DATA_KEYS, valable `JEFFREY_START_MS`). */
 export const JEFFREY_START_KEY = "jeffreyStart";
 export const JEFFREY_START_MS = 10 * 60_000;
-
-/**
- * Contenu de la notification d'après la conversation du jour. Le fil commence au brief du jour
- * (son message de demande n'est pas montré). → { messages: [{ me, text }], text, quick, confirm,
- * listen } — `quick` : { label, quickFor } ; `confirm` : { entryId, actionId, label,
- * needsBaseline } ; `listen` : voix du dernier message ({ url, key, speed, chunks, cacheKey }).
- */
-export function notificationSpec(entries) {
-  const list = entries || [];
-  let start = -1;
-  list.forEach((e, i) => { if (e.role === "user" && e.mode === "brief") start = i; });
-  const messages = list.slice(start + 1)
-    .filter((e) => !e.hidden && e.text)
-    .slice(-MAX_MESSAGES)
-    .map((e) => ({ me: e.role === "user", text: e.text }));
-  const lastA = [...list].reverse().find((e) => e.role === "assistant" && (e.text || e.actions?.length));
-  const pending = lastA?.actions?.find((a) => a.status === "pending");
-  const confirm = pending
-    ? { entryId: lastA.id, actionId: pending.id, label: pending.label, needsBaseline: pending.kind === "genou" && pending.baseline == null }
-    : null;
-  const quick = !confirm && lastA?.quick?.options?.length ? { label: lastA.quick.options[0], quickFor: lastA.quick.id } : null;
-  const server = voiceServer();
-  const plan = lastA?.text ? speechPlan(lastA.text) : null;
-  return { messages, text: lastA?.text || "", quick, confirm, listen: server && plan ? { ...server, ...plan } : null };
-}
 
 /**
  * Écrit une action confirmée depuis la notification (app fermée) ou demandée par l'appli JEFFREY
