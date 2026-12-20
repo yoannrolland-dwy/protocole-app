@@ -6,7 +6,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.216.0, commit `b71e784`, le 20/12/2026 à 18 h 08 (tendance d'un exercice :
+- **Installé sur le S25** : v3.217.0, commit `79d1429`, le 20/12/2026 à 18 h 56 (Jeffrey intégré retiré :
+  conversation, voix, notification et brief de secours ; pont, signaux et copie du matin gardés). Avant :
+  v3.216.0, commit `b71e784`, le 20/12/2026 à 18 h 08 (tendance d'un exercice :
   même type de séance, séries en commun ; 2 ou 3 séries ne faussent plus hausse / baisse). Avant : v3.215.0,
   commit `042f0ff`, le 16/12/2026 à 11 h 14 (Conso : texte du serveur
   hors couverture montré « Serveur · N requêtes observées », jour courant partiel). Avant : v3.214.0, commit
@@ -56,13 +58,14 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.216.0 commitée et poussée sur `dev` (`b71e784`) le 20/12/2026 et installée ; rien de mis de côté.
-  `main` a été aligné sur `dev` le 20/12/2026 (v3.216.0 installée, commit `bbd1579`), à la demande de Yoann : il ne déclenche plus
-  rien et n'est mis à jour que sur sa demande.
+- **Git** : v3.217.0 commitée (`79d1429`) sur la branche `worktree-retrait-jeffrey-integre` (dossier de travail
+  `.claude/worktrees/retrait-jeffrey-integre`), partie de `dev` à `865750c` : **pas encore sur `dev` ni poussée**.
+  Avant : v3.216.0 commitée et poussée sur `dev` (`b71e784`). `main` aligné sur `dev` le 20/12/2026 (`bbd1579`) ;
+  il ne déclenche plus rien et n'est mis à jour que sur demande de Yoann.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 585 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 566 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
