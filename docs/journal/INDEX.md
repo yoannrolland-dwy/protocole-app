@@ -194,3 +194,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Réglages › Conso : libellés corrigés (pluriels, dernière entrée du relevé, départ du compteur) (16/12/2026, apps/perso v3.213.0)
 - Réglages › Conso : relevé du serveur LiteLLM lu par l'appli, jeton de consultation (16/12/2026, apps/perso v3.214.0)
 - Réglages › Conso : texte du serveur hors couverture montré « observé », jour courant partiel (16/12/2026, apps/perso v3.215.0)
+- Tendance d'un exercice : même type de séance, séries en commun (2 ou 3 séries ne faussent plus hausse / baisse) (20/12/2026, apps/perso v3.216.0)

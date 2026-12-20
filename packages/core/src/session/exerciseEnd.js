@@ -4,7 +4,8 @@
 // Décisions de Yoann (17/11/2026) :
 // - une annonce par exercice, quand sa DERNIÈRE série est cochée ou notée, jamais à chaque série ;
 // - hausse / stable / baisse / première fois par rapport à la dernière fois, avec la règle déjà en
-//   place (`sessionTrend`, comparaison à format égal), sans la changer ;
+//   place (`sessionTrend`, comparaison à format égal), sans la changer ; depuis le 20/12/2026 :
+//   même type de séance, séries en commun (demande de Yoann, `type` transmis par le carnet et la voix) ;
 // - record sur cette même dernière série : UNE seule phrase qui dit le record et la tendance ;
 // - compte rendu court (2 à 3 phrases) à la validation de la séance ;
 // - phrases fixes, plusieurs tournures, aucun appel au modèle ;
@@ -34,12 +35,14 @@ export const TREND_KEY = { up: "hausse", flat: "stable", down: "baisse", first: 
 /** Toutes les séries prévues de l'exercice sont faites. */
 export const exerciseComplete = (e) => !!e?.series?.length && e.series.every((s) => s.fait);
 
-/** Tendance de l'exercice `e` (brouillon) avec la séance du jour : hausse | stable | baisse | premiere. */
-export function trendWithToday(e, { training = [], date, exclude = null } = {}) {
+/** Tendance de l'exercice `e` (brouillon) avec la séance du jour : hausse | stable | baisse | premiere.
+ *  `type` = type de la séance du jour : la comparaison se fait avec la dernière séance du même type,
+ *  sur les séries en commun (20/12/2026, `sessionTrend`). Sans `type` : toutes séances confondues. */
+export function trendWithToday(e, { training = [], date, exclude = null, type = null } = {}) {
   const best = bestSet(e);
   if (!best) return null;
   const hist = exerciseSessions(training.filter((s) => !sameAsEdited(s, exclude) && s.date <= date), e.nom);
-  const today = { date, mode: e.mode, rir: e.rir ?? null, best, series: doneSets(e) };
+  const today = { date, type, mode: e.mode, rir: e.rir ?? null, best, series: doneSets(e) };
   return TREND_KEY[sessionTrend([...hist, today], e.mode)];
 }
 
@@ -98,10 +101,10 @@ export function exerciseEndPhrase({ nom, tendance, record = null, rand }) {
  * en cours, null si le genou est hors base) ; `exclude` = la séance rouverte (exclue de la tendance).
  * → null (rien à dire) ou { exercice, tendance, phrase, record?: { kg, reps | secondes, jambe? } }.
  */
-export function exerciseEnd({ exos, ei, si, ref = null, training = [], date, exclude = null, painRed = false, rand }) {
+export function exerciseEnd({ exos, ei, si, ref = null, training = [], date, type = null, exclude = null, painRed = false, rand }) {
   const e = exos?.[ei];
   if (painRed || !e || !exerciseComplete(e)) return null;
-  const tendance = trendWithToday(e, { training, date, exclude });
+  const tendance = trendWithToday(e, { training, date, exclude, type });
   if (!tendance) return null;
   const s = e.series[si];
   const isRecord = !!ref && !!s?.fait && recordSetIndexes(e, ref).has(si);
@@ -152,7 +155,7 @@ export function sessionReport({ type, exos = [], training = [], exclude = null, 
       const ref = recordToBeat(training, e.nom, exclude);
       if (ref && recordSetIndexes(e, ref).size) records.push(e.nom);
       if (!exerciseComplete(e)) { nonTermines++; return; }
-      const t = trendWithToday(e, { training, date, exclude });
+      const t = trendWithToday(e, { training, date, exclude, type });
       if (t === "hausse") hausse++;
       else if (t === "baisse") baisse.push(e.nom);
       else if (t === "premiere") premiere++;

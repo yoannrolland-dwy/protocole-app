@@ -182,7 +182,7 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
     // en plus, sauf si JEFFREY n'a pas encore le récepteur de fin d'exercice).
     if (!light && !base[ei].series[si].fait) {
       const p = recordPayload({ after, ei, si, ref: refRecords[base[ei].nom], painRed, date });
-      const fin = exerciseEnd({ exos: after, ei, si, ref: painRed ? null : refRecords[base[ei].nom], training, date, exclude: initial, painRed });
+      const fin = exerciseEnd({ exos: after, ei, si, ref: painRed ? null : refRecords[base[ei].nom], training, date, type, exclude: initial, painRed });
       if (fin) {
         const rec = fin.record && p && firstTime(p) ? p : null;
         signalExercise({ date, ...fin }).then((r) => { if (rec && !r?.sent && r?.raison === "jeffrey_absent") signalRecord(rec); });

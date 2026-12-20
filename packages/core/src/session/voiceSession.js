@@ -177,7 +177,7 @@ export function logSet(d, p, ctx) {
   // Fin d'exercice (17/11/2026) : tendance chaque fois que la dernière série est notée (aussi après
   // « annule » puis une nouvelle note, et dans une séance rouverte). Record sur cette même série :
   // il est dit DANS la phrase de fin.
-  const fin = light ? null : exerciseEnd({ exos, ei: cur.ei, si: cur.si, ref, training: ctx.training || [], date: d.date,
+  const fin = light ? null : exerciseEnd({ exos, ei: cur.ei, si: cur.si, ref, training: ctx.training || [], date: d.date, type: d.type,
     exclude: d.editingId ? editedOf(d, ctx) ?? { id: d.editingId } : null, painRed, rand: ctx.rand });
   const draft = { ...d, exos, courant, voix: { last: { ei: cur.ei, si: cur.si, before } } };
   // Exercice sans repos prévu (échauffement basket) : on ne dit pas « repos 0 secondes ».

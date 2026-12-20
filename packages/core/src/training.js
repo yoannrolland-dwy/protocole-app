@@ -45,15 +45,25 @@ export function bestSet(ex) {
  * identique au caractère près à celle d'avant l'extraction (vérifié par diff sur un jeu de
  * séances synthétique).
  */
-export function exoProgress(sessions) {
+const histByExo = (sessions) => {
   const byExo = {};
   sessions.filter((s) => s.exercices).forEach((s) => {
     s.exercices.forEach((e) => {
       const b = bestSet(e);
       if (!b) return;
-      (byExo[e.nom] ||= []).push({ d: s.date, mode: e.mode, rir: e.rir ?? null, ...b, series: doneSets(e) });
+      (byExo[e.nom] ||= []).push({ d: s.date, type: s.type, mode: e.mode, rir: e.rir ?? null, ...b, series: doneSets(e) });
     });
   });
+  return byExo;
+};
+
+/** `history` (20/12/2026) : tout l'historique, pour la tendance seulement. Depuis que la baisse se
+ *  confirme dans le même type de séance, 14 jours n'en contiennent presque jamais trois ; sans
+ *  `history`, la tendance se lit sur `sessions` comme avant. Les séries listées restent celles de
+ *  `sessions`. */
+export function exoProgress(sessions, { history = null } = {}) {
+  const byExo = histByExo(sessions);
+  const full = history ? histByExo([...history].sort(byDateAsc)) : byExo;
   return Object.entries(byExo).map(([nom, hist]) => {
     const h = hist.slice(-3); // 3 dernières séances suffisent pour lire une tendance
     const last = h[h.length - 1], prev = h.length > 1 ? h[h.length - 2] : null;
@@ -64,7 +74,10 @@ export function exoProgress(sessions) {
     // 40kg×10 → 45kg×6 : volume en baisse, mais c'est une progression, pas un recul).
     // Baisse confirmée sur deux séances (09/11/2026, `trendOf`).
     // 14/11/2026 : comparaison à format égal (`sessionTrend`), sur toute la fenêtre reçue.
-    const asSess = hist.map((x) => ({ best: { poids: x.poids, val: x.val }, series: x.series, rir: x.rir, mode: x.mode }));
+    // 20/12/2026 : même type de séance, séries en commun, sur tout l'historique si `history`.
+    const lastDate = hist[hist.length - 1].d;
+    const trendHist = (full[nom] || hist).filter((x) => x.d <= lastDate);
+    const asSess = trendHist.map((x) => ({ type: x.type, best: { poids: x.poids, val: x.val }, series: x.series, rir: x.rir, mode: x.mode }));
     const tendance = { first: "1re fois", up: "hausse", down: "baisse", flat: "stable" }[sessionTrend(asSess, last.mode)];
     return {
       exo: nom,
@@ -223,7 +236,9 @@ function trendOf(h, mode) {
    depuis 7 séances » le 14/11 alors que les répétitions montaient). Désormais une séance se
    compare à une séance du MÊME FORMAT (même nombre de séries) : plus de charge, ou plus de
    répétitions au total à la même charge, c'est une progression. Le mode « temps » garde la
-   règle de la meilleure série (`trendOf`). */
+   règle de la meilleure série (`trendOf`).
+   Remplacé le 20/12/2026 : même TYPE DE SÉANCE et séries en commun (voir plus bas). `sessionShape`,
+   `shapeBetter` et `shapeDrop` (seuils) restent ceux-ci. */
 
 /** Résumé d'une séance d'un exercice : nombre de séries faites, charge la plus lourde,
  *  répétitions totales, volume (charge × reps), RIR. */
@@ -259,18 +274,86 @@ export function shapeDrop(a, b, mode) {
   return a.top < b.top && a.reps <= b.reps;
 }
 
+/* ------------------------------------------------------------
+   Même séance, séries en commun (20/12/2026, demande de Yoann)
+   ------------------------------------------------------------
+   Le format égal du 14/11 restait biaisé quand un exercice se fait en 2 séries un jour et en 3 un
+   autre : 2×(12,12) puis deux fois 3×(10,10,10) disait « baisse » (la baisse comparait la meilleure
+   série, d'une séance à l'autre sans regarder le format), 3×(8,8,8) puis 2×(10,10) disait « stable »
+   (aucune séance du même format), et une séance pouvait être dite « en hausse » sur une vieille
+   séance du même format alors qu'elle était sous la dernière. Choix de Yoann, appuyé sur la fatigue
+   musculaire : les reps d'une série dépendent de la fatigue accumulée AVANT elle (séries déjà faites,
+   exercices d'avant). Donc :
+   - un exercice se compare à la dernière fois où il a été fait dans le MÊME TYPE DE SÉANCE (même
+     ordre d'exercices) ; jamais fait dans cette séance : à la dernière fois ailleurs, pour la hausse
+     seulement (une baisse doit être confirmée sur deux séances de ce type) ;
+   - sur les SÉRIES EN COMMUN : 1re contre 1re, 2e contre 2e (par jambe pour un exercice unilatéral) ;
+     la série en plus ne compte pas, une moyenne pénaliserait les jours à 3 séries ;
+   - mêmes seuils qu'avant (`shapeBetter`, `shapeDrop`). Appliqué partout : JEFFREY, Progrès, plateau,
+     Coach, recommandeur. Records et préremplissage inchangés. */
+
+const legKey = (s) => s.leg ?? "";
+const legCounts = (series) => series.reduce((m, s) => ({ ...m, [legKey(s)]: (m[legKey(s)] || 0) + 1 }), {});
+const firstSets = (series, counts) => {
+  const seen = {};
+  return series.filter((s) => { const k = legKey(s); seen[k] = (seen[k] || 0) + 1; return seen[k] <= (counts[k] || 0); });
+};
+
+/** Résumés (`sessionShape`) de deux séances d'un exercice réduites à leurs séries en commun : les k
+ *  premières séries de chaque côté, k = le plus petit des deux nombres de séries (par jambe). Sans
+ *  série en commun (unilatéral d'un côté, bilatéral de l'autre) : les séances entières. */
+export function commonShapes(a, b) {
+  const sa = a.series || [], sb = b.series || [];
+  const ca = legCounts(sa), cb = legCounts(sb);
+  const k = {};
+  Object.keys(ca).forEach((leg) => { if (cb[leg]) k[leg] = Math.min(ca[leg], cb[leg]); });
+  if (!Object.keys(k).length) return [sessionShape(a), sessionShape(b)];
+  return [sessionShape({ ...a, series: firstSets(sa, k) }), sessionShape({ ...b, series: firstSets(sb, k) })];
+}
+/** Séries en commun, mais la charge la plus lourde reste celle de TOUTE la séance : 2×(10 kg × 10)
+ *  puis 10×10, 10×10, 12×8 est une hausse (charge d'abord, règle du 13/08/2026). */
+function comparable(a, b) {
+  const [ca, cb] = commonShapes(a, b);
+  return [{ ...ca, top: sessionShape(a).top }, { ...cb, top: sessionShape(b).top }];
+}
+const betterOn = (a, b) => !!a && !!b && shapeBetter(...comparable(a, b));
+const dropOn = (a, b, mode) => !!a && !!b && shapeDrop(...comparable(a, b), mode);
+
+/** Référence de plateau : les séries de `primary`, plus celles de `secondary` aux positions que
+ *  `primary` n'a pas (par jambe). Ainsi une séance plus courte qui progresse ne fait pas oublier la
+ *  3e série de la référence, et une 3e série faite pour la première fois y entre sans être un progrès. */
+function mergeRef(primary, secondary) {
+  const counts = legCounts(primary.series || []);
+  const seen = {};
+  const extra = (secondary.series || []).filter((s) => { const k = legKey(s); seen[k] = (seen[k] || 0) + 1; return seen[k] > (counts[k] || 0); });
+  return extra.length ? { ...primary, series: [...(primary.series || []), ...extra] } : primary;
+}
+
+/** Séances comparables à la dernière : celles du même type de séance quand l'exercice y a déjà été
+ *  fait au moins une fois avant ; sinon `null` (comparaison à la dernière fois, ailleurs). */
+function sameSessionType(list) {
+  const last = list[list.length - 1];
+  if (!last?.type) return null;
+  const same = list.filter((x) => x.type === last.type);
+  return same.length >= 2 ? same : null;
+}
+
 /** Tendance d'une liste de séances (la dernière en dernier) : « hausse » si la dernière progresse
- *  sur la précédente du même format (sans séance du même format : seulement si la charge monte),
- *  « baisse » si les deux dernières sont nettement en dessous de celle d'avant. */
+ *  sur la précédente du même type de séance, sur les séries en commun (jamais faite dans ce type :
+ *  sur la dernière fois ailleurs) ; « baisse » si les deux dernières de ce type sont nettement en
+ *  dessous de celle d'avant (20/12/2026). */
 export function sessionTrend(list, mode) {
   const n = list.length;
   if (n < 2) return "first";
-  if (isTimeMode(mode)) return trendOf(list.map((x) => x.best), mode);
-  const sh = list.map(sessionShape);
-  const last = sh[n - 1];
-  const ref = sh.slice(0, n - 1).reverse().find((x) => x.n === last.n);
-  if (ref ? shapeBetter(last, ref) : last.top > sh[n - 2].top) return "up";
-  if (n >= 3 && shapeDrop(sh[n - 1], sh[n - 3], mode) && shapeDrop(sh[n - 2], sh[n - 3], mode)) return "down";
+  const same = sameSessionType(list);
+  const h = same || list;
+  const m = h.length;
+  if (isTimeMode(mode)) {
+    if (same) return trendOf(h.map((x) => x.best), mode);
+    return beats(h[m - 1].best, h[m - 2].best, mode) ? "up" : "flat";
+  }
+  if (betterOn(h[m - 1], h[m - 2])) return "up";
+  if (same && m >= 3 && dropOn(h[m - 1], h[m - 3], mode) && dropOn(h[m - 2], h[m - 3], mode)) return "down";
   return "flat";
 }
 
@@ -394,7 +477,8 @@ function parseRepRange(r) {
 /**
  * Suggestion de progressive overload (viser le haut de la fourchette de reps, puis passer à
  * la charge supérieure) une fois qu'un plateau est détecté. Un plateau = au moins 4 séances
- * depuis la dernière qui a progressé à format égal (voir le calcul plus bas, 14/11/2026). La
+ * depuis la dernière qui a progressé dans le même type de séance (voir le calcul plus bas, 14/11
+ * puis 20/12/2026). La
  * durée réelle (`sessions`) est affichée dans le carnet pendant la séance (10/09/2026) et sur
  * la fiche Progression. La charge reste prioritaire (13/08/2026, ne pas rouvrir).
  *
@@ -433,14 +517,19 @@ export function progressiveOverloadSuggestion(sessions, nom) {
   // pas un plateau : elle repart comme nouvelle référence (8, 8, 6, 6 n'est pas un plateau).
   // 8, 7, 8, 7 à la même charge en reste un (09/11/2026). Une pause de plus de 8 semaines
   // repart de zéro (25/10/2026).
-  let start = 0, bestByN = {}, maxTop = -Infinity;
+  // 20/12/2026 (demande de Yoann) : la meilleure séance précédente est cherchée dans le MÊME TYPE DE
+  // SÉANCE (et non plus au même nombre de séries), comparée sur les séries en commun (`commonShapes`),
+  // comme la flèche hausse / stable / baisse.
+  let start = 0, bestByType = {}, maxTop = -Infinity;
   sessions.forEach((cur, i) => {
     const sh = sessionShape(cur);
-    if (i > 0 && daysBetween(sessions[i - 1].date, cur.date) > PLATEAU_GAP_DAYS) { bestByN = {}; maxTop = -Infinity; start = i; }
-    const ref = bestByN[sh.n];
-    const progress = sh.top > maxTop || shapeBetter(sh, ref);
-    const drop = !progress && shapeDrop(sh, ref, last.mode);
-    if (progress || drop || !ref) bestByN[sh.n] = sh;
+    if (i > 0 && daysBetween(sessions[i - 1].date, cur.date) > PLATEAU_GAP_DAYS) { bestByType = {}; maxTop = -Infinity; start = i; }
+    const key = cur.type ?? "";
+    const ref = bestByType[key];
+    const progress = sh.top > maxTop || betterOn(cur, ref);
+    const drop = !progress && dropOn(cur, ref, last.mode);
+    if (!ref) bestByType[key] = cur;
+    else bestByType[key] = progress || drop ? mergeRef(cur, ref) : mergeRef(ref, cur);
     if (progress || drop) start = i;
     maxTop = Math.max(maxTop, sh.top);
   });

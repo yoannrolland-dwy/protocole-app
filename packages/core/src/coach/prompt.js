@@ -191,7 +191,7 @@ export function buildCoachPrompt(data, note) {
   // n'envoie plus que la meilleure série par séance et la tendance qui en découle.
   // Le calcul vit dans `src/training.js` depuis V3 : l'écran de progression lit
   // exactement les mêmes fonctions, sur tout l'historique au lieu de 14 jours.
-  const exoProgressData = exoProgress(last14(training));
+  const exoProgressData = exoProgress(last14(training), { history: training }); // tendance sur tout l'historique (20/12/2026)
 
   // Séances non-muscu : durée et RPE suffisent, il n'y a pas de séries à analyser. Depuis le
   // 08/10/2026 (fin du suivi des blocs), `charge` = RPE × durée (sessionLoad.js) et `gene`
