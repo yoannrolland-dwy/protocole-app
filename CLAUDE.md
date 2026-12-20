@@ -58,10 +58,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.217.0 commitée (`79d1429`) sur la branche `worktree-retrait-jeffrey-integre` (dossier de travail
-  `.claude/worktrees/retrait-jeffrey-integre`), partie de `dev` à `865750c` : **pas encore sur `dev` ni poussée**.
-  Avant : v3.216.0 commitée et poussée sur `dev` (`b71e784`). `main` aligné sur `dev` le 20/12/2026 (`bbd1579`) ;
-  il ne déclenche plus rien et n'est mis à jour que sur demande de Yoann.
+- **Git** : v3.217.0 commitée et poussée sur `dev` (`79d1429`, doc `ecbde23`) le 20/12/2026 et installée ; rien
+  de mis de côté. `main` aligné sur `dev` le 20/12/2026 (`bbd1579`, v3.216.0) ; il ne déclenche plus rien et
+  n'est mis à jour que sur demande de Yoann.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
