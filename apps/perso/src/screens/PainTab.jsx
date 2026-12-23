@@ -5,8 +5,9 @@ import { useDayRollover } from "../lib/dayRollover.js";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine } from "recharts";
 import { Plus, Trash2 } from "lucide-react";
 import { HSR_TABLE, hsrForWeek } from "@rawcare/core/session/templates";
-import { C, today, fmt, upsert, lastN, daysBetween, Card, Label, Body, Empty, Btn, DateField, Pills, ScreenHeader, chartAxis, tooltipStyle, tooltipItemStyle } from "../design/compat.jsx";
+import { C, today, fmt, upsert, lastN, daysBetween, Card, Label, Body, Empty, Btn, DateField, Pills, chartAxis, tooltipStyle, tooltipItemStyle } from "../design/compat.jsx";
 import { sayStable } from "../lib/jeffrey.js";
+import { PainMornings } from "./douleurs/PainMornings.jsx";
 
 /* ============================================================
    TAB — DOULEURS (genou — le coude a été retiré le 05/09/2026)
@@ -32,7 +33,9 @@ const PAIN_ZONES = [
   },
 ];
 
-export function PainTab({ knee, save, hsrWeek }) {
+// `part` (piste B, lot 5, 23/12/2026) : « entry » = la saisie, ouverte dans Corps › Agir ; « view » =
+// courbes et historique, dans Corps › Analyser. Mêmes formulaire et calculs qu'avant.
+export function PainTab({ knee, painLog, save, hsrWeek, part }) {
   // Une seule zone désormais (genou) : plus de sélecteur de zone, `zone`/`log` sont fixes.
   const zone = PAIN_ZONES[0];
   const log = knee;
@@ -72,12 +75,43 @@ export function PainTab({ knee, save, hsrWeek }) {
   const data = lastN(log, 30).map((k) => ({ date: fmt(k.date), pain: k.pain, flag: k.baseline === false }));
   const curRow = hsrForWeek(hsrWeek);
 
+  if (part === "entry") return (
+    <div>
+        <div style={{ marginBottom: 10 }}><DateField value={date} onChange={pickDate} /></div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+          <Label>Douleur (0-10)</Label>
+          {pain == null && <span style={{ fontSize: 12, color: C.dim }}>choisis un chiffre pour enregistrer</span>}
+        </div>
+        <div role="group" aria-label="Douleur de 0 à 10" style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, marginBottom: 12 }}>
+          {[0,1,2,3,4,5,6,7,8,9,10].map((n) => {
+            const on = pain === n;
+            const col = n >= 6 ? C.danger : n >= 4 ? "#e8a33d" : C.accent;
+            return (
+              <button key={n} type="button" className="p-tap" onClick={() => setPain(n)} aria-pressed={on} aria-label={`Douleur ${n} sur 10`} style={{
+                minHeight: 48, borderRadius: 10, fontFamily: C.mono, fontSize: 18, fontWeight: 700,
+                background: on ? col : C.card, color: on ? "#000" : C.text2,
+                border: `1.5px solid ${on ? col : C.border}`,
+              }}>{n}</button>
+            );
+          })}
+        </div>
+        <Label style={{ marginBottom: 6 }}>Retour à la base sous 24 h ?</Label>
+        <Pills options={[{ key: true, label: "Oui" }, { key: false, label: "Non" }]} value={baseline} onChange={setBaseline} small />
+        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+          <Btn variant="primary" onClick={add} disabled={pain == null} style={{ flex: 1 }}><Plus size={14} style={{ display: "inline", marginRight: 4 }} />Enregistrer</Btn>
+          {log.some((k) => k.date === date) && (
+            <Btn variant="danger" aria-label="Supprimer l'entrée de ce jour" onClick={() => save.knee(log.filter((k) => k.date !== date))}><Trash2 size={18} aria-hidden="true" /></Btn>
+          )}
+        </div>
+    </div>
+  );
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <ScreenHeader subtitle={zone.sub} />
+      <PainMornings painLog={painLog} knee={knee} />
 
       <Card>
-        <Label style={{ marginBottom: 8 }}>Douleur · 30 jours</Label>
+        <Label style={{ marginBottom: 8 }}>Genou · 30 derniers relevés</Label>
         {data.length ? (
           <div style={{ height: 140 }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -112,35 +146,6 @@ export function PainTab({ knee, save, hsrWeek }) {
           </Body>
         </Card>
       )}
-
-      <Card>
-        <div style={{ marginBottom: 10 }}><DateField value={date} onChange={pickDate} /></div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
-          <Label>Douleur (0-10)</Label>
-          {pain == null && <span style={{ fontSize: 12, color: C.dim }}>choisis un chiffre pour enregistrer</span>}
-        </div>
-        <div role="group" aria-label="Douleur de 0 à 10" style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, marginBottom: 12 }}>
-          {[0,1,2,3,4,5,6,7,8,9,10].map((n) => {
-            const on = pain === n;
-            const col = n >= 6 ? C.danger : n >= 4 ? "#e8a33d" : C.accent;
-            return (
-              <button key={n} type="button" className="p-tap" onClick={() => setPain(n)} aria-pressed={on} aria-label={`Douleur ${n} sur 10`} style={{
-                minHeight: 48, borderRadius: 10, fontFamily: C.mono, fontSize: 18, fontWeight: 700,
-                background: on ? col : C.card, color: on ? "#000" : C.text2,
-                border: `1.5px solid ${on ? col : C.border}`,
-              }}>{n}</button>
-            );
-          })}
-        </div>
-        <Label style={{ marginBottom: 6 }}>Retour à la base sous 24 h ?</Label>
-        <Pills options={[{ key: true, label: "Oui" }, { key: false, label: "Non" }]} value={baseline} onChange={setBaseline} small />
-        <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-          <Btn variant="primary" onClick={add} disabled={pain == null} style={{ flex: 1 }}><Plus size={14} style={{ display: "inline", marginRight: 4 }} />Enregistrer</Btn>
-          {log.some((k) => k.date === date) && (
-            <Btn variant="danger" aria-label="Supprimer l'entrée de ce jour" onClick={() => save.knee(log.filter((k) => k.date !== date))}><Trash2 size={18} aria-hidden="true" /></Btn>
-          )}
-        </div>
-      </Card>
 
       {/* Table HSR — genou uniquement */}
       {zone.hsr && (

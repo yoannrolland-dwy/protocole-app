@@ -43,7 +43,9 @@ function EnergyScoreCard({ energy }) {
   );
 }
 
-export function SleepTab({ sleep, rhr, steps, naps, save }) {
+// `part` (piste B, lot 5, 23/12/2026) : « entry » = la saisie, ouverte dans Corps › Agir ; « view » =
+// courbes et historique, dans Corps › Analyser. Mêmes formulaire et calculs qu'avant.
+export function SleepTab({ sleep, rhr, steps, naps, save, part }) {
   const [date, setDate] = useState(today());
   const cur = sleep.find((s) => s.date === date);
   const initH = lastN(sleep, 1)[0]?.hours ?? 7.5;
@@ -78,6 +80,37 @@ export function SleepTab({ sleep, rhr, steps, naps, save }) {
   // Sieste du jour (23/09/2026) : affichée à titre informatif à côté du vrai sommeil, jamais
   // fusionnée dedans — voir le commentaire sur `naps` plus haut.
   const todayNap = naps.find((n) => n.date === today());
+
+  if (part === "entry") return (
+    <div>
+        <div style={{ marginBottom: 10 }}><DateField value={date} onChange={pickDate} /></div>
+        {isSynced ? (
+          <SyncedBanner onCorrect={() => setForceManual(true)} />
+        ) : (
+          <>
+            {/* Heures et minutes l'une sous l'autre (27/10/2026) : côte à côte, leurs −/+ de 52 px ne
+                tenaient plus sur une ligne avec la police d'Android agrandie. */}
+            <div style={{ display: "grid", gap: 10 }}>
+              <Field label="Heures"><Stepper value={h} set={setH} step={1} min={0} max={16} int /></Field>
+              <Field label="Minutes"><Stepper value={min} set={setMin} step={5} min={0} max={59} int /></Field>
+            </div>
+            <div style={{ textAlign: "center", fontSize: 12, color: C.accent, marginTop: 8, fontWeight: 700, fontFamily: C.mono }}>soit {fmtHM(h + min / 60)}</div>
+            <div style={{ marginTop: 12 }}>
+              <Field label="Qualité">
+                <Pills options={[1, 2, 3, 4].map((n) => ({ key: n, label: "★".repeat(n) }))} value={quality} onChange={setQuality} small />
+              </Field>
+              <Body style={{ fontSize: 12, color: C.dim, marginTop: 4 }}>★ Attention requise · ★★ Correct · ★★★ Bon · ★★★★ Excellent</Body>
+            </div>
+            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <Btn variant="primary" onClick={add} style={{ flex: 1 }}><Plus size={14} style={{ display: "inline", marginRight: 4 }} />Enregistrer</Btn>
+              {sleep.some((s) => s.date === date) && (
+                <Btn variant="danger" aria-label="Supprimer l'entrée de ce jour" onClick={() => save.sleep(sleep.filter((s) => s.date !== date))}><Trash2 size={18} aria-hidden="true" /></Btn>
+              )}
+            </div>
+          </>
+        )}
+    </div>
+  );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -127,35 +160,6 @@ export function SleepTab({ sleep, rhr, steps, naps, save }) {
           <div style={{ fontFamily: C.mono, fontSize: 20, fontWeight: 800, color: C.text, marginTop: 3 }}>{quality7 != null ? `${round(quality7, 1)}/4` : "—"}</div>
         </div>
       </div>
-
-      <Card>
-        <div style={{ marginBottom: 10 }}><DateField value={date} onChange={pickDate} /></div>
-        {isSynced ? (
-          <SyncedBanner onCorrect={() => setForceManual(true)} />
-        ) : (
-          <>
-            {/* Heures et minutes l'une sous l'autre (27/10/2026) : côte à côte, leurs −/+ de 52 px ne
-                tenaient plus sur une ligne avec la police d'Android agrandie. */}
-            <div style={{ display: "grid", gap: 10 }}>
-              <Field label="Heures"><Stepper value={h} set={setH} step={1} min={0} max={16} int /></Field>
-              <Field label="Minutes"><Stepper value={min} set={setMin} step={5} min={0} max={59} int /></Field>
-            </div>
-            <div style={{ textAlign: "center", fontSize: 12, color: C.accent, marginTop: 8, fontWeight: 700, fontFamily: C.mono }}>soit {fmtHM(h + min / 60)}</div>
-            <div style={{ marginTop: 12 }}>
-              <Field label="Qualité">
-                <Pills options={[1, 2, 3, 4].map((n) => ({ key: n, label: "★".repeat(n) }))} value={quality} onChange={setQuality} small />
-              </Field>
-              <Body style={{ fontSize: 12, color: C.dim, marginTop: 4 }}>★ Attention requise · ★★ Correct · ★★★ Bon · ★★★★ Excellent</Body>
-            </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <Btn variant="primary" onClick={add} style={{ flex: 1 }}><Plus size={14} style={{ display: "inline", marginRight: 4 }} />Enregistrer</Btn>
-              {sleep.some((s) => s.date === date) && (
-                <Btn variant="danger" aria-label="Supprimer l'entrée de ce jour" onClick={() => save.sleep(sleep.filter((s) => s.date !== date))}><Trash2 size={18} aria-hidden="true" /></Btn>
-              )}
-            </div>
-          </>
-        )}
-      </Card>
 
       <Card>
         <Label style={{ marginBottom: 8 }}>Sommeil · 21 jours</Label>

@@ -75,9 +75,9 @@ export function StrengthCard({ training, weight }) {
         );
       }) : <Body style={{ fontSize: 13, color: C.dim }}>{sayStable("noStrength")}</Body>}
       <Body style={{ fontSize: 12, color: C.dim, marginTop: 8 }}>
-        100 = vos 4 premières semaines sur chaque exercice. Force brute : 1RM estimé (Epley, reps + RIR, séries de 12 au plus),
-        comparé à vous-même, donc taille et leviers s'annulent. Relatif : ramené à votre poids (poids^0,67) — il monte aussi
-        quand vous séchez. Quadriceps non compté : ses exercices suivent le protocole du genou.
+        100 = tes 4 premières semaines sur chaque exercice. Force brute : 1RM estimé (Epley, reps + RIR, séries de 12 au plus),
+        comparé à toi-même, donc taille et leviers s'annulent. Relatif : ramené à ton poids (poids^0,67) — il monte aussi
+        quand tu sèches. Quadriceps non compté : ses exercices suivent le protocole du genou.
       </Body>
     </Card>
   );

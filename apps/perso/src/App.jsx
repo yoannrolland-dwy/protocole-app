@@ -44,6 +44,7 @@ import { StepsTab } from "./screens/StepsTab.jsx";
 import { TrainTab } from "./screens/train/TrainTab.jsx";
 import { PainTab } from "./screens/PainTab.jsx";
 import { CorpsTab } from "./screens/CorpsTab.jsx";
+import { CorpsToday } from "./screens/CorpsToday.jsx";
 import { TabBar, TABS } from "./components/TabBar.jsx";
 import { resolveScreen } from "./lib/navigation.js";
 import { AppHeader } from "./components/AppHeader.jsx";
@@ -64,7 +65,7 @@ export default function App({ silent = false } = {}) {
   const [tab, setTab] = useState("dash");
   // U3 étape 1 (25/10/2026) : Poids, Énergie, Pas et Genou vivent dans l'onglet « Corps ».
   // Le dernier sous-onglet ouvert est retenu pendant la session (pas sauvegardé).
-  const [corpsSub, setCorpsSub] = useState("weight");
+  const [corpsSub, setCorpsSub] = useState("saisie");
   // Les écrans (tuiles du tableau de bord…) appellent encore les anciennes clés d'onglet
   // ("weight", "sleep"…), comme le widget : `goTo` les envoie sur le bon écran (lib/navigation.js).
   const [nutritionAsk, setNutritionAsk] = useState(null); // { sub } : page de Nutrition demandée
@@ -683,14 +684,15 @@ export default function App({ silent = false } = {}) {
             {tab === "dash" && <Dashboard {...{ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, lastCloudBackup: lastOffPhone, basketSchedule, planFor: planForDate(basketSchedule), palier: palierWeekly, onApplyPalier: applyPalier, saveKnee: save.knee, painLog, savePain: save.pain, hsrWeek, onStart: startSession }} setTab={goTo} openSettings={() => setShowSettings(true)} />}
             {tab === "corps" && (
               <CorpsTab sub={corpsSub} onSub={setCorpsSub}>
+                {corpsSub === "saisie" && <CorpsToday {...{ weight, sleep, rhr, naps, steps, knee, painLog, targets, phase, save, hsrWeek }} />}
                 {corpsSub === "weight" && <WeightTab {...{ weight, targets, save, phase }} />}
                 {corpsSub === "sleep" && <SleepTab {...{ sleep, rhr, steps, naps, save }} />}
                 {corpsSub === "steps" && <StepsTab {...{ steps, save }} />}
-                {corpsSub === "pain" && <PainTab {...{ knee, save, hsrWeek }} />}
+                {corpsSub === "pain" && <PainTab {...{ knee, painLog, save, hsrWeek }} />}
               </CorpsTab>
             )}
             {tab === "train" && <TrainTab {...{ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick }} onStartConsumed={() => setStartType(null)} />}
-            {tab === "macro" && <NutritionTab targetsFor={(d) => targetsForDate(d, targets)} {...{ macros, save, training, ai, targets, weight, phase }} ask={nutritionAsk} onAsked={() => setNutritionAsk(null)} />}
+            {tab === "macro" && <NutritionTab targetsFor={(d) => targetsForDate(d, targets)} {...{ macros, save, training, ai, targets, weight, phase, palier: palierWeekly, onApplyPalier: applyPalier }} ask={nutritionAsk} onAsked={() => setNutritionAsk(null)} />}
           </>
         )}
       </main>

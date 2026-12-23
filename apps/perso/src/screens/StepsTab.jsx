@@ -10,7 +10,9 @@ import { progressColor } from "../lib/progress.js";
 import { SyncedBanner } from "../components/SyncedBanner.jsx";
 import { sayStable } from "../lib/jeffrey.js";
 
-export function StepsTab({ steps, save }) {
+// `part` (piste B, lot 5, 23/12/2026) : « entry » = la saisie, ouverte dans Corps › Agir ; « view » =
+// courbes et historique, dans Corps › Analyser. Mêmes formulaire et calculs qu'avant.
+export function StepsTab({ steps, save, part }) {
   const [date, setDate] = useState(today());
   const cur = steps.find((s) => s.date === date);
   const [n, setN] = useState(cur?.count ?? 0);
@@ -24,30 +26,8 @@ export function StepsTab({ steps, save }) {
   const avg7 = avg(last7.map((s) => s.count));
   const data = lastN(steps, 21).map((s) => ({ date: fmt(s.date), count: s.count }));
 
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-
-      <Card style={{ padding: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <Label style={{ fontSize: 12, letterSpacing: 1.5 }}>{date === today() ? "Aujourd'hui" : fmt(date)}</Label>
-          <span style={{ fontSize: 13, color: C.muted, fontWeight: 700 }}>cible {STEPS_TARGET.toLocaleString("fr-FR")}</span>
-        </div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "6px 0 10px" }}>
-          <span style={{ fontFamily: C.mono, fontSize: 38, fontWeight: 800, color: n >= STEPS_TARGET ? C.over : C.text }}>{n.toLocaleString("fr-FR")}</span>
-        </div>
-        <div style={{ background: C.bg, borderRadius: 6, height: 8, overflow: "hidden" }}>
-          <div style={{ background: progressColor(n, STEPS_TARGET, "goal"), width: `${Math.min(100, (n / STEPS_TARGET) * 100)}%`, height: "100%" }} />
-        </div>
-      </Card>
-
-      <div style={{ background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
-        <Label>Moy. 7j</Label>
-        <div style={{ fontFamily: C.mono, fontSize: 20, fontWeight: 800, color: C.text, marginTop: 3 }}>
-          {avg7 != null ? Math.round(avg7).toLocaleString("fr-FR") : "—"}
-        </div>
-      </div>
-
-      <Card>
+  if (part === "entry") return (
+    <div>
         <div style={{ marginBottom: 10 }}><DateField value={date} onChange={pickDate} /></div>
         {isSynced ? (
           <SyncedBanner onCorrect={() => setForceManual(true)} />
@@ -62,7 +42,33 @@ export function StepsTab({ steps, save }) {
             </div>
           </>
         )}
+    </div>
+  );
+
+  // La vue montre toujours aujourd'hui, tel qu'enregistré.
+  const shown = steps.find((s) => s.date === today())?.count ?? 0;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+
+      <Card style={{ padding: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+          <Label style={{ fontSize: 12, letterSpacing: 1.5 }}>Aujourd'hui</Label>
+          <span style={{ fontSize: 13, color: C.muted, fontWeight: 700 }}>cible {STEPS_TARGET.toLocaleString("fr-FR")}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "6px 0 10px" }}>
+          <span style={{ fontFamily: C.mono, fontSize: 38, fontWeight: 800, color: shown >= STEPS_TARGET ? C.over : C.text }}>{shown.toLocaleString("fr-FR")}</span>
+        </div>
+        <div style={{ background: C.bg, borderRadius: 6, height: 8, overflow: "hidden" }}>
+          <div style={{ background: progressColor(shown, STEPS_TARGET, "goal"), width: `${Math.min(100, (shown / STEPS_TARGET) * 100)}%`, height: "100%" }} />
+        </div>
       </Card>
+
+      <div style={{ background: C.card, border: `1.5px solid ${C.border}`, borderRadius: 10, padding: 12 }}>
+        <Label>Moy. 7j</Label>
+        <div style={{ fontFamily: C.mono, fontSize: 20, fontWeight: 800, color: C.text, marginTop: 3 }}>
+          {avg7 != null ? Math.round(avg7).toLocaleString("fr-FR") : "—"}
+        </div>
+      </div>
 
       <Card>
         <Label style={{ marginBottom: 8 }}>Pas · 21 jours</Label>

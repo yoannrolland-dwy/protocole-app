@@ -13,6 +13,7 @@ import { restTimer } from "../../lib/restTimer.js";
 import { clearAppNotifications } from "../../timerNotify.js";
 import { sameSession, upsertSession } from "../../lib/trainingEdit.js";
 import { ProgressScreen } from "./ProgressScreen.jsx";
+import { TrainReview } from "./TrainReview.jsx";
 import { GeneField } from "./GeneField.jsx";
 import { VolumeCard } from "./VolumeCard.jsx";
 import { StrengthCard } from "./StrengthCard.jsx";
@@ -21,8 +22,8 @@ import { sayStable } from "../../lib/jeffrey.js";
 import { Faces } from "../../components/Faces.jsx";
 import { TRAIN_SUBS } from "../../lib/navigation.js";
 
-// Deux faces (piste B, lot 1, 23/12/2026) : Agir (la séance) et Analyser (Progrès, Force, Journal,
-// Repères), listées dans lib/navigation.js. La dernière page ouverte est retenue pendant la session ;
+// Deux faces (piste B, 23/12/2026) : Agir (la séance) et Analyser (TrainReview, puis Progrès, Force,
+// Journal et Repères derrière une ligne), listées dans lib/navigation.js. La dernière page ouverte est retenue pendant la session ;
 // une séance en cours, « Démarrer » ou une séance rouverte ramène sur Agir.
 let lastTrainTab = "seance";
 
@@ -39,7 +40,7 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, pa
   const [draft0] = useState(() => getSync("trainingDraft", null));
   const [open, setOpen] = useState(() => (draft0?.type && TEMPLATES[draft0.type]) ? draft0.type : null);
   const [sub, setSubState] = useState(() => (draft0?.type || startType ? "seance" : lastTrainTab));
-  const setSub = (k) => { lastTrainTab = k; setSubState(k); };
+  const setSub = (k) => { lastTrainTab = k; setSubState(k); document.querySelector("main")?.scrollTo(0, 0); };
   const [date, setDate] = useState(() => draft0?.date ?? today());
   const [startTime, setStartTime] = useState(() => draft0?.start ?? new Date().toTimeString().slice(0, 5));
   const [duration, setDuration] = useState(() => draft0?.duration ?? 60);
@@ -187,6 +188,14 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, pa
 
   const tabs = <Faces label="Séance" subs={TRAIN_SUBS} value={sub} onChange={setSub} />;
 
+  if (sub === "bilan") {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {tabs}
+        <TrainReview training={training} onOpen={setSub} />
+      </div>
+    );
+  }
   if (sub === "progression") {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

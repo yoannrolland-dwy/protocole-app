@@ -12,12 +12,12 @@
 // modifiable au clavier numérique (Entrée = Enregistrer).
 
 import React, { useState, useMemo, useEffect, useRef } from "react";
-import { Plus, Trash2, ChevronDown, ChevronRight, ChevronLeft, Droplet, Zap, Copy, Search, Check, History, ScanBarcode, Camera } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronRight, ChevronLeft, Droplet, Search, Check, History, ScanBarcode, Camera, Ellipsis } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { today, fmt, longDate, upsert, shiftDateKey } from "../ui.jsx";
 import { T, COLORS } from "../design/tokens.js";
 import { progressColor, MACRO_KIND } from "../lib/progress.js";
-import { Panel, Eyebrow, Button, IconButton, Chip, NumberField } from "../design/primitives.jsx";
+import { Panel, Eyebrow, Button, IconButton, Chip, NumberField, LinkRow, Sheet } from "../design/primitives.jsx";
 import {
   MEALS, useFoodLog, makeEntry, amounts, entriesFor, totals, isQuickRef, newQuickRef,
   copySourceCandidates, copyEntries, syncMacroLog, suggestions, pinsForMeal, mutedForMeal, allMealPins, alcoholOf,
@@ -28,21 +28,32 @@ import FoodsPanel from "./FoodsPanel.jsx";
 import { Faces } from "../components/Faces.jsx";
 import { TABBAR_H } from "../components/TabBar.jsx";
 import { NUTRITION_SUBS, faceOf } from "../lib/navigation.js";
+import { mealNow } from "../lib/mealNow.js";
+import { BalanceView } from "./BalanceView.jsx";
 import { DepenseView, CaloriesView } from "../screens/perf/PerformanceTab.jsx";
 import { say, sayStable } from "../lib/jeffrey.js";
 import { waterTargetFor } from "@rawcare/core/targets";
 
 // Cibles PROTOCOLE (protein/carbs/fat/fiber) → noms internes du module (prot/gluc/lip/fib).
 const TARGET_KEY = { prot: "protein", gluc: "carbs", lip: "fat", fib: "fiber" };
-const MACRO_SHORT = { prot: "Prot", gluc: "Gluc", lip: "Lip", fib: "Fib" };
+const MACRO_NAME = { prot: "Protéines", gluc: "Glucides", lip: "Lipides", fib: "Fibres" };
+const HABITS_SHOWN = 4;
+const ADD_BAR_H = 68;
 
-// Deux faces (piste B, lot 1, 23/12/2026) : Agir (Journal, Recettes, Aliments) et Analyser (Dépense,
-// Calories : l'ancien onglet Analyse). La dernière page ouverte est retenue pendant la session.
+// Deux faces (piste B, 23/12/2026) : Agir (le journal ; Recettes et Mes aliments s'ouvrent par
+// « Autres façons d'ajouter ») et Analyser (BalanceView, puis Dépense et Calories en détail). La
+// dernière page ouverte est retenue pendant la session.
+//
+// Journal refait au lot 4 : ce qu'il reste en grand, UN repas ouvert (lib/mealNow.js), les autres en
+// une ligne, et la barre d'ajout sous le pouce, qui ajoute toujours au repas ouvert.
 let lastNutritionTab = "journal";
 
 const n0 = (x) => Math.round(x);
 const n1 = (x) => Math.round(x * 10) / 10;
 const mono = { fontFamily: T.f.num, fontVariantNumeric: "tabular-nums" };
+
+const roundBtn = { borderRadius: "var(--r-pill)", background: T.c.raised, color: T.c.text, borderColor: "transparent" };
+const sheetRow = { background: T.c.raised, borderRadius: "var(--r-md)" };
 
 function Bar({ pct, color = T.c.accent, h = 6 }) {
   return (
@@ -228,7 +239,7 @@ function UndoBar({ undo, onUndo }) {
   return (
     <div role="status" style={{
       position: "fixed", left: 12, right: 12, zIndex: 40,
-      bottom: `calc(${TABBAR_H}px + 8px + var(--session-bar-h, 0px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
+      bottom: `calc(${TABBAR_H + ADD_BAR_H}px + 8px + var(--session-bar-h, 0px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
       display: "flex", alignItems: "center", gap: 10, padding: "6px 6px 6px 14px",
       background: T.c.raised, border: `1px solid ${T.c.accent}`, borderRadius: 14,
       boxShadow: "0 8px 24px rgba(0,0,0,.5)", fontFamily: T.f.body,
@@ -240,7 +251,7 @@ function UndoBar({ undo, onUndo }) {
   );
 }
 
-export default function NutritionTab({ targetsFor, macros, save, training, ai, targets, weight, phase, ask, onAsked }) {
+export default function NutritionTab({ targetsFor, macros, save, training, ai, targets, weight, phase, palier, onApplyPalier, ask, onAsked }) {
   const [date, setDate] = useState(today());
   const [sub, setSubState] = useState(ask?.sub ?? lastNutritionTab);
   const setSub = (k) => { lastNutritionTab = k; setSubState(k); };
@@ -259,6 +270,9 @@ export default function NutritionTab({ targetsFor, macros, save, training, ai, t
   const [copyMeal, setCopyMeal] = useState(null);
   const [yesterdayMeal, setYesterdayMeal] = useState(null);
   const [duplicating, setDuplicating] = useState(false);
+  const [more, setMore] = useState(false); // feuille « Autres façons d'ajouter »
+  const [picked, setPicked] = useState(null); // repas ouvert à la main, pour le jour affiché
+  const [allHabits, setAllHabits] = useState(false);
   const [undo, setUndo] = useState(null); // { ids, text }
   const undoTimer = useRef(null);
   const food = useFoodLog();
@@ -419,13 +433,23 @@ export default function NutritionTab({ targetsFor, macros, save, training, ai, t
   const dayName = diff === 0 ? "Aujourd'hui" : diff === -1 ? "Hier" : diff === 1 ? "Demain"
     : diff < 0 ? `Il y a ${-diff} jours` : `Dans ${diff} jours`;
 
+  // Le repas ouvert : celui touché, sinon celui du moment.
+  const hm = new Date().toTimeString().slice(0, 5);
+  const current = picked?.date === date ? picked.key : mealNow({ hm, isToday: diff === 0, filled: dayEntries.map((e) => e.meal) });
+  const toMeal = () => setTimeout(() => document.querySelector(`section[aria-label="${meal.label}"]`)?.scrollIntoView({ block: "center" }), 50);
+  const openMealRow = (key) => { setPicked({ date, key }); setCopyMeal(null); setYesterdayMeal(null); setAllHabits(false); };
+  const meal = MEALS.find((m) => m.key === current);
+  const inMeal = meal.label.toLowerCase();
+  const yCurrent = yesterdayEntries.filter((e) => e.meal === current);
+
   return (
     // `minmax(0, 1fr)` (27/10/2026) : une ligne trop large ne peut plus élargir tout l'écran
     // (défilement horizontal constaté avec la police d'Android agrandie).
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, fontFamily: T.f.body, color: T.c.text }}>
 
-      <Faces label="Nutrition" subs={NUTRITION_SUBS} value={sub} onChange={setSub} sticky />
+      <Faces label="Nutrition" subs={NUTRITION_SUBS} value={sub} onChange={(k) => { setSub(k); document.querySelector("main")?.scrollTo(0, 0); }} />
 
+      {sub === "bilan" && <BalanceView {...{ macros, targets, weight, phase, palier, onApplyPalier }} onOpen={(k) => { setSub(k); document.querySelector("main")?.scrollTo(0, 0); }} />}
       {sub === "depense" && <DepenseView macros={macros} targets={targets} weight={weight} phase={phase} />}
       {sub === "calories" && <CaloriesView macros={macros} targets={targets} />}
 
@@ -471,46 +495,107 @@ export default function NutritionTab({ targetsFor, macros, save, training, ai, t
         );
       })()}
 
-      {/* Calories du jour + reste à consommer : c'est l'information qu'on vient chercher
-          en premier quand on ouvre l'app avant un repas. Les 4 macros dans la même carte. */}
-      <Panel>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 8 }}>
-          <div>
-            <Eyebrow>Calories</Eyebrow>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
-              <span style={{ ...mono, fontSize: 34, fontWeight: 700, letterSpacing: "-0.02em" }}>{n0(t.kcal)}</span>
-              <span style={{ ...mono, fontSize: 14, color: T.c.text2 }}>/ {kcalTarget}</span>
-            </div>
-          </div>
-          <div style={{ textAlign: "right" }}>
-            <Eyebrow>{left >= 0 ? "Il reste" : "Dépassement"}</Eyebrow>
-            <div style={{ ...mono, fontSize: 22, fontWeight: 700, marginTop: 4, color: kcalColor }}>
-              {left >= 0 ? "" : "+"}{n0(Math.abs(left))}
-            </div>
+      {/* Ce qu'il reste : l'information qu'on vient chercher en ouvrant l'app avant un repas. */}
+      <section aria-label="Calories du jour" style={{ display: "grid", gap: 10, padding: "4px 2px 2px" }}>
+        <div>
+          <div style={{ ...mono, fontSize: "var(--t-giant)", fontWeight: 700, letterSpacing: "-0.06em", lineHeight: 1, color: left < 0 ? kcalColor : T.c.text }}>{n0(Math.abs(left)).toLocaleString("fr-FR")}</div>
+          <div style={{ fontSize: 16, color: T.c.text2, marginTop: 6 }}>
+            {left >= 0 ? "kcal restantes" : "kcal au-dessus de la cible"} · <span style={mono}>{n0(t.kcal).toLocaleString("fr-FR")}</span> sur <span style={mono}>{kcalTarget.toLocaleString("fr-FR")}</span>
           </div>
         </div>
         <Bar pct={(t.kcal / kcalTarget) * 100} color={kcalColor} h={8} />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px 16px" }}>
           {["prot", "gluc", "lip", "fib"].map((m) => {
             const target = tg[TARGET_KEY[m]];
             // Protéines/fibres : bleu une fois la cible atteinte ; glucides/lipides : orange puis
             // rouge au-delà (lib/progress.js, même règle partout).
             const col = progressColor(t[m], target, MACRO_KIND[m]);
             return (
-              <div key={m} style={{ display: "grid", gap: 4, minWidth: 0 }}>
-                <Eyebrow>{MACRO_SHORT[m]}</Eyebrow>
-                <div style={{ ...mono, fontSize: 17, fontWeight: 700, whiteSpace: "nowrap", color: col === COLORS.accent ? T.c.text : col }}>
-                  {n0(t[m])}
-                  {/* Une donnée absente de la table ne doit pas se cacher derrière un total d'apparence exacte. */}
-                  {t.missing[m] > 0 && <span style={{ fontSize: 13, color: T.c.muted }} title={`${t.missing[m]} aliment(s) sans cette donnée`}>+?</span>}
+              <div key={m} style={{ display: "grid", gap: 5, minWidth: 0 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 6, fontSize: 14, color: T.c.text2 }}>
+                  <span>{MACRO_NAME[m]}</span>
+                  <span style={{ ...mono, whiteSpace: "nowrap" }}>
+                    <b style={{ color: col === COLORS.accent ? T.c.text : col }}>{n0(t[m])}</b>
+                    {/* Une donnée absente de la table ne doit pas se cacher derrière un total d'apparence exacte. */}
+                    {t.missing[m] > 0 && <span title={`${t.missing[m]} aliment(s) sans cette donnée`}>+?</span>}
+                    <span style={{ fontSize: 13 }}>/{target}</span>
+                  </span>
                 </div>
-                <div style={{ ...mono, fontSize: 13, color: T.c.muted }}>/ {target} g</div>
                 <Bar pct={target ? (t[m] / target) * 100 : 0} color={col} />
               </div>
             );
           })}
         </div>
-      </Panel>
+      </section>
+
+      {/* Le repas ouvert */}
+      {(() => {
+        const entries = dayEntries.filter((e) => e.meal === current);
+        const mt = totals(entries);
+        // 8 habituels de CE repas (3 jusqu'au 31/10/2026), même classement que la recherche, sans ceux
+        // déjà présents dans le repas du jour affiché ; quatre visibles, le reste à une touche.
+        const present = new Set(entries.map((e) => e.ref));
+        const habits = suggestions(food.log, { meal: current, pins: pinsForMeal(food.mealPins, current), muted: mutedForMeal(food.mealMuted, current), date })
+          .filter((s) => !present.has(s.ref)).slice(0, 8);
+        const shown = allHabits ? habits : habits.slice(0, HABITS_SHOWN);
+        const panelOpen = copyMeal === current || yesterdayMeal === current;
+        return (
+          <Panel aria-label={meal.label}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <h2 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: "-0.02em" }}>{meal.label}</h2>
+              <span style={{ ...mono, fontSize: 16, fontWeight: 700, color: entries.length ? T.c.accent : T.c.muted }}>
+                {entries.length ? `${n0(mt.kcal)} kcal` : "vide"}
+              </span>
+            </div>
+            {entries.length > 0 && (
+              <div style={{ ...mono, display: "flex", flexWrap: "wrap", columnGap: 12, fontSize: 13, color: T.c.text2, marginTop: -8 }}>
+                <span>P{n1(mt.prot)}</span><span>G{n1(mt.gluc)}</span><span>L{n1(mt.lip)}</span><span>Fib{n1(mt.fib)}</span>
+              </div>
+            )}
+            {entries.length > 0 && (
+              <div>
+                {entries.map((e) => (
+                  <EntryRow key={e.id} e={e} onUpdate={food.update} onRemove={food.remove}
+                    corrected={!!food.overrides?.[e.ref]} />
+                ))}
+              </div>
+            )}
+
+            {copyMeal === current && (
+              <CopyPanel
+                candidates={copySourceCandidates(food.log, { meal: current, excludeDate: date })}
+                onPick={(d) => copyFrom(current, d)}
+                onClose={() => setCopyMeal(null)}
+              />
+            )}
+            {yesterdayMeal === current && (
+              <YesterdayPanel entries={yCurrent} onConfirm={(chosen) => addFromYesterday(current, chosen)} onClose={() => setYesterdayMeal(null)} />
+            )}
+
+            {!panelOpen && entries.length === 0 && yCurrent.length > 0 && (
+              <Button variant="plain" block onClick={() => { setYesterdayMeal(current); setCopyMeal(null); }}>
+                <History size={18} aria-hidden="true" />Comme hier
+              </Button>
+            )}
+            {!panelOpen && habits.length > 0 && (
+              <div role="group" aria-label={`Aliments habituels · ${meal.label}`} style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+                {shown.map((s) => (
+                  <button type="button" key={s.ref} className="p-tap" onClick={() => addHabit(current, s)} aria-label={`Ajouter ${s.name}, ${s.lastQ ?? 100} grammes`}
+                    style={{ minHeight: 58, padding: "8px 12px", borderRadius: "var(--r-md)", border: "none", background: T.c.raised, color: T.c.text, fontFamily: "inherit", textAlign: "left", display: "grid", gap: 2, alignContent: "center", minWidth: 0 }}>
+                    <span style={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{s.name}</span>
+                    <span style={{ ...mono, fontSize: 13, color: T.c.text2, display: "flex", alignItems: "center", gap: 4 }}><Plus size={14} color={T.c.accent} aria-hidden="true" />{s.lastQ ?? 100} g</span>
+                  </button>
+                ))}
+                {habits.length > shown.length && (
+                  <Button variant="plain" style={{ gridColumn: "1 / -1", background: "transparent", color: T.c.text2, fontSize: 14, minHeight: 48 }} onClick={() => setAllHabits(true)}>
+                    {habits.length - shown.length} autres habituels
+                  </Button>
+                )}
+              </div>
+            )}
+          </Panel>
+        );
+      })()}
 
       {/* Eau en une seule rangée (25/10/2026, « beaucoup trop grosse ») : valeur + barre fine à
           gauche, trois boutons compacts de 44 px à droite. Bleu une fois la cible atteinte. */}
@@ -532,109 +617,58 @@ export default function NutritionTab({ targetsFor, macros, save, training, ai, t
         </div>
       </Panel>
 
-      {MEALS.map((meal) => {
-        const entries = dayEntries.filter((e) => e.meal === meal.key);
-        const mt = totals(entries);
-        const yEntries = yesterdayEntries.filter((e) => e.meal === meal.key);
-        // 8 habituels de CE repas (3 jusqu'au 31/10/2026) (même classement que la recherche), sans ceux déjà
-        // présents dans le repas du jour affiché.
-        const present = new Set(entries.map((e) => e.ref));
-        const habits = suggestions(food.log, { meal: meal.key, pins: pinsForMeal(food.mealPins, meal.key), muted: mutedForMeal(food.mealMuted, meal.key), date })
-          .filter((s) => !present.has(s.ref)).slice(0, 8);
-        const panelOpen = copyMeal === meal.key || yesterdayMeal === meal.key;
-        return (
-          <Panel key={meal.key} aria-label={meal.label}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>{meal.label}</h2>
-              <span style={{ ...mono, fontSize: 15, fontWeight: 700, color: entries.length ? T.c.accent : T.c.muted }}>
-                {entries.length ? `${n0(mt.kcal)} kcal` : "—"}
-              </span>
-            </div>
-            {entries.length > 0 && (
-              <div style={{ ...mono, display: "flex", flexWrap: "wrap", columnGap: 12, fontSize: 13, color: T.c.text2, marginTop: -6 }}>
-                <span>P{n1(mt.prot)}</span><span>G{n1(mt.gluc)}</span><span>L{n1(mt.lip)}</span><span>Fib{n1(mt.fib)}</span>
-              </div>
-            )}
-            {entries.length > 0 && (
-              <div>
-                {entries.map((e) => (
-                  <EntryRow key={e.id} e={e} onUpdate={food.update} onRemove={food.remove}
-                    corrected={!!food.overrides?.[e.ref]} />
-                ))}
-              </div>
-            )}
-
-            {copyMeal === meal.key && (
-              <CopyPanel
-                candidates={copySourceCandidates(food.log, { meal: meal.key, excludeDate: date })}
-                onPick={(d) => copyFrom(meal.key, d)}
-                onClose={() => setCopyMeal(null)}
-              />
-            )}
-            {yesterdayMeal === meal.key && (
-              <YesterdayPanel entries={yEntries} onConfirm={(chosen) => addFromYesterday(meal.key, chosen)} onClose={() => setYesterdayMeal(null)} />
-            )}
-
-            {!panelOpen && (
-              <>
-                {/* Une seule ligne fine qui défile (26/10/2026, proposition A choisie par Yoann sur
-                    démo) : les grosses pastilles de 44 px sur deux lignes prenaient trop de place. */}
-                {(habits.length > 0 || (entries.length === 0 && yEntries.length > 0)) && (
-                  <div className="p-strip" role="group" aria-label={`Aliments habituels · ${meal.label}`} style={{ marginBlock: -6 }}>
-                    {entries.length === 0 && yEntries.length > 0 && (
-                      <button type="button" className="p-tap p-pill" onClick={() => { setYesterdayMeal(meal.key); setCopyMeal(null); }}>
-                        <span className="p-pill__face"><History size={14} color={T.c.accent} aria-hidden="true" />Comme hier</span>
-                      </button>
-                    )}
-                    {habits.map((s) => (
-                      <button type="button" key={s.ref} className="p-tap p-pill" onClick={() => addHabit(meal.key, s)} aria-label={`Ajouter ${s.name}, ${s.lastQ ?? 100} grammes`}>
-                        <span className="p-pill__face">
-                          <Plus size={14} color={T.c.accent} aria-hidden="true" />
-                          <span style={{ maxWidth: 150, overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</span>
-                          <span style={{ ...mono, fontSize: 12, color: T.c.text2 }}>{s.lastQ ?? 100} g</span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div style={{ display: "flex", gap: 6 }}>
-                  {/* Loupe seule (04/11/2026) : avec Scanner et Photo, le mot « Chercher » ne tient
-                      plus à 360 px ; le bouton reste le plus large de la rangée. */}
-                  <Button variant="outline" style={{ flex: 1, minWidth: 0, paddingInline: 8 }} aria-label={`Chercher un aliment · ${meal.label}`} onClick={() => openSheet(meal.key)}>
-                    <Search size={22} aria-hidden="true" />
-                  </Button>
-                  {Capacitor.isNativePlatform() && (
-                    <IconButton label={`Scanner un code-barres · ${meal.label}`} tone="accent" size={52} onClick={() => openSheet(meal.key, "scan")}>
-                      <ScanBarcode size={20} aria-hidden="true" />
-                    </IconButton>
-                  )}
-                  <IconButton label={`Photo d'un plat · ${meal.label}`} tone="accent" size={52} onClick={() => openSheet(meal.key, "photo")}>
-                    <Camera size={20} aria-hidden="true" />
-                  </IconButton>
-                  <IconButton label={`Macro rapide · ${meal.label}`} size={52} onClick={() => openSheet(meal.key, "quick")}>
-                    <Zap size={20} aria-hidden="true" />
-                  </IconButton>
-                  <IconButton label={`Copier ${meal.label} depuis un autre jour`} size={52} onClick={() => { setCopyMeal(meal.key); setYesterdayMeal(null); }}>
-                    <Copy size={20} aria-hidden="true" />
-                  </IconButton>
-                </div>
-              </>
-            )}
-          </Panel>
-        );
-      })}
+      {/* Les autres repas : une ligne chacun, toucher l'ouvre à la place du repas affiché. */}
+      <Panel aria-label="Autres repas" style={{ gap: 0, padding: "4px 16px" }}>
+        {MEALS.filter((m) => m.key !== current).map((m, k) => {
+          const entries = dayEntries.filter((e) => e.meal === m.key);
+          return (
+            <button key={m.key} type="button" className="p-tap" onClick={() => openMealRow(m.key)}
+              aria-label={`Ouvrir ${m.label}${entries.length ? `, ${n0(totals(entries).kcal)} kcal` : ", vide"}`}
+              style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: 0, background: "none", border: "none", borderTop: k ? `1px solid ${T.c.lineSoft}` : "none", color: T.c.text, fontFamily: "inherit", textAlign: "left" }}>
+              <span style={{ flex: 1, fontSize: 16, fontWeight: 600 }}>{m.label}</span>
+              {entries.length > 0
+                ? <><span className="p-sec">{entries.length} aliment{entries.length > 1 ? "s" : ""}</span><span style={{ ...mono, fontSize: 16, fontWeight: 700 }}>{n0(totals(entries).kcal)}</span></>
+                : <Plus size={20} color={T.c.text2} aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </Panel>
 
       {dayEntries.length === 0 && <div className="p-sec" style={{ textAlign: "center", padding: "8px 0" }}>{sayStable("noFoodDay")}</div>}
 
-      <Panel>
-        {duplicating ? (
-          <DuplicatePanel entries={dayEntries} date={date} onConfirm={duplicateTo} onClose={() => setDuplicating(false)} />
-        ) : (
-          <Button variant="plain" block onClick={() => setDuplicating(true)}>
-            <Copy size={18} aria-hidden="true" />Dupliquer cette journée vers un autre jour
-          </Button>
+      {/* Barre d'ajout, toujours sous le pouce : ajoute au repas ouvert. */}
+      <div role="group" aria-label={`Ajouter au ${inMeal}`} style={{
+        position: "sticky", bottom: -24, zIndex: 6, margin: "0 -16px -24px", padding: "12px 12px 8px", minHeight: ADD_BAR_H, boxSizing: "border-box",
+        display: "flex", alignItems: "center", gap: 8, background: `linear-gradient(180deg, transparent, ${T.c.bg} 28%)`,
+      }}>
+        <Button variant="primary" style={{ flex: 1, minWidth: 0, borderRadius: "var(--r-pill)", paddingInline: 12, justifyContent: "flex-start" }} aria-label={`Chercher un aliment · ${meal.label}`} onClick={() => openSheet(current)}>
+          <Search size={20} aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{Capacitor.isNativePlatform() ? meal.label : `Ajouter · ${meal.label}`}</span>
+        </Button>
+        {Capacitor.isNativePlatform() && (
+          <IconButton label={`Scanner un code-barres · ${meal.label}`} size={52} style={roundBtn} onClick={() => openSheet(current, "scan")}><ScanBarcode size={22} aria-hidden="true" /></IconButton>
         )}
-      </Panel>
+        <IconButton label={`Photo d'un plat · ${meal.label}`} size={52} style={roundBtn} onClick={() => openSheet(current, "photo")}><Camera size={22} aria-hidden="true" /></IconButton>
+        <IconButton label="Autres façons d'ajouter" size={52} style={roundBtn} onClick={() => setMore(true)}><Ellipsis size={22} aria-hidden="true" /></IconButton>
+      </div>
+
+      {more && (
+        <Sheet title={`Ajouter · ${meal.label}`} onClose={() => setMore(false)}>
+          <div style={{ display: "grid", gap: 8 }}>
+            {yCurrent.length > 0 && <LinkRow style={sheetRow} title="Comme hier" note={`${yCurrent.length} aliment${yCurrent.length > 1 ? "s" : ""} à cocher`} onClick={() => { setMore(false); setYesterdayMeal(current); setCopyMeal(null); toMeal(); }} />}
+            <LinkRow style={sheetRow} title="Macro rapide" note="Un nom et des macros, sans chercher" onClick={() => { setMore(false); openSheet(current, "quick"); }} />
+            <LinkRow style={sheetRow} title="Copier depuis un autre jour" note="Le même repas, un jour déjà rempli" onClick={() => { setMore(false); setCopyMeal(current); setYesterdayMeal(null); toMeal(); }} />
+            <LinkRow style={sheetRow} title="Mes recettes" note="Voir, modifier, ajouter une portion" onClick={() => { setMore(false); setSub("recettes"); document.querySelector("main")?.scrollTo(0, 0); }} />
+            <LinkRow style={sheetRow} title="Mes aliments" note="Épinglés, masqués, portions, valeurs corrigées" onClick={() => { setMore(false); setSub("aliments"); document.querySelector("main")?.scrollTo(0, 0); }} />
+            <LinkRow style={sheetRow} title="Dupliquer cette journée" note="Vers un autre jour" onClick={() => { setMore(false); setDuplicating(true); }} />
+          </div>
+        </Sheet>
+      )}
+      {duplicating && (
+        <Sheet title="Dupliquer cette journée" onClose={() => setDuplicating(false)}>
+          <DuplicatePanel entries={dayEntries} date={date} onConfirm={duplicateTo} onClose={() => setDuplicating(false)} />
+        </Sheet>
+      )}
 
       </>)}
 

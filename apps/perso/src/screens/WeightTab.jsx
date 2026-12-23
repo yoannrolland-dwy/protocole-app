@@ -13,7 +13,9 @@ import { sayStable } from "../lib/jeffrey.js";
 /* ============================================================
    TAB — POIDS
    ============================================================ */
-export function WeightTab({ weight, targets, save, phase }) {
+// `part` (piste B, lot 5, 23/12/2026) : « entry » = la saisie, ouverte dans Corps › Agir ; « view » =
+// courbes et historique, dans Corps › Analyser. Mêmes formulaire et calculs qu'avant.
+export function WeightTab({ weight, targets, save, phase, part }) {
   const tgtW = phaseTarget(phase, targets);
   // Recomposition (chantier R) : pas de cible, sous-titre et badge affichent la tendance 7 j.
   const wTrend = tgtW == null ? weightTrend7(weight, today()) : null;
@@ -30,6 +32,25 @@ export function WeightTab({ weight, targets, save, phase }) {
   const data = lastN(weight, 60).map((w) => ({ date: fmt(w.date), kg: w.kg }));
   const add = () => save.weight(upsert(weight, { date, kg: round(kg), source: "manual" }));
   const isSynced = cur?.source === "healthconnect" && !forceManual;
+
+  if (part === "entry") return (
+    <div>
+        <div style={{ marginBottom: 10 }}><DateField value={date} onChange={pickDate} /></div>
+        {isSynced ? (
+          <SyncedBanner onCorrect={() => setForceManual(true)} />
+        ) : (
+          <>
+            <Field label="Poids (kg)"><Stepper value={kg} set={setKg} step={0.1} unit="kg" min={40} /></Field>
+            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <Btn variant="primary" onClick={add} style={{ flex: 1 }}><Plus size={14} style={{ display: "inline", marginRight: 4 }} />Enregistrer</Btn>
+              {weight.some((w) => w.date === date) && (
+                <Btn variant="danger" aria-label="Supprimer l'entrée de ce jour" onClick={() => save.weight(weight.filter((w) => w.date !== date))}><Trash2 size={18} aria-hidden="true" /></Btn>
+              )}
+            </div>
+          </>
+        )}
+    </div>
+  );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -55,23 +76,6 @@ export function WeightTab({ weight, targets, save, phase }) {
             </ResponsiveContainer>
           </div>
         ) : <Empty>{sayStable("noWeight")}</Empty>}
-      </Card>
-
-      <Card>
-        <div style={{ marginBottom: 10 }}><DateField value={date} onChange={pickDate} /></div>
-        {isSynced ? (
-          <SyncedBanner onCorrect={() => setForceManual(true)} />
-        ) : (
-          <>
-            <Field label="Poids (kg)"><Stepper value={kg} set={setKg} step={0.1} unit="kg" min={40} /></Field>
-            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <Btn variant="primary" onClick={add} style={{ flex: 1 }}><Plus size={14} style={{ display: "inline", marginRight: 4 }} />Enregistrer</Btn>
-              {weight.some((w) => w.date === date) && (
-                <Btn variant="danger" aria-label="Supprimer l'entrée de ce jour" onClick={() => save.weight(weight.filter((w) => w.date !== date))}><Trash2 size={18} aria-hidden="true" /></Btn>
-              )}
-            </div>
-          </>
-        )}
       </Card>
 
       <Card style={{ padding: "6px 14px" }}>
