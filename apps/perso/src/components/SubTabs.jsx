@@ -1,5 +1,5 @@
-// Barre de sous-onglets (Corps, Réglages, Analyse) : boutons de 48 px, citron plein sur l'onglet
-// actif. `sticky` (Analyse, 30/10/2026) la garde collée en haut de l'écran quand on fait défiler :
+// Barre de sous-onglets (Corps, Réglages, et sous les faces de Séance et Nutrition, Faces.jsx) :
+// boutons de 48 px, citron plein sur l'onglet actif. `sticky` (Analyse, 30/10/2026) la garde collée en haut de l'écran quand on fait défiler :
 // même procédé que la barre du jour de Nutrition (marges négatives = padding de <main>, fond de
 // l'app derrière pour que le contenu passe dessous proprement).
 import { T } from "../design/tokens.js";
@@ -26,7 +26,7 @@ export function SubTabs({ label, tabs, value, onChange, sticky = false }) {
   );
   if (!sticky) return bar;
   return (
-    <div style={{ position: "sticky", top: -14, zIndex: 5, margin: "-14px -16px 0", padding: "14px 16px 8px", background: T.c.bg }}>
+    <div style={{ position: "sticky", top: -14, zIndex: 5, margin: "-10px -16px 0", padding: "10px 16px 8px", background: T.c.bg }}>
       {bar}
     </div>
   );

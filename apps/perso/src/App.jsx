@@ -43,9 +43,9 @@ import { SleepTab } from "./screens/SleepTab.jsx";
 import { StepsTab } from "./screens/StepsTab.jsx";
 import { TrainTab } from "./screens/train/TrainTab.jsx";
 import { PainTab } from "./screens/PainTab.jsx";
-import { PerformanceTab } from "./screens/perf/PerformanceTab.jsx";
-import { CorpsTab, CORPS_SUBS } from "./screens/CorpsTab.jsx";
+import { CorpsTab } from "./screens/CorpsTab.jsx";
 import { TabBar, TABS } from "./components/TabBar.jsx";
+import { resolveScreen } from "./lib/navigation.js";
 import { AppHeader } from "./components/AppHeader.jsx";
 import { SessionBar } from "./components/SessionBar.jsx";
 
@@ -66,12 +66,17 @@ export default function App({ silent = false } = {}) {
   // Le dernier sous-onglet ouvert est retenu pendant la session (pas sauvegardé).
   const [corpsSub, setCorpsSub] = useState("weight");
   // Les écrans (tuiles du tableau de bord…) appellent encore les anciennes clés d'onglet
-  // ("weight", "sleep"…) : `goTo` les envoie sur le bon sous-onglet de Corps.
+  // ("weight", "sleep"…), comme le widget : `goTo` les envoie sur le bon écran (lib/navigation.js).
+  const [nutritionAsk, setNutritionAsk] = useState(null); // { sub } : page de Nutrition demandée
   const goTo = (key) => {
-    if (CORPS_SUBS.some((c) => c.key === key)) { setCorpsSub(key); setTab("corps"); }
-    else setTab(key);
+    const { tab: t, sub } = resolveScreen(key);
+    if (t === "corps" && sub) setCorpsSub(sub);
+    if (t === "macro") setNutritionAsk({ sub });
+    setTab(t);
     setShowSettings(false);
   };
+  // Barre d'onglets : l'onglet rouvre la dernière page qu'on y a laissée.
+  const pickTab = (key) => { setTab(key); setShowSettings(false); };
   const [showSettings, setShowSettings] = useState(false);
   const [loading, setLoading] = useState(true);
   // Chargement qui échoue (sauvegarde abîmée, audit du 10/11/2026, point 4) : relancé au rendu pour
@@ -685,8 +690,7 @@ export default function App({ silent = false } = {}) {
               </CorpsTab>
             )}
             {tab === "train" && <TrainTab {...{ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick }} onStartConsumed={() => setStartType(null)} />}
-            {tab === "perf" && <PerformanceTab {...{ macros, targets, training, weight, phase, coach }} />}
-            {tab === "macro" && <NutritionTab targetsFor={(d) => targetsForDate(d, targets)} macros={macros} save={save} training={training} ai={ai} />}
+            {tab === "macro" && <NutritionTab targetsFor={(d) => targetsForDate(d, targets)} {...{ macros, save, training, ai, targets, weight, phase }} ask={nutritionAsk} onAsked={() => setNutritionAsk(null)} />}
           </>
         )}
       </main>
@@ -696,7 +700,7 @@ export default function App({ silent = false } = {}) {
       {!loading && tab !== "train" && !showSettings && <SessionBar onOpen={() => goTo("train")} />}
 
       {/* Navigation */}
-      <TabBar tab={tab} dimmed={showSettings} onSelect={goTo} />
+      <TabBar tab={tab} dimmed={showSettings} onSelect={pickTab} />
 
     </div>
   );

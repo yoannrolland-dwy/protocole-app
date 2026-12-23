@@ -16,7 +16,6 @@ globalThis.window = new EventTarget();
 
 const { mergeTurn, unionDay } = await import("../src/lib/jeffreyTurn.js");
 const { saveTurn, saveDayMerged } = await import("../src/lib/conversationStore.js");
-const { turnFlight } = await import("../src/lib/turnFlight.js");
 const { rolloverDecision } = await import("../src/lib/dayRollover.js");
 const { decideAction } = await import("@rawcare/core/coach/jeffrey");
 const { today } = await import("@rawcare/core/dateUtils");
@@ -24,7 +23,7 @@ const { today } = await import("@rawcare/core/dateUtils");
 const D = today();
 const readDay = () => JSON.parse(mem.get("protocole:jeffreyLog") || "{}")[D] || [];
 const putDay = (entries) => mem.set("protocole:jeffreyLog", JSON.stringify({ [D]: entries }));
-beforeEach(() => { mem.clear(); turnFlight.end(); });
+beforeEach(() => { mem.clear(); });
 
 // Conversation fictive : Jeffrey propose 500 ml d'eau, carte à confirmer.
 const u1 = { id: "u1", role: "user", text: "J'ai bu 500 ml" };
@@ -66,19 +65,6 @@ test("deux messages partis en même temps : aucune réponse perdue, chacune apr�
   assert.deepEqual(day.map((e) => e.id), ["u1", "a1", "u3", "a3", "u4", "a4"]);
   // Avant : le second tour réécrivait sa copie, où « a3 » n'existait pas → le point payé disparaissait.
   assert.equal([...start, point, chat, chatReply].some((e) => e.id === "a3"), false);
-});
-
-test("deux instances de l'écran (onglet Analyse et bulle) : un seul tour à la fois", () => {
-  const seen = [];
-  const off = turnFlight.subscribe(() => seen.push(turnFlight.count()));
-  assert.equal(turnFlight.begin(), true);   // envoi depuis l'onglet Analyse
-  assert.equal(turnFlight.begin(), false);  // envoi depuis la bulle pendant la réponse : refusé
-  assert.equal(turnFlight.count(), 1);      // les deux instances se disent occupées
-  turnFlight.end();
-  assert.equal(turnFlight.begin(), true);   // la réponse finie, l'autre instance peut envoyer
-  turnFlight.end();
-  off();
-  assert.deepEqual(seen, [1, 0, 1, 0]);
 });
 
 test("réunion écran / stockage : aucune entrée perdue, une décision prise d'un côté le reste", () => {

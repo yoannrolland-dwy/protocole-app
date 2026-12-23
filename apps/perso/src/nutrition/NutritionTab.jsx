@@ -1,7 +1,7 @@
 // Onglet Nutrition — journal alimentaire interne (M1 du chantier du 01/08/2026).
 //
 // BASCULE M6 (02/08/2026) : `foodLog` alimente désormais `macroLog` (voir l'effet de
-// dérivation plus bas et `deriveMacroLog` dans foodStore.js) — l'onglet Analyse, le Coach
+// dérivation plus bas et `deriveMacroLog` dans foodStore.js) — la face Analyser, le Coach
 // IA et le widget reflètent donc directement ce qui est loggé ici, sans code
 // supplémentaire de leur côté. La lecture nutrition/eau depuis Health Connect est coupée
 // (healthSync.js) : `foodLog` est l'unique écrivain des macros au quotidien désormais.
@@ -25,7 +25,10 @@ import {
 import FoodSearch from "./FoodSearch.jsx";
 import RecipesPanel from "./RecipesPanel.jsx";
 import FoodsPanel from "./FoodsPanel.jsx";
-import { SubTabs } from "../components/SubTabs.jsx";
+import { Faces } from "../components/Faces.jsx";
+import { TABBAR_H } from "../components/TabBar.jsx";
+import { NUTRITION_SUBS, faceOf } from "../lib/navigation.js";
+import { DepenseView, CaloriesView } from "../screens/perf/PerformanceTab.jsx";
 import { say, sayStable } from "../lib/jeffrey.js";
 import { waterTargetFor } from "@rawcare/core/targets";
 
@@ -33,13 +36,8 @@ import { waterTargetFor } from "@rawcare/core/targets";
 const TARGET_KEY = { prot: "protein", gluc: "carbs", lip: "fat", fib: "fiber" };
 const MACRO_SHORT = { prot: "Prot", gluc: "Gluc", lip: "Lip", fib: "Fib" };
 
-// Sous-onglets (31/10/2026, demande de Yoann) : Journal (l'écran du jour), Recettes, Aliments.
-// Le dernier ouvert est retenu pendant la session, comme Corps, Séance et Analyse.
-const NUTRITION_TABS = [
-  { key: "journal", label: "Journal" },
-  { key: "recettes", label: "Recettes" },
-  { key: "aliments", label: "Aliments" },
-];
+// Deux faces (piste B, lot 1, 23/12/2026) : Agir (Journal, Recettes, Aliments) et Analyser (Dépense,
+// Calories : l'ancien onglet Analyse). La dernière page ouverte est retenue pendant la session.
 let lastNutritionTab = "journal";
 
 const n0 = (x) => Math.round(x);
@@ -218,7 +216,7 @@ function DuplicatePanel({ entries, date, onConfirm, onClose }) {
 
 // Bandeau « Ajouté · Annuler » (5 s) pour les ajouts en un tap : un doigt qui glisse sur un
 // habituel ne doit pas obliger à rouvrir la ligne pour la supprimer. Fixé juste au-dessus
-// de la barre d'onglets (62 px + zone système).
+// de la barre d'onglets (TABBAR_H + zone système).
 function UndoBar({ undo, onUndo }) {
   // La bulle Jeffrey (J1.3) remonte de cette hauteur pour ne jamais cacher « Annuler ».
   useEffect(() => {
@@ -230,7 +228,7 @@ function UndoBar({ undo, onUndo }) {
   return (
     <div role="status" style={{
       position: "fixed", left: 12, right: 12, zIndex: 40,
-      bottom: "calc(62px + 12px + var(--session-bar-h, 0px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+      bottom: `calc(${TABBAR_H}px + 8px + var(--session-bar-h, 0px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`,
       display: "flex", alignItems: "center", gap: 10, padding: "6px 6px 6px 14px",
       background: T.c.raised, border: `1px solid ${T.c.accent}`, borderRadius: 14,
       boxShadow: "0 8px 24px rgba(0,0,0,.5)", fontFamily: T.f.body,
@@ -242,10 +240,12 @@ function UndoBar({ undo, onUndo }) {
   );
 }
 
-export default function NutritionTab({ targetsFor, macros, save, training, ai }) {
+export default function NutritionTab({ targetsFor, macros, save, training, ai, targets, weight, phase, ask, onAsked }) {
   const [date, setDate] = useState(today());
-  const [sub, setSubState] = useState(lastNutritionTab);
+  const [sub, setSubState] = useState(ask?.sub ?? lastNutritionTab);
   const setSub = (k) => { lastNutritionTab = k; setSubState(k); };
+  // Page demandée par une tuile (Bord, widget), même si Nutrition est déjà ouverte.
+  useEffect(() => { if (ask) { setSub(ask.sub); onAsked?.(); } }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
   const [openMeal, setOpenMeal] = useState(null);
   // Distinct de openMeal : "Macro rapide" ouvre la même feuille mais directement sur la
   // saisie libre, sans passer par la recherche — c'est justement la recherche qu'on
@@ -424,7 +424,10 @@ export default function NutritionTab({ targetsFor, macros, save, training, ai })
     // (défilement horizontal constaté avec la police d'Android agrandie).
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, fontFamily: T.f.body, color: T.c.text }}>
 
-      <SubTabs label="Sections de l'onglet Nutrition" tabs={NUTRITION_TABS} value={sub} onChange={setSub} />
+      <Faces label="Nutrition" subs={NUTRITION_SUBS} value={sub} onChange={setSub} sticky />
+
+      {sub === "depense" && <DepenseView macros={macros} targets={targets} weight={weight} phase={phase} />}
+      {sub === "calories" && <CaloriesView macros={macros} targets={targets} />}
 
       {sub === "recettes" && (
         <RecipesPanel food={food} date={date} dayLabel={diff === 0 ? "aujourd'hui" : longDate(date)} onAdded={offerUndo} />
@@ -635,7 +638,7 @@ export default function NutritionTab({ targetsFor, macros, save, training, ai })
 
       </>)}
 
-      <UndoBar undo={undo} onUndo={runUndo} />
+      <UndoBar undo={faceOf(NUTRITION_SUBS, sub) === "agir" ? undo : null} onUndo={runUndo} />
 
       {openMeal && (
         <FoodSearch

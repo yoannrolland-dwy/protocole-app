@@ -9,6 +9,7 @@ import { getSync } from "../../store.js";
 import { buildUsageDemo } from "../../lib/usageDemo.js";
 import { usageKey, usageCache, usageStale, cachedServerUsage, fetchServerUsage, saveUsageKey, removeUsageKey } from "../../lib/usageServer.js";
 import { backupRequest } from "../../lib/backupNative.js";
+import { fmtCost, monthSpend } from "../../lib/ai.js";
 
 const nf = (x, d = 0) => (x == null ? "inconnu" : x.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const num = (x) => (x == null ? "inconnu" : Number.isInteger(x) ? nf(x) : nf(x, 1));
@@ -193,6 +194,13 @@ export function UsagePanel() {
             : sum.server.observed?.voix?.length ? "voix observée certains jours seulement" : "voix indisponible"}
         </>)}.
       </Body>
+      {/* Compteur du mois (`aiSpend`), venu de Réglages › Appareil le 23/12/2026 : un seul endroit pour la dépense. */}
+      {!demo && (
+        <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${C.border}` }}>
+          <Line label="Dépensé ce mois-ci"><Mono color={C.accent}>{fmtCost(monthSpend())}</Mono></Line>
+          <div style={{ fontSize: 13, color: C.dim }}>Coût calculé par le téléphone à chaque appel : photo d'un plat, carte resto, analyses et carnet demandés par JEFFREY. Remis à zéro chaque mois.</div>
+        </div>
+      )}
     </Card>
 
     <Card accentLeft>

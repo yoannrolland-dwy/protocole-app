@@ -1,47 +1,19 @@
 // Extrait d'App.jsx le 25/10/2026 (chantier U, étape U0) ; onglet Analyse en v2 à l'étape 7 d'U3
 // (design/compat.jsx). Planning idéal → onglet Séance, péri-training et protocoles basket →
-// Nutrition (arborescence A, U1) : voir ReferenceCards.jsx.
-import { useState } from "react";
+// Nutrition (arborescence A, U1) : voir ReferenceCards.jsx. Depuis la piste B (lot 1, 23/12/2026), il
+// n'y a plus d'onglet Analyse : ces deux vues s'affichent dans Nutrition › Analyser (NutritionTab.jsx).
 import { ResponsiveContainer, Line, Bar, BarChart, ComposedChart, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, Cell } from "recharts";
-import { ChevronRight, ChevronDown, Zap } from "lucide-react";
 import { getSync } from "../../store.js";
 import { realDeficit, tdeeTrend, tdeeOverWindow } from "@rawcare/core/tdee";
-import { PERI, BASKET_PROTOCOLS } from "@rawcare/core/session/templates";
 import { PHASES, targetsForDate, kcalFromMacros, tdeeNow, weeklyKcalTrend, weeklyProteinTrend, buildKcalByDate, recompWindows } from "@rawcare/core/targets";
-import { C, today, fmt, Card, Label, Empty, Pills, ScreenHeader, chartAxis, tooltipStyle, tooltipItemStyle } from "../../design/compat.jsx";
+import { C, today, fmt, Card, Label, Empty, chartAxis, tooltipStyle, tooltipItemStyle } from "../../design/compat.jsx";
 import { PROT_LINE } from "../../lib/helpers.js";
 import { progressColor, MACRO_KIND } from "../../lib/progress.js";
 import { macroAverages, dailyKcal, mealBreakdown, regularity } from "@rawcare/core/nutritionStats";
 import { TdeeCard } from "./TdeeCard.jsx";
-import { WEEKLY_PLAN } from "../../lib/plan.js";
 // La conversation avec Jeffrey (chantier J, 29/10/2026) a été retirée le 20/12/2026 (v3.217.0) :
 // l'appli JEFFREY la remplace. Le point et le bilan passent par elle (pont, lib/bridge.js).
 import { sayStable } from "../../lib/jeffrey.js";
-import { SubTabs } from "../../components/SubTabs.jsx";
-
-// Sous-onglets (30/10/2026). Dépense s'ouvre d'abord ; « Jeffrey » retiré le 20/12/2026. Le dernier
-// sous-onglet ouvert est retenu pendant la session, comme Corps et les Réglages. Chaque sous-onglet
-// ne calcule que ce qu'il affiche.
-const ANALYSE_TABS = [
-  { key: "depense", label: "Dépense" },
-  { key: "calories", label: "Calories" },
-];
-let lastAnalyseTab = "depense";
-
-/* ============================================================
-   TAB — PERFORMANCE
-   ============================================================ */
-export function PerformanceTab({ macros, targets, training, weight, phase, coach }) {
-  const [sub, setSub] = useState(lastAnalyseTab);
-  const pick = (k) => { lastAnalyseTab = k; setSub(k); };
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, minWidth: 0 }}>
-      <SubTabs label="Sections de l'analyse" tabs={ANALYSE_TABS} value={sub} onChange={pick} sticky />
-      {sub === "calories" && <CaloriesView macros={macros} targets={targets} />}
-      {sub === "depense" && <DepenseView macros={macros} targets={targets} weight={weight} phase={phase} />}
-    </div>
-  );
-}
 
 /** Cible kcal et protéines du jour (mêmes calculs que la carte et le TDEE). */
 function todayTargets(targets) {
@@ -51,7 +23,7 @@ function todayTargets(targets) {
 
 /* Moyenne hebdo kcal + protéines par semaine, puis (30/10/2026, choix de Yoann) moyennes 7 j
    des macros, kcal jour par jour, répartition par repas et régularité (core/nutritionStats.js). */
-function CaloriesView({ macros, targets }) {
+export function CaloriesView({ macros, targets }) {
   const foodLog = getSync("foodLog", []);
   const overrides = getSync("foodOverrides", {});
   return (
@@ -235,7 +207,7 @@ function WeeklyCard({ macros, targets }) {
 }
 
 /* Dépense énergétique adaptative (V7), zone de recomposition (R2), comparaison des fenêtres. */
-function DepenseView({ macros, targets, weight, phase }) {
+export function DepenseView({ macros, targets, weight, phase }) {
   const { kcalTargetToday } = todayTargets(targets);
   // Calculée à chaque ouverture du sous-onglet — le journal Repas et ses corrections vivent dans
   // un autre onglet, donc un nouvel affichage suffit à rester à jour, sans mémoïsation ni

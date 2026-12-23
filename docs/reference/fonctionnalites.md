@@ -4,14 +4,14 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
 
 ## Fonctionnalités en place (ne pas régresser sans le signaler)
 
-- **5 onglets depuis le 25/10/2026 (chantier U, U3 étape 1)** : Bord (écran « Tableau de
-  bord » ; s'est appelé « Aujourd'hui » de U3 au 25/10/2026), Séance, Nutrition (ex-Macro, module Nutrition interne), **Corps** (sous-onglets
-  Poids · Énergie · Pas · Genou — les 4 anciens onglets), Analyse (ex-TDEE/Performance).
-  Clés internes inchangées (`dash`, `train`, `macro`, `corps`, `perf` ; sous-onglets
-  `weight`, `sleep`, `steps`, `pain`) : `goTo` dans App.jsx traduit les anciennes clés
-  encore appelées par les écrans. Avant : 8 onglets (Tableau de bord, Poids, Énergie, Pas,
-  Séances, Douleurs, Performance, Macro)
-- **Carnet de musculation série par série** (`MuscuLogger`) : grille
+- **4 onglets et deux faces (refonte, piste B, lot 1, décembre 2026)** : Bord, Séance, Nutrition,
+  **Corps** (sous-onglets Poids · Énergie · Pas · Genou). Séance et Nutrition ont deux faces en haut
+  (`components/Faces.jsx`) : **Agir** (la séance du jour ; Journal des repas, Recettes, Aliments) et
+  **Analyser** (Progrès, Force, Journal, Repères ; Dépense, Calories). L'ancien onglet Analyse a disparu,
+  ses deux pages sont dans Nutrition › Analyser. Clés internes inchangées ; `lib/navigation.js`
+  (`resolveScreen`) traduit les anciennes, `perf` compris. Une séance rouverte ou reprise ramène
+  sur Agir. Avant : 5 onglets (25/10/2026), 8 à l'origine.
+- **Carnet de musculation série par série** (`MuscuLogger`, découpé dans `screens/train/carnet/`) : grille
   kg × reps (ou secondes pour les exos en mode "temps"), mémoire de la
   dernière perf **par série** (pas juste par exercice — si la 3e série était
   à 6 reps parce que fatigué, la fois suivante la 3e série repropose 6),

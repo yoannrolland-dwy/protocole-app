@@ -32,7 +32,7 @@ export const TEXT_PAIRS = [
   ["text", "bg"], ["text", "card"], ["text", "raised"], ["text", "field"],
   ["text2", "bg"], ["text2", "card"], ["text2", "raised"],
   ["muted", "bg"], ["muted", "card"],
-  ["accent", "bg"], ["accent", "card"], ["onAccent", "accent"],
+  ["accent", "bg"], ["accent", "card"], ["onAccent", "accent"], ["onAccent", "text"],
   ["warn", "card"], ["danger", "card"], ["danger", "dangerBg"],
   ["over", "card"], ["over", "bg"], ["over", "raised"],
 ];

@@ -18,18 +18,12 @@ import { VolumeCard } from "./VolumeCard.jsx";
 import { StrengthCard } from "./StrengthCard.jsx";
 import { PlanCard, PeriCard } from "../perf/ReferenceCards.jsx";
 import { sayStable } from "../../lib/jeffrey.js";
-import { SubTabs } from "../../components/SubTabs.jsx";
+import { Faces } from "../../components/Faces.jsx";
+import { TRAIN_SUBS } from "../../lib/navigation.js";
 
-// Sous-onglets (31/10/2026, demande de Yoann, comme Corps, Analyse et les Réglages). Le dernier
-// ouvert est retenu pendant la session ; une séance en cours ou « Démarrer » ramène sur Séance.
-const TRAIN_TABS = [
-  { key: "seance", label: "Séance" },
-  // « Historique » devient « Journal » le 14/11/2026 : cinq sous-onglets doivent tenir sur 360 px.
-  { key: "historique", label: "Journal" },
-  { key: "progression", label: "Progrès" },
-  { key: "force", label: "Force" },
-  { key: "reperes", label: "Repères" },
-];
+// Deux faces (piste B, lot 1, 23/12/2026) : Agir (la séance) et Analyser (Progrès, Force, Journal,
+// Repères), listées dans lib/navigation.js. La dernière page ouverte est retenue pendant la session ;
+// une séance en cours, « Démarrer » ou une séance rouverte ramène sur Agir.
 let lastTrainTab = "seance";
 
 export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick, onStartConsumed }) {
@@ -69,8 +63,9 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, pa
   useEffect(() => {
     if (!resumeTick) return;
     const d = getSync("trainingDraft", null);
-    if (!d?.type || !TEMPLATES[d.type] || (open === d.type && date === d.date)) return;
+    if (!d?.type || !TEMPLATES[d.type]) return;
     setSub("seance");
+    if (open === d.type && date === d.date) return;
     setEditing(d.editingId ? (training.find((t) => t.id === d.editingId) ?? null) : null);
     setDate(d.date);
     setStartTime(d.start ?? new Date().toTimeString().slice(0, 5));
@@ -190,7 +185,7 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, pa
       </Card>
   );
 
-  const tabs = <SubTabs label="Sections de l'onglet Séance" tabs={TRAIN_TABS} value={sub} onChange={setSub} />;
+  const tabs = <Faces label="Séance" subs={TRAIN_SUBS} value={sub} onChange={setSub} />;
 
   if (sub === "progression") {
     return (

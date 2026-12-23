@@ -51,19 +51,22 @@ protocole-app/                    (racine = workspaces npm uniquement)
         main.jsx                   # point d'entrée + enregistrement service worker
         App.jsx                    # composant racine seul : état, synchro, navigation (U0)
         version.js                 # APP_VERSION (à bumper à chaque livraison)
+        lib/navigation.js          # onglets, faces Agir / Analyser, anciennes clés d'écran
         lib/helpers.js, lib/plan.js # utilitaires partagés, planning idéal / semaine de match
         lib/jeffrey*.js, brief.js, # Jeffrey : phrases fixes, tour de conversation, brief,
           voice*.js, ai.js...       #   notification, voix, fournisseur IA (voir en tête)
         lib/serverBackup.js,       # serveur Oracle : sauvegarde (02/11/2026) et relevé de
           usageServer.js            #   consommation LiteLLM pour Réglages › Conso (16/12/2026)
-        components/                # composants partagés (SyncedBanner, TabBar, SubTabs,
-                                    # SessionBar...)
+        components/                # composants partagés (SyncedBanner, TabBar, Faces,
+                                    # SubTabs, SessionBar...)
         screens/                   # un fichier par écran (U0, 25/10/2026) :
                                     # dashboard/ (Dashboard, PalierCard, WhyNot,
                                     # MorningCheck, InsightsCard), WeightTab, SleepTab,
                                     # StepsTab, PainTab, train/ (TrainTab, MuscuLogger,
-                                    # ProgressScreen, GeneField, VolumeCard), perf/
-                                    # (PerformanceTab, TdeeCard, ReferenceCards),
+                                    # ProgressScreen, GeneField, VolumeCard ; carnet/ :
+                                    # useCarnet, ExerciseCard, SetRows, RestTimer,
+                                    # AddExercise), perf/ (PerformanceTab : pages Dépense et
+                                    # Calories de Nutrition › Analyser, TdeeCard, ReferenceCards),
                                     # douleurs/ (Adaptation : affichage des séances adaptées),
                                     # settings/ (SettingsPanel, BasketScheduleCard)
         briefPage.js (+ brief.html) # page sans écran : sauvegardes serveur (14 h, 23 h, matin)

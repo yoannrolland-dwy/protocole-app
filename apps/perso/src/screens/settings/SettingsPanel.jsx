@@ -15,15 +15,14 @@ import { UsagePanel } from "./UsagePanel.jsx";
 import { SubTabs } from "../../components/SubTabs.jsx";
 import { APP_VERSION } from "../../version.js";
 import { listLiteLLMModels } from "@rawcare/core/coach/claudeApi";
-import { fmtCost, monthSpend } from "../../lib/ai.js";
 import { widgetBackgroundStatus, requestWidgetBackground } from "../../healthSync.js";
 import { say, sayStable } from "../../lib/jeffrey.js";
 import { briefEnabled, setBriefEnabled } from "../../lib/briefNative.js";
 import { getSync } from "../../store.js";
 
-// Brief du matin (J4.1), app native seulement (le réglage vit côté Android). Depuis le
-// 01/11/2026, il part quand Monsieur note son genou ; depuis le 20/12/2026, c'est l'appli JEFFREY
-// qui le fait (PROTOCOLE la prévient et ne l'écrit plus).
+// Brief du matin (J4.1), app native seulement (le réglage vit côté Android). Depuis le 20/12/2026,
+// c'est l'appli JEFFREY qui le fait (PROTOCOLE la prévient et ne l'écrit plus) ; depuis le
+// 23/12/2026, il part quand le bilan des douleurs est rempli à l'écran (genou seul à la voix).
 function BriefCard() {
   const [on, setOn] = useState(true);
   useEffect(() => { briefEnabled().then(setOn); }, []);
@@ -32,9 +31,9 @@ function BriefCard() {
     <Card>
       <Label style={{ marginBottom: 8 }}>Jeffrey · brief du matin</Label>
       <Body style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>
-        Le matin, dès que vous notez votre genou, PROTOCOLE relit Health Connect et prévient l'appli
-        JEFFREY, qui vous fait le brief. S'il manque la nuit ou la pesée, elle le sait. Désactivé :
-        JEFFREY n'est plus prévenu.
+        Le matin, dès que votre bilan des douleurs est rempli sur le Bord, PROTOCOLE relit Health
+        Connect et prévient l'appli JEFFREY, qui vous fait le brief. À la voix, noter le genou suffit.
+        S'il manque la nuit ou la pesée, elle le sait. Désactivé : JEFFREY n'est plus prévenue.
       </Body>
       <Pills options={[{ key: true, label: "Activé" }, { key: false, label: "Désactivé" }]} value={on}
         onChange={(v) => { setOn(v); setBriefEnabled(v); }} />
@@ -159,7 +158,7 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
           ≈ {Math.round(kcalFromMacros(targets.protein, targets.carbs, targets.fat, targets.fiber))} kcal
         </Body>
         <Body style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>
-          Poids cible par phase — pilote la tuile Poids et le sous-titre de l'onglet Poids
+          Poids cible par phase — pilote la tuile Poids et le sous-titre de Corps › Poids
           selon la phase active ci-dessus.
         </Body>
         {/* Empilé verticalement (07/08/2026, retour de Yoann) : 3 Stepper (chacun déjà
@@ -195,7 +194,7 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
       <Card>
         <Label style={{ marginBottom: 8 }}>Coach IA · contexte permanent</Label>
         <Body style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>
-          Envoyé à chaque analyse comme une contrainte. C'est ici que vit ton objectif en cours.
+          Lu par JEFFREY pour ses analyses, comme une contrainte. C'est ici que vit ton objectif en cours.
         </Body>
         <textarea rows={10} value={prof} onChange={(e) => setProf(e.target.value)}
           onBlur={() => setCoachProfile(prof)}
@@ -208,7 +207,8 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
           <span style={{ fontFamily: C.mono, fontSize: 12, color: C.dim }}>{(jour || "").length} car.</span>
         </div>
         <Body style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>
-          Écrit par le coach à la fin de chaque analyse : c'est sa mémoire d'une fois sur l'autre.
+          Réécrit après une analyse demandée par JEFFREY, et quand elle y verse tes échanges du jour :
+          c'est la mémoire du coach d'une fois sur l'autre.
           Corrige-le s'il note une bêtise, vide-le pour repartir de zéro.
         </Body>
         {(jour || "").trim() ? (
@@ -221,7 +221,7 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
             </Btn>
           </>
         ) : (
-          <Body style={{ fontSize: 13, color: C.muted }}>Vide — il se remplira à ta prochaine analyse.</Body>
+          <Body style={{ fontSize: 13, color: C.muted }}>Vide : il se remplira à la prochaine analyse demandée par JEFFREY.</Body>
         )}
       </Card>
 
@@ -229,7 +229,7 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
         <Label style={{ marginBottom: 8 }}>Revue de fond dans claude.ai</Label>
         <Body style={{ fontSize: 13, color: C.dim, marginBottom: 8 }}>
           Copie tout ton contexte (profil, carnet, 14 jours de données, séries brutes) pour le coller
-          dans une conversation Claude. Plus complet que l'analyse de l'app, et sans consommer de crédits API.
+          dans une conversation Claude, sans consommer de crédits API.
         </Body>
         <Btn variant="outline" onClick={doBriefing} style={{ width: "100%" }}>
           <Copy size={14} style={{ display: "inline", marginRight: 4 }} />Copier le contexte
@@ -292,13 +292,14 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
       )}
 
       {/* Fournisseur IA (26/10/2026) : Anthropic direct ou serveur LiteLLM. Le modèle choisi sert
-          à toute l'IA de l'app (Coach, Bilan, Carte resto, Photo d'un plat). */}
+          à toute l'IA de l'app (Carte resto, Photo d'un plat, analyses et carnet demandés par JEFFREY). */}
       <Card>
         <Label style={{ marginBottom: 8 }}>IA · fournisseur et modèle</Label>
         <Pills options={[{ key: "anthropic", label: "Anthropic direct" }, { key: "litellm", label: "LiteLLM" }]}
           value={aiProvider} onChange={(v) => { setAiProvider(v); setMsg(""); }} small />
         <Body style={{ fontSize: 13, color: C.text2, marginTop: 8 }}>
-          Dépensé ce mois-ci : <span style={{ fontFamily: C.mono, color: C.accent }}>{fmtCost(monthSpend())}</span> (Jeffrey, Carte resto, Photo d'un plat, depuis le 29/10/2026).
+          Sert à la photo d'un plat, à la carte resto et aux analyses demandées par JEFFREY. La dépense
+          du mois est dans l'onglet Conso.
         </Body>
         <div style={{ height: 12 }} />
         {aiProvider === "litellm" ? (
@@ -337,7 +338,7 @@ export function SettingsPanel({ apiKey, setApiKey, model, setModel,
               Enregistrer
             </Btn>
             <Body style={{ fontSize: 12, color: C.dim, marginTop: 8 }}>
-              Clé stockée uniquement sur cet appareil, envoyée directement à l'API Anthropic. Chaque analyse consomme des crédits.
+              Clé stockée uniquement sur cet appareil, envoyée directement à l'API Anthropic. Chaque photo de plat, carte resto ou analyse consomme des crédits.
             </Body>
           </>
         )}
