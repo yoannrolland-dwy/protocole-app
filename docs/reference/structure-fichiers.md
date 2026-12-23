@@ -52,6 +52,8 @@ protocole-app/                    (racine = workspaces npm uniquement)
         App.jsx                    # composant racine seul : état, synchro, navigation (U0)
         version.js                 # APP_VERSION (à bumper à chaque livraison)
         lib/navigation.js          # onglets, faces Agir / Analyser, anciennes clés d'écran
+        lib/mealNow.js, lib/focus.js # repas ouvert d'office ; exercice montré dans la séance
+        demo/                      # démonstrations 3D ; stills.js : images fixes (public/demo/)
         lib/helpers.js, lib/plan.js # utilitaires partagés, planning idéal / semaine de match
         lib/jeffrey*.js, brief.js, # Jeffrey : phrases fixes, tour de conversation, brief,
           voice*.js, ai.js...       #   notification, voix, fournisseur IA (voir en tête)
@@ -61,13 +63,14 @@ protocole-app/                    (racine = workspaces npm uniquement)
                                     # SubTabs, SessionBar...)
         screens/                   # un fichier par écran (U0, 25/10/2026) :
                                     # dashboard/ (Dashboard, PalierCard, WhyNot,
-                                    # MorningCheck, InsightsCard), WeightTab, SleepTab,
+                                    # MorningCheck, BodyMap, MeasureStrip, InsightsCard),
+                                    # CorpsToday, WeightTab, SleepTab,
                                     # StepsTab, PainTab, train/ (TrainTab, MuscuLogger,
-                                    # ProgressScreen, GeneField, VolumeCard ; carnet/ :
-                                    # useCarnet, ExerciseCard, SetRows, RestTimer,
+                                    # TrainReview, ProgressScreen, GeneField, VolumeCard ; carnet/ :
+                                    # useCarnet, SessionFocus, ExerciseCard, SetRows, RestTimer,
                                     # AddExercise), perf/ (PerformanceTab : pages Dépense et
                                     # Calories de Nutrition › Analyser, TdeeCard, ReferenceCards),
-                                    # douleurs/ (Adaptation : affichage des séances adaptées),
+                                    # douleurs/ (Adaptation, PainMornings),
                                     # settings/ (SettingsPanel, BasketScheduleCard)
         briefPage.js (+ brief.html) # page sans écran : sauvegardes serveur (14 h, 23 h, matin)
         store.js                   # persistance localStorage + export/import JSON
@@ -80,7 +83,7 @@ protocole-app/                    (racine = workspaces npm uniquement)
         nutrition/
           foodStore.js              # hook useFoodLog + ré-export du reste depuis core
           NutritionTab.jsx, FoodSearch.jsx, RestaurantMenu.jsx, PhotoDish.jsx,
-          RecipesPanel.jsx, FoodsPanel.jsx
+          RecipesPanel.jsx, FoodsPanel.jsx, BalanceView.jsx
         index.css                  # @import "tailwindcss" + resets minimaux
       android/                     # projet natif Capacitor — commandes préfixées
                                     # apps/perso/, voir "Mise à jour de l'app native"

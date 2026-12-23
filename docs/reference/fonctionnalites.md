@@ -4,13 +4,21 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
 
 ## Fonctionnalités en place (ne pas régresser sans le signaler)
 
-- **4 onglets et deux faces (refonte, piste B, lot 1, décembre 2026)** : Bord, Séance, Nutrition,
-  **Corps** (sous-onglets Poids · Énergie · Pas · Genou). Séance et Nutrition ont deux faces en haut
-  (`components/Faces.jsx`) : **Agir** (la séance du jour ; Journal des repas, Recettes, Aliments) et
-  **Analyser** (Progrès, Force, Journal, Repères ; Dépense, Calories). L'ancien onglet Analyse a disparu,
-  ses deux pages sont dans Nutrition › Analyser. Clés internes inchangées ; `lib/navigation.js`
-  (`resolveScreen`) traduit les anciennes, `perf` compris. Une séance rouverte ou reprise ramène
-  sur Agir. Avant : 5 onglets (25/10/2026), 8 à l'origine.
+- **4 onglets et deux faces (refonte, piste B, décembre 2026)** : Bord, Séance, Nutrition, Corps. Séance,
+  Nutrition et Corps ont deux faces en haut (`components/Faces.jsx`) : **Agir** et **Analyser**, une page chacune ; le
+  détail s'ouvre par une ligne, avec un retour. Séance › Analyser (`TrainReview`) : Progrès par exercice, Force et volume,
+  Journal, Repères. Nutrition › Agir : Recettes et Mes aliments par « … » ; › Analyser (`BalanceView`) : Dépense et
+  Calories en détail, palier. Corps › Agir (`CorpsToday`) : saisies du jour ; › Analyser : Poids, Énergie, Pas, Douleurs
+  (14 derniers matins). `lib/navigation.js` (`resolveScreen`) traduit les anciennes clés d'écran (tuiles, widget).
+  Avant : 5 onglets (25/10/2026), 8 à l'origine.
+- **Bord** (piste B, lot 3) : bande des cinq mesures (`MeasureStrip`), puis la séance du jour en grand avec ses
+  exercices (citron si rien ne fait mal), le bilan des douleurs sur le corps à toucher (`BodyMap`), les autres choix, demain.
+- **Journal des repas** (lot 4) : ce qu'il reste en grand, un seul repas ouvert (`lib/mealNow.js` : celui de l'heure ; un
+  autre jour, le premier vide), les autres en une ligne, barre d'ajout en bas qui ajoute au repas ouvert.
+- **Séance un exercice à la fois** (lot 2b, `carnet/SessionFocus.jsx`, règle dans `lib/focus.js`) : écran d'office d'une
+  séance neuve ; la liste entière est à une touche (même état, `useCarnet`) et reste l'écran d'une séance rouverte.
+  Superset : une série de l'un, une série de l'autre, sans réordonner. Pas de − et + : 2,5 kg (1 kg en haltères), 1 rep,
+  5 s ; le nombre se tape aussi. Images fixes : `public/demo/`, écrites par `scripts/demo-images.mjs` (testé).
 - **Carnet de musculation série par série** (`MuscuLogger`, découpé dans `screens/train/carnet/`) : grille
   kg × reps (ou secondes pour les exos en mode "temps"), mémoire de la
   dernière perf **par série** (pas juste par exercice — si la 3e série était
