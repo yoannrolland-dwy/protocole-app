@@ -61,20 +61,20 @@ test("Full Body (allégée le 23/11/2026) : HSR, tag genou, contenu, ordre et s�
   assert.ok(!FB.exos.some((e) => e.n === "Hip thrust" || e.n === "Élévations latérales haltères"));
 });
 
-test("Mobilité (13/11/2026) : 18 exercices rangés par zone, aucune charge, mise en garde genou sur trois mouvements", () => {
+test("Mobilité (13/11/2026, gainage doux le 23/12/2026) : 20 exercices rangés par zone, aucune charge, mise en garde genou sur trois mouvements", () => {
   const M = TEMPLATES["Mobilité"];
   assert.deepEqual(M.chargeTags, []);
   assert.ok(!M.knee && !M.climb);
   assert.deepEqual(M.exos.map((e) => e.n), [
     "Iso leg extension unilatérale @60° (genou)",
-    "Chat-vache", "Rotation thoracique à quatre pattes",
+    "Chat-vache", "Rotation thoracique à quatre pattes", "Bird dog",
     "Bascule vers les talons", "Fente basse (ouverture de hanche)", "Hanche 90/90 avec transitions",
     "Essuie-glaces de hanches", "Pont fessier", "Squat profond assisté",
     "Levée de jambe tendue, allongé", "Charnière de hanche",
     "Grands cercles de bras", "Anges au mur", "Rotation externe épaule poulie basse",
     "Cheville : genou au mur",
     "Iso flexion coude prise marteau + supination",
-    "Core — Crunch machine", "Core — Planche",
+    "Core — Crunch machine", "Gainage latéral", "Core — Planche",
   ]);
   // Zones : chacune a un libellé, et une zone n'apparaît qu'en un seul bloc (pas d'aller-retour).
   const zones = M.exos.map((e) => e.zone);
@@ -92,7 +92,8 @@ test("Mobilité (13/11/2026) : 18 exercices rangés par zone, aucune charge, mis
   for (const e of M.exos.filter((x) => x.alerte)) assert.match(e.alerte, /3\/10.*24 h.*kiné/);
   // Les onze nouveaux : groupe « mobilite », donc hors volume et hors suggestions de surcharge.
   const anciens = new Set(["Iso leg extension unilatérale @60° (genou)", "Hanche 90/90 avec transitions", "Cheville : genou au mur",
-    "Rotation externe épaule poulie basse", "Iso flexion coude prise marteau + supination", "Core — Crunch machine", "Core — Planche"]);
+    "Rotation externe épaule poulie basse", "Iso flexion coude prise marteau + supination", "Core — Crunch machine", "Core — Planche",
+    "Bird dog", "Gainage latéral"]); // prévention du dos, ajoutés le 23/12/2026
   const nouveaux = M.exos.filter((e) => !anciens.has(e.n));
   assert.equal(nouveaux.length, 11);
   for (const e of nouveaux) assert.equal(e.groupe, "mobilite", e.n);

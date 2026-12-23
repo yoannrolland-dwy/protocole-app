@@ -32,6 +32,7 @@ import { isCutWindow } from "./targets.js";
 import { exerciseSessions, exerciseTrend } from "./training.js";
 import { metaFor } from "./session/exoMeta.js";
 import { isPoorNight } from "./energy.js";
+import { painState, avoidReason } from "./douleurs.js";
 
 // Flexion du coude CHARGÉE (04/10/2026, demande de Yoann) : ce qui empêche l'escalade le même
 // jour n'est plus le TYPE de séance (« Upper fait aujourd'hui ») mais ce qui a été réellement
@@ -160,8 +161,12 @@ function applyPlanBonus(sugg, weeklyPlan, fatigue) {
 // `inProgress` (10/12/2026, optionnel) : séance ouverte mais pas encore enregistrée
 // (`{ date, type }`, le brouillon du carnet). Ne sert qu'à la règle « pas de bas du corps deux
 // jours de suite » : `nextSession.js` la passe pour DEMAIN quand un Lower est en cours aujourd'hui.
-export function recommendSessions({ training, knee, elbow, zones, sleep, targets, extraSports, basketSchedule, weeklyPlan, energy, matchWeek, postMatch, asOf, inProgress, limit = 3 }) {
+export function recommendSessions({ training, knee, elbow, zones, sleep, targets, extraSports, basketSchedule, weeklyPlan, energy, matchWeek, postMatch, asOf, inProgress, painLog, limit = 3 }) {
   const t0 = asOf ?? today();
+  // Dos, Achille, coude du matin (23/12/2026, douleurs.js) : déconseillent seulement le Basket ou
+  // l'Escalade un jour « fort », jamais Upper ni Lower (la séance est adaptée, adaptation.js). Le
+  // genou garde ses règles et passe avant. Sans `painLog` : aucun effet.
+  const pains = painLog?.length ? painState(painLog, t0, { training }) : null;
   const isUpper = (t) => t.type === "Upper A" || t.type === "Upper B" || t.type === "Full Body";
   // "Lower C" (01/09/2026, semaine avec match) compte dans le volume/dernier-fait Lower
   // affiché. Jusqu'au 14/09/2026, elle restait hors de `variant("Lower A","Lower B")` —
@@ -428,6 +433,8 @@ export function recommendSessions({ training, knee, elbow, zones, sleep, targets
     push(avoid, "Basket", 0, "Expo genou déjà faite aujourd'hui — deuxième dose déconseillée.");
   } else if (upperToday) {
     push(avoid, "Basket", 0, "Musculation (Upper) déjà faite aujourd'hui — basket déconseillé le même jour (fatigue générale).");
+  } else if (avoidReason(pains, "Basket")) {
+    push(avoid, "Basket", 0, avoidReason(pains, "Basket"));
   } else if (basketToday) {
     // Planning fixe (01/09/2026) : entraînement/match déjà prévu aujourd'hui — plus une
     // suggestion parmi d'autres à évaluer, une certitude. Score au-dessus de tout calcul
@@ -457,6 +464,8 @@ export function recommendSessions({ training, knee, elbow, zones, sleep, targets
     push(avoid, "Escalade", 0, "Escalade déjà faite aujourd'hui — deuxième dose déconseillée.");
   } else if (pullToday.length) {
     push(avoid, "Escalade", 0, `Tirage / flexion du coude déjà faits aujourd'hui (${pullToday.join(", ")}) — l'escalade ajouterait une grosse dose de flexion du coude.`);
+  } else if (avoidReason(pains, "Escalade")) {
+    push(avoid, "Escalade", 0, avoidReason(pains, "Escalade"));
   } else {
     // Objectif hebdo 1 séance (05/10/2026, décision de Yoann) : même barème qu'Upper/Lower
     // (20 + 12 par séance manquante + ancienneté) au lieu de l'ancien 10 + ancienneté qui

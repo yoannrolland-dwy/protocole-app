@@ -17,7 +17,8 @@ import { progressColor } from "../../lib/progress.js";
 import { Panel, Eyebrow, Button } from "../../design/primitives.jsx";
 import { scoreColor, STEPS_TARGET } from "../../lib/helpers.js";
 import { weightView, nightNote as nightNoteOf } from "../../lib/bordView.js";
-import { KneeQuickLog } from "./KneeQuickLog.jsx";
+import { MorningCheck } from "./MorningCheck.jsx";
+import { AdaptSummary, ConsultAdvice } from "../douleurs/Adaptation.jsx";
 import { WhyNot } from "./WhyNot.jsx";
 import { InsightsCard } from "./InsightsCard.jsx";
 import { PalierCard } from "./PalierCard.jsx";
@@ -51,7 +52,7 @@ function Tile({ label, value, unit, note, extra, bar, barColor, onClick, big = f
   );
 }
 
-export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, setTab, lastCloudBackup, openSettings, basketSchedule, planFor, palier, onApplyPalier, saveKnee, onStart }) {
+export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, setTab, lastCloudBackup, openSettings, basketSchedule, planFor, palier, onApplyPalier, saveKnee, painLog, savePain, hsrWeek, onStart }) {
   // Recomposition (chantier R) : pas de poids cible, la tuile montre la moyenne 7 j et son
   // delta hebdo à la place (même calcul que l'onglet Poids et le Coach IA). Textes et couleurs
   // dans lib/bordView.js depuis le 17/11/2026, partagés avec la montre.
@@ -73,10 +74,10 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
   const draftKey = draftNow?.type ? `${draftNow.date}|${draftNow.type}` : "";
   const next = useMemo(() => nextSessions({
     now: new Date(clock),
-    base: { training, knee, sleep, targets, basketSchedule, energy },
+    base: { training, knee, sleep, targets, basketSchedule, energy, painLog, hsrWeek },
     planFor,
     draft: getSync("trainingDraft", null),
-  }), [training, knee, sleep, targets, basketSchedule, energy, clock, draftKey]);
+  }), [training, knee, sleep, targets, basketSchedule, energy, painLog, hsrWeek, clock, draftKey]);
   const { suggestions, avoid } = next.today;
 
   const stepsToday = steps.find((s) => s.date === today())?.count ?? 0;
@@ -158,7 +159,8 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
       {/* Prochaine séance */}
       <Panel tone="key" aria-label="Prochaine séance">
         <Eyebrow>Prochaine séance</Eyebrow>
-        {!knee.some((k) => k.date === today()) && <KneeQuickLog knee={knee} saveKnee={saveKnee} />}
+        <MorningCheck knee={knee} saveKnee={saveKnee} painLog={painLog} savePain={savePain} />
+        <ConsultAdvice painLog={painLog} date={today()} />
 
         <div style={{ display: "grid", gap: 6 }}>
           <Eyebrow style={{ color: T.c.accent }}>Aujourd'hui</Eyebrow>
@@ -171,6 +173,7 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
                 <span style={{ ...mono, fontSize: 13, color: T.c.muted }}>score {top?.score}</span>
               </div>
               <div style={{ fontSize: 14, color: T.c.text2, lineHeight: 1.4 }}>{top?.reason}</div>
+              <AdaptSummary s={top} />
               {/* T3 : ouvrir directement le carnet du type proposé (pas de bouton pour Repos,
                   qui n'est pas un gabarit, ni quand la journée est fermée — branche ci-dessus). */}
               {top && TEMPLATES[top.type] && (
@@ -187,6 +190,7 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
                 <span style={{ ...mono, fontSize: 13, color: T.c.muted }}>{r.score}</span>
               </span>
               <span style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.4 }}>{r.reason}</span>
+              <AdaptSummary s={r} />
             </div>
           ))}
           {avoid.length > 0 && (
@@ -216,6 +220,7 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
             <span style={{ ...mono, fontSize: 13, color: T.c.muted }}>{next.tomorrow.suggestions[0]?.score}</span>
           </div>
           {next.tomorrow.suggestions[0] && <div style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.4 }}>{next.tomorrow.suggestions[0].reason}</div>}
+          <AdaptSummary s={next.tomorrow.suggestions[0]} />
           {/* Alternatives de demain (05/10/2026) : `nextSessions` en calcule 3 et « Pourquoi pas
               les autres ? » les considère affichées — sans cette ligne, la 2e et la 3e (ex.
               l'escalade) n'apparaissaient nulle part. */}

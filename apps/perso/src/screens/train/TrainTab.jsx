@@ -7,6 +7,7 @@ import { recordsBySession, painOutOfBase } from "@rawcare/core/training";
 import { loadLabel, geneLabel } from "@rawcare/core/sessionLoad";
 import { TEMPLATES, TYPES, hsrForWeek } from "@rawcare/core/session/templates";
 import { C, today, fmt, round, byDate, lastN, daysBetween, Card, Label, Body, Empty, Btn, inputStyle, Stepper, Field, DateField } from "../../design/compat.jsx";
+import { SessionNotes } from "../douleurs/Adaptation.jsx";
 import { MuscuLogger } from "./MuscuLogger.jsx";
 import { restTimer } from "../../lib/restTimer.js";
 import { clearAppNotifications } from "../../timerNotify.js";
@@ -31,7 +32,7 @@ const TRAIN_TABS = [
 ];
 let lastTrainTab = "seance";
 
-export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, startType, resumeTick, onStartConsumed }) {
+export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick, onStartConsumed }) {
   // Séance dont la suppression est « armée » (1er tap sur la corbeille), voir Dernières séances.
   const [armed, setArmed] = useState(null);
   const armTimer = useRef(null);
@@ -238,7 +239,7 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, st
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {tabs}
         <MuscuLogger key={editing?.id || `new-${open}`} type={open} training={training} hsrWeek={hsrWeek} date={date} onDate={setDate}
-          onSave={saveMuscu} onCancel={() => { setOpen(null); setEditing(null); }} initial={editing} painRed={painRed} />
+          onSave={saveMuscu} onCancel={() => { setOpen(null); setEditing(null); }} initial={editing} painRed={painRed} painLog={painLog} />
       </div>
     );
   }
@@ -275,6 +276,8 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, st
           </div>
           {/* Basket est passé en carnet d'exercices (04/09/2026, kind:"muscu") : cette carte
               ne sert plus qu'à Escalade, seul type "sport" restant. */}
+          {/* Dos, Achille, coude (23/12/2026) : l'escalade n'a pas de carnet d'exercices. */}
+          {open === "Escalade" && !editing && <SessionNotes type={open} painLog={painLog} date={date} training={training} />}
           <div style={{ marginBottom: 10 }}><DateField value={date} onChange={setDate} /></div>
           <div style={{ display: "grid", gap: 10, marginBottom: 10 }}>
             <Field label="Début">

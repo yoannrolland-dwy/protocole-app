@@ -23,11 +23,13 @@ protocole-app/                    (racine = workspaces npm uniquement)
         training.js                # progression, records, détection de records
         tdee.js                    # dépense énergétique adaptative (V7)
         pain.js                    # PAIN_FRESH_DAYS + zoneState (genou/coude)
+        douleurs.js                # bilan du matin (dos, Achille, coude) : table zone × niveau, état, alertes
         recommender.js             # recommendSessions ("Prochaine séance")
         targets.js                 # PHASES, cibles macro, fenêtre de sèche, tdeeNow
         session/
           templates.js             # TEMPLATES, HSR_TABLE, PERI, BASKET_PROTOCOLS...
           perf.js                  # lastPerf/perfHistory/medianTarget (carnet muscu)
+          adaptation.js            # séance adaptée aux douleurs, refus, résumé
         coach/
           claudeApi.js             # appel API Anthropic/LiteLLM (PRICING, callClaude, streamClaude)
           prompt.js                # buildCoachPrompt/buildCoachBriefing, splitCarnet
@@ -58,10 +60,11 @@ protocole-app/                    (racine = workspaces npm uniquement)
                                     # SessionBar...)
         screens/                   # un fichier par écran (U0, 25/10/2026) :
                                     # dashboard/ (Dashboard, PalierCard, WhyNot,
-                                    # KneeQuickLog, InsightsCard), WeightTab, SleepTab,
+                                    # MorningCheck, InsightsCard), WeightTab, SleepTab,
                                     # StepsTab, PainTab, train/ (TrainTab, MuscuLogger,
                                     # ProgressScreen, GeneField, VolumeCard), perf/
                                     # (PerformanceTab, TdeeCard, ReferenceCards),
+                                    # douleurs/ (Adaptation : affichage des séances adaptées),
                                     # settings/ (SettingsPanel, BasketScheduleCard)
         briefPage.js (+ brief.html) # page sans écran : sauvegardes serveur (14 h, 23 h, matin)
         store.js                   # persistance localStorage + export/import JSON

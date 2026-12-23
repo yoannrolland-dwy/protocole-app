@@ -12,10 +12,10 @@ import { buildJeffreyRequest } from "@rawcare/core/coach/jeffrey";
 import { familiesForToday, isMatchWeek, isPostMatchDay, planForDate } from "./plan.js";
 
 /** `d` : { weight, sleep, training, knee, macros, notes, steps, rhr, naps, targets, phase,
- *  basketSchedule, targetHistory, palierWeekly, coachProfile, coachJournal, jeffreyPersona }. */
+ *  painLog, hsrWeek, basketSchedule, targetHistory, palierWeekly, coachProfile, coachJournal, jeffreyPersona }. */
 export function makeCoach(d) {
   const energy = () => computeEnergyScore(today(), { rhrLog: d.rhr, sleepLog: d.sleep, stepsLog: d.steps, napLog: d.naps });
-  const next = (en) => nextSessions({ now: new Date(), base: { training: d.training, knee: d.knee, sleep: d.sleep, targets: d.targets, basketSchedule: d.basketSchedule, energy: en }, planFor: planForDate(d.basketSchedule), draft: getSync("trainingDraft", null) });
+  const next = (en) => nextSessions({ now: new Date(), base: { training: d.training, knee: d.knee, sleep: d.sleep, targets: d.targets, basketSchedule: d.basketSchedule, energy: en, painLog: d.painLog, hsrWeek: d.hsrWeek }, planFor: planForDate(d.basketSchedule), draft: getSync("trainingDraft", null) });
   // Le journal alimentaire est lu frais (getSync), jamais une copie du montage : un repas ajouté
   // pendant la session doit compter.
   const buildPrompt = (note, { profile = d.coachProfile, journal = d.coachJournal } = {}) => {
@@ -26,7 +26,7 @@ export function makeCoach(d) {
       profile, journal, basketSchedule: d.basketSchedule, weeklyPlan: familiesForToday(d.basketSchedule),
       matchWeek: isMatchWeek(d.basketSchedule), postMatch: isPostMatchDay(d.basketSchedule), targetHistory: d.targetHistory, palier: d.palierWeekly,
       // Recommandeur temporel (S2) : même verdict Aujourd'hui/Demain que la carte du Dashboard.
-      nextSession: next(en),
+      nextSession: next(en), painLog: d.painLog,
       energy: en,
     }, note);
   };

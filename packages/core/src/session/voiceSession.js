@@ -17,8 +17,9 @@
 
 import { TEMPLATES } from "./templates.js";
 import { metaFor } from "./exoMeta.js";
-import { buildExercises, currentSet, recordSetIndexes, doneExercises, sessionRecord, spokenName, isLightSession, showsWeight } from "./engine.js";
+import { currentSet, recordSetIndexes, doneExercises, sessionRecord, spokenName, isLightSession, showsWeight } from "./engine.js";
 import { exerciseSessions, recordToBeat, progressiveOverloadSuggestion, painOutOfBase } from "../training.js";
+import { buildSession } from "./adaptation.js";
 import { exerciseEnd, sessionReport, elapsedMinutes } from "./exerciseEnd.js";
 
 const fail = (raison, extra = {}) => ({ ok: false, raison, ...extra });
@@ -44,14 +45,16 @@ const countSets = (exos) => exos.reduce((n, e) => n + e.series.filter((s) => s.f
 const editedOf = (d, ctx) => (d.editingId ? (ctx.training || []).find((t) => t.id === d.editingId) ?? null : null);
 const painRedOf = (d, ctx) => painOutOfBase([ctx.knee || []], d.date);
 
-/** Nouvelle séance (carnet) préparée par la voix : même construction que l'ouverture du carnet. */
-export function newSessionDraft({ type, training = [], hsrWeek, date, start }) {
-  return { type, date, editingId: null, start, duration: 60, rpe: 7, exos: buildExercises({ type, training, hsrWeek }) };
+/** Nouvelle séance (carnet) préparée par la voix : même construction que l'ouverture du carnet,
+ *  adaptation aux douleurs du matin comprise (`painLog`, 23/12/2026). */
+export function newSessionDraft({ type, training = [], hsrWeek, date, start, painLog }) {
+  const { exos, adaptation } = buildSession({ type, training, hsrWeek, painLog, date });
+  return { type, date, editingId: null, start, duration: 60, rpe: 7, exos, ...(adaptation ? { adaptation } : {}) };
 }
 
 /** Plateau de l'exercice (même calcul que le carnet), jamais si le genou est hors base. */
 function plateauOf(nom, d, ctx) {
-  if (painRedOf(d, ctx)) return null;
+  if (painRedOf(d, ctx) || d.exos.find((e) => e.nom === nom)?.adapte) return null;
   const p = progressiveOverloadSuggestion(exerciseSessions(ctx.training || [], nom), nom);
   if (!p) return null;
   return p.kind === "reps"
@@ -292,7 +295,7 @@ export function finishCheck(d, p, { nowMs, training = [], knee = [], rand } = {}
   const n = doneExercises(d.exos);
   const counts = `${n} exercice${n > 1 ? "s" : ""}, ${sets} série${sets > 1 ? "s" : ""} faite${sets > 1 ? "s" : ""}`;
   const metaText = meta ? `, ${duration} min, effort ${rpe} sur 10` : "";
-  const record = sessionRecord({ id: d.editingId ?? `${d.date}-${d.type}-${nowMs}`, date: d.date, type: d.type, start: d.start, duration, rpe, exos: d.exos });
+  const record = sessionRecord({ id: d.editingId ?? `${d.date}-${d.type}-${nowMs}`, date: d.date, type: d.type, start: d.start, duration, rpe, exos: d.exos, adaptation: d.adaptation });
   // Compte rendu (17/11/2026), aussi pour une séance rouverte (sans durée : seule l'heure de début
   // est connue ; le Basket garde la durée donnée).
   const edited = d.editingId ? training.find((t) => t.id === d.editingId) ?? { id: d.editingId } : null;

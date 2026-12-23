@@ -140,4 +140,9 @@ export const EXERCISE_LIBRARY = [
     groupe: "avant-bras", mouvement: "isolation", materiel: "halteres", tendon: null },
   { n: "Curl poignets supination", s: 2, r: "10-12", rest: 60, mode: "reps", c: "léger, avant-bras · stop si douleur poignet",
     groupe: "avant-bras", mouvement: "isolation", materiel: "halteres", tendon: null },
+
+  // ---- Tendon d'Achille (23/12/2026, docs/douleurs/) : à la place des mollets un matin « fort », ou
+  // en soin. Sans `famille` : une tenue en secondes ne remplace pas des répétitions dans « Remplacer ».
+  { n: "Iso mollets debout", s: 5, r: "30 s", rest: 60, mode: "temps", c: "talons à mi-hauteur, genoux tendus · une jambe si c'est indolore",
+    groupe: "mollets", mouvement: "isolation", materiel: "aucun", tendon: null },
 ];

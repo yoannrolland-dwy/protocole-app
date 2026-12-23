@@ -49,6 +49,7 @@ export function applyActionStored(act, { onKnee = null } = {}) {
     if (carnet) {
       writeDraft(newSessionDraft({
         type: act.type, training: getSync("trainingLog", []), hsrWeek: getSync("hsrWeek", 1),
+        painLog: getSync("painLog", []), // même adaptation aux douleurs du matin que le carnet (23/12/2026)
         date, start: new Date().toTimeString().slice(0, 5),
       }));
     }

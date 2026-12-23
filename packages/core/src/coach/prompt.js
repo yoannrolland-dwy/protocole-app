@@ -118,7 +118,7 @@ export const mealsFor = (log, date) => {
  */
 export function buildCoachPrompt(data, note) {
   const { weight, sleep, training, knee, macros, notes, steps, targets, phase,
-    foodLog, foodOverrides, profile, journal, zones, painLogs, identity, basketSchedule, weeklyPlan, energy, matchWeek, postMatch, targetHistory, palier, nextSession } = data;
+    foodLog, foodOverrides, profile, journal, zones, painLogs, identity, basketSchedule, weeklyPlan, energy, matchWeek, postMatch, targetHistory, palier, nextSession, painLog } = data;
 
   // Dépense adaptative (V7) : mêmes données, même calcul que la carte de l'onglet
   // Macros (`tdeeNow`) — jamais deux chiffres différents pour la même réalité.
@@ -167,7 +167,7 @@ export function buildCoachPrompt(data, note) {
   // `zones` passé tel quel (undefined pour apps/perso, reconstruit en interne par
   // recommendSessions exactement comme avant — voir recommender.js) : jamais deux verdicts
   // différents entre cette fonction et la carte "Prochaine séance" côté apps/public.
-  const reco = recommendSessions({ training, knee, zones, sleep, targets, basketSchedule, weeklyPlan, energy, matchWeek, postMatch });
+  const reco = recommendSessions({ training, knee, zones, sleep, targets, basketSchedule, weeklyPlan, energy, matchWeek, postMatch, painLog });
 
   // Phrase "Deux tendinopathies en rééduc : ..." du system prompt, construite en itérant
   // sur les zones (RawCare Phase 1, 06/08/2026) plutôt qu'écrite en dur pour exactement
@@ -331,6 +331,7 @@ export function buildCoachPrompt(data, note) {
       // Dashboard — journée encore ouverte ou terminée (créneaux, match loggé), et la séance
       // prévue demain. Absent (apps/public) → rien d'ajouté, prompt identique à avant.
       ...(nextSession ? {
+        ...(nextSession.today.douleurs ? { douleurs_du_matin: nextSession.today.douleurs, seances_adaptees: nextSession.today.suggestions.filter((s) => s.adaptation).map((s) => ({ type: s.type, adaptation: s.adaptation.resume })) } : {}),
         journee: nextSession.today.status === "closed" ? `terminée — ${nextSession.today.note}` : "en cours",
         demain: nextSession.tomorrow.suggestions[0] ? { date: nextSession.tomorrow.date, type: nextSession.tomorrow.suggestions[0].type, motif: nextSession.tomorrow.suggestions[0].reason } : null,
       } : {}),

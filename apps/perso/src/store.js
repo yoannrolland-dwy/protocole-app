@@ -133,6 +133,9 @@ export const store = {
 export const DATA_KEYS = [
   // "elbowLog" reste ici uniquement pour ne pas perdre l'historique déjà exporté (le coude a
   // été retiré le 05/09/2026, plus aucun code ne le lit ni ne l'écrit — voir CLAUDE.md).
+  // `painLog` (23/12/2026) : bilan du matin (dos, Achille, coude), `{ date, zones: { dos: 1-3 } }`,
+  // voir @rawcare/core/douleurs. Le genou garde `kneeLog`.
+  "painLog",
   "weightLog", "sleepLog", "trainingLog", "kneeLog", "elbowLog", "rhrLog", "napLog", "macroLog", "noteLog", "stepsLog",
   "targets", "phase", "hsrWeek", "model", "climbScheme", "basketSchedule",
   // Note par exercice (09/11/2026) : réglages des machines, `{ [nom de l'exercice]: texte }`.
@@ -203,7 +206,7 @@ export function storageUsage(top = 3) {
 // sur « Chargement… », sans accès aux Réglages pour réimporter. Les formes viennent des valeurs par
 // défaut lues au chargement (App.jsx et les écrans). Les clés que plus aucun code ne lit (`elbowLog`,
 // `climbScheme`, `foodPins`, `foodMuted`) sont acceptées telles quelles.
-const LISTS = ["weightLog", "sleepLog", "trainingLog", "kneeLog", "rhrLog", "napLog", "macroLog", "noteLog",
+const LISTS = ["painLog", "weightLog", "sleepLog", "trainingLog", "kneeLog", "rhrLog", "napLog", "macroLog", "noteLog",
   "stepsLog", "targetHistory", "foodLog", "foodRecipes"];
 const OBJECTS = ["targets", "basketSchedule", "exoNotes", "jeffreyLog", "jeffreyVoice", "foodPortions",
   "foodOverrides", "foodMealPins", "foodMealMuted"];

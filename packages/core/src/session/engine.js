@@ -20,9 +20,9 @@ const hsrReps = (hsrWeek) => hsrParse(hsrForWeek(hsrWeek).scheme).reps;
 
 /** Séries préremplies : la même série de la dernière séance, sinon la dernière perf, sinon le
  *  poids par défaut ; reps = médiane de la fourchette cible, durée = sa borne haute. */
-function prefill({ training, nom, target, perLeg, nSeries, mode }) {
-  const last = lastPerf(training, nom);
-  const lastSets = lastExerciseSets(training, nom);
+function prefill({ training, nom, target, perLeg, nSeries, mode, adapted = false }) {
+  const last = lastPerf(training, nom, { adapted });
+  const lastSets = lastExerciseSets(training, nom, { adapted });
   const def = DEFAULT_WEIGHTS[nom];
   const medVal = seriesTarget(target, mode); // durée : borne haute (planche 60 s, 11/11/2026)
   const mk = (leg, k) => {
@@ -37,11 +37,10 @@ function prefill({ training, nom, target, perLeg, nSeries, mode }) {
 }
 
 /** Exercice neuf. `tpl` : gabarit qui le prescrit (séries d'un HSR ou d'un superset), null pour
- *  une variante de la bibliothèque. */
-export function makeExercise(ex, tpl, { training = [], hsrWeek } = {}) {
-  const nSeries = exoSeriesCount(tpl, ex, hsrWeek);
+ *  une variante de la bibliothèque. `nSeries`, `adapted` : séance adaptée à une douleur (adaptation.js). */
+export function makeExercise(ex, tpl, { training = [], hsrWeek, nSeries = exoSeriesCount(tpl, ex, hsrWeek), adapted = false } = {}) {
   const target = ex.hsr ? `${hsrReps(hsrWeek)}` : ex.r;
-  const { last, def, series } = prefill({ training, nom: ex.n, target, perLeg: ex.perLeg, nSeries, mode: ex.mode });
+  const { last, def, series } = prefill({ training, nom: ex.n, target, perLeg: ex.perLeg, nSeries, mode: ex.mode, adapted });
   return { nom: ex.n, mode: ex.mode, perLeg: !!ex.perLeg, opt: !!ex.opt, rest: ex.rest,
     target, scheme: ex.hsr ? hsrForWeek(hsrWeek).scheme : `${nSeries} × ${ex.r}`, consigne: ex.c, def, last,
     groupe: ex.groupe, mouvement: ex.mouvement, materiel: ex.materiel, tendon: ex.tendon, famille: ex.famille, zone: ex.zone, alerte: ex.alerte, rir: null, series };
@@ -51,6 +50,16 @@ export function makeExercise(ex, tpl, { training = [], hsrWeek } = {}) {
  *  `c` : entrée du catalogue (`catalogEntry`). */
 export const makeAddedExercise = (c, ctx) => ({ ...makeExercise(c.ex, c.type ? TEMPLATES[c.type] : null, ctx), opt: false, added: true });
 
+/** Exercice adapté à une douleur, rouvert en modification : prescription du remplaçant (pas celle du
+ *  gabarit), séries enregistrées, marque gardée. */
+function reopenAdapted(saved, ex, template, ctx) {
+  const lib = saved.nom !== ex.n ? catalogEntry(saved.nom)?.ex : null;
+  const nSeries = saved.perLeg ? saved.series.filter((s) => s.leg === "G").length : saved.series.length;
+  return { ...makeExercise(lib ?? ex, lib ? null : template, { ...ctx, nSeries }), nom: saved.nom, mode: saved.mode ?? ex.mode, perLeg: !!saved.perLeg,
+    origine: saved.nom !== ex.n ? ex.n : undefined, adapte: { zones: saved.adapte }, rir: saved.rir ?? null,
+    series: saved.series.map((s) => ({ poids: s.poids, val: s.val, fait: s.fait, leg: s.leg })) };
+}
+
 /**
  * Exercices du carnet à l'ouverture. `initial` : séance déjà enregistrée rouverte en
  * modification — ses séries réelles sont réaffichées (pas des suggestions), une substitution est
@@ -59,13 +68,17 @@ export const makeAddedExercise = (c, ctx) => ({ ...makeExercise(c.ex, c.type ? T
 export function buildExercises({ type, training = [], hsrWeek, initial }) {
   const template = TEMPLATES[type];
   const ctx = { training, hsrWeek };
-  const fromTemplate = template.exos.map((ex) => {
+  // Exercice retiré pour une douleur (23/12/2026) : il reste retiré quand on rouvre la séance.
+  const removed = new Set(initial?.adapte?.retires || []);
+  const planned = removed.size ? template.exos.filter((ex) => !removed.has(ex.n) || initial.exercices?.some((e) => e.nom === ex.n || e.origine === ex.n)) : template.exos;
+  const fromTemplate = planned.map((ex) => {
     const target = ex.hsr ? `${hsrReps(hsrWeek)}` : ex.r;
     const last = lastPerf(training, ex.n);
     const def = DEFAULT_WEIGHTS[ex.n];
     // Un exercice substitué (01/09/2026) est enregistré sous un AUTRE nom que celui du gabarit :
     // `origine` porte le nom du gabarit, sinon la substitution disparaîtrait à la réouverture.
     const savedEx = initial?.exercices?.find((e) => e.nom === ex.n || e.origine === ex.n);
+    if (savedEx?.adapte) return reopenAdapted(savedEx, ex, template, ctx);
     if (savedEx) {
       const wasSubstituted = savedEx.nom !== ex.n;
       const lib = wasSubstituted ? EXERCISE_LIBRARY.find((l) => l.n === savedEx.nom) : null;
@@ -152,10 +165,13 @@ export function substitutionCandidates(e, template) {
  * du remplaçant ; le PROTOCOLE (mode, jambe par jambe, option, repos, nombre de séries, cible
  * HSR) reste celui prescrit. Séries remises à zéro, préremplies sous le nouveau nom. `origine`
  * garde le nom du gabarit à travers plusieurs remplacements et disparaît au retour à l'original.
+ * Exercice adapté à une douleur : le retour à l'original rend l'exercice prévu tel quel (le
+ * remplaçant a sa propre prescription).
  */
 export const substituteExercise = (exos, ei, lib, { training = [] } = {}) => mapExo(exos, ei, (e) => {
+  if (e.adapte?.prevu?.nom === lib.n) return e.adapte.prevu;
   const nSeries = e.perLeg ? e.series.filter((s) => s.leg === "G").length : e.series.length;
-  const { last, def, series } = prefill({ training, nom: lib.n, target: e.target, perLeg: e.perLeg, nSeries, mode: e.mode });
+  const { last, def, series } = prefill({ training, nom: lib.n, target: e.target, perLeg: e.perLeg, nSeries, mode: e.mode, adapted: !!e.adapte });
   const origin = e.origine ?? e.nom;
   return { ...e, rir: null, nom: lib.n, consigne: lib.c, groupe: lib.groupe, mouvement: lib.mouvement,
     materiel: lib.materiel, tendon: lib.tendon, famille: lib.famille, def, last, series,
@@ -227,9 +243,11 @@ export const isLightSession = (type) => !!TEMPLATES[type]?.light;
 /**
  * Le champ poids est-il montré pour cet exercice ? Toujours, sauf en séance simple : là, seuls les
  * exercices marqués `poids` dans le gabarit (retrouvés aussi après une substitution, par `origine`)
- * et les exercices ajoutés en cours de séance le gardent.
+ * et les exercices ajoutés en cours de séance le gardent. Un soin (douleur, 23/12/2026) suit la règle
+ * de la séance Mobilité, d'où il vient.
  */
 export function showsWeight(type, e) {
+  if (e?.soin) return showsWeight("Mobilité", { nom: e.nom });
   const tpl = TEMPLATES[type];
   if (!tpl?.light || e?.added) return true;
   const ex = tpl.exos.find((x) => x.n === (e?.origine ?? e?.nom));
@@ -240,15 +258,23 @@ export function showsWeight(type, e) {
  * Ligne `trainingLog` de la séance validée — exactement ce qu'enregistre « Valider la séance ».
  * Séries vides retirées (ni poids, ni reps, ni cochée), exercice sans série retiré ; RIR et
  * `origine` seulement s'ils existent ; durée et RPE pour les gabarits `withMeta` (Basket).
+ * Douleurs (23/12/2026) : `adapte` = zones, sur l'exercice adapté ; sur la séance, zones et exercices
+ * retirés. Un soin proposé et pas fait n'est pas enregistré.
  */
-export function sessionRecord({ id, date, type, start, duration, rpe, exos }) {
+export function sessionRecord({ id, date, type, start, duration, rpe, exos, adaptation = null }) {
   const template = TEMPLATES[type];
+  const retires = (adaptation?.retires || []).map((r) => r.nom);
+  // Exercice seulement passé en premier (Mobilité, coude) : même travail, donc pas de marque.
+  const marked = (e) => e.adapte && e.adapte.action !== "avancer";
+  const adapted = retires.length || exos.some(marked);
   return {
     id, date, type, start,
     ...(template.withMeta ? { duration: round(Number(duration) || 0), rpe: Number(rpe) || 0 } : {}),
-    exercices: exos.map((e) => ({
+    ...(adapted ? { adapte: { zones: [...new Set([...(adaptation?.zones || []).map((z) => z.zone), ...exos.flatMap((e) => e.adapte?.zones || [])])], retires } } : {}),
+    exercices: exos.filter((e) => !e.soin || e.series.some((s) => s.fait)).map((e) => ({
       nom: e.nom, mode: e.mode, perLeg: e.perLeg, origine: e.origine,
       ...(e.rir != null ? { rir: e.rir } : {}),
+      ...(marked(e) ? { adapte: e.adapte.zones } : {}),
       series: e.series
         .filter((s) => s.poids !== "" || s.val !== "" || s.fait)
         .map((s) => ({ poids: s.poids === "" ? 0 : +s.poids, val: s.val === "" ? 0 : +s.val, fait: s.fait, leg: s.leg })),

@@ -12,6 +12,7 @@
 import { today } from "@rawcare/core/dateUtils";
 import { kneeHealthSignal } from "@rawcare/core/coach/santeSignal";
 import { briefAfterKnee } from "@rawcare/core/coach/brief";
+import { checkInDone } from "@rawcare/core/douleurs";
 import { getSync } from "../store.js";
 import { loadData } from "./brief.js";
 import { makeCoach } from "./coachInputs.js";
@@ -41,7 +42,9 @@ export function afterKneeWrite(before, after, { send = sendSante, briefEnabled }
   try {
     const t = today();
     const page = typeof window !== "undefined" ? window.JeffreyBridgePage : null;
-    const enabled = briefEnabled ?? (page?.briefEnabled ? page.briefEnabled() : true);
+    // 23/12/2026 : à l'écran, le brief attend le bilan des douleurs ; à la voix (page du pont), il part
+    // dès le genou, comme avant, tant que JEFFREY ne sait pas demander les autres zones.
+    const enabled = (briefEnabled ?? (page?.briefEnabled ? page.briefEnabled() : true)) && (!!page || checkInDone(getSync("painLog", []), t));
     const payload = kneeHealthSignal({
       before, after, today: t, heure: hhmm(),
       nextSession: () => makeCoach({ ...loadData(), knee: after }).nextSession(),

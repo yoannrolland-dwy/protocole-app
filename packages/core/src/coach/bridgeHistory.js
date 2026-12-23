@@ -123,11 +123,13 @@ function sessionOut(t) {
     ...(t.start ? { debut: t.start } : {}),
     ...(t.duration ? { duree_min: t.duration } : {}),
     ...(t.rpe ? { rpe: t.rpe } : {}),
+    ...(t.adapte ? { adaptee_douleur: { zones: t.adapte.zones, retires: t.adapte.retires } } : {}),
     exercices: (t.exercices || []).map((e) => ({
       nom: e.nom,
       // `val` = répétitions (mode « reps ») ou secondes (mode « temps »).
       unite: e.mode === "temps" ? "secondes" : "repetitions",
       ...(e.perLeg ? { par_jambe: true } : {}),
+      ...(e.adapte ? { adapte: true } : {}),
       series: (e.series || []).map((s) => ({ poids_kg: s.poids, val: s.val, fait: !!s.fait, ...(s.leg ? { jambe: s.leg } : {}) })),
     })),
   };

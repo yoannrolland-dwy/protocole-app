@@ -40,7 +40,7 @@ export const exerciseComplete = (e) => !!e?.series?.length && e.series.every((s)
  *  sur les séries en commun (20/12/2026, `sessionTrend`). Sans `type` : toutes séances confondues. */
 export function trendWithToday(e, { training = [], date, exclude = null, type = null } = {}) {
   const best = bestSet(e);
-  if (!best) return null;
+  if (!best || e.adapte) return null; // adapté à une douleur : pas de tendance (23/12/2026)
   const hist = exerciseSessions(training.filter((s) => !sameAsEdited(s, exclude) && s.date <= date), e.nom);
   const today = { date, type, mode: e.mode, rir: e.rir ?? null, best, series: doneSets(e) };
   return TREND_KEY[sessionTrend([...hist, today], e.mode)];

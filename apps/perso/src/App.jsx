@@ -26,6 +26,7 @@ import { progressColor } from "./lib/progress.js";
 import { COLORS } from "./design/tokens.js";
 import { isMatchWeek, isPostMatchDay, planForDate } from "./lib/plan.js";
 import { makeCoach } from "./lib/coachInputs.js";
+import { checkInDone } from "@rawcare/core/douleurs";
 import { briefMissing, briefInApp, briefHandoff, morningBackupDue } from "@rawcare/core/coach/brief";
 import { readBriefState, writeBriefState } from "./lib/brief.js";
 import { cleanupOldJeffrey, briefEnabled, signalJeffrey } from "./lib/briefNative.js";
@@ -88,6 +89,7 @@ export default function App({ silent = false } = {}) {
   const [sleep, setSleep] = useState([]);
   const [training, setTraining] = useState([]);
   const [knee, setKnee] = useState([]);
+  const [painLog, setPainLog] = useState([]); // bilan du matin : dos, Achille, coude (23/12/2026)
   // T3 : type de séance à ouvrir directement dans le carnet depuis « Démarrer » (Dashboard).
   // Consommé par TrainTab à son montage, puis remis à null.
   const [startType, setStartType] = useState(null);
@@ -175,6 +177,7 @@ export default function App({ silent = false } = {}) {
       if (trainingMigrated) store.set("trainingLog", migratedTraining);
       setTraining(migratedTraining);
       setKnee(await store.get("kneeLog", []));
+      setPainLog(await store.get("painLog", []));
       setRhr(await store.get("rhrLog", []));
       setNaps(await store.get("napLog", []));
       setMacros(await store.get("macroLog", []));
@@ -468,7 +471,7 @@ export default function App({ silent = false } = {}) {
     const id = setTimeout(() => {
       try {
         updateWatch(buildWatchSnapshot({
-          weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, basketSchedule,
+          weight, sleep, knee, painLog, hsrWeek, rhr, naps, macros, steps, targets, training, phase, basketSchedule,
           palier: palierWeekly, foodLog: getSync("foodLog", []), overrides: getSync("foodOverrides", {}), draft: getSync("trainingDraft", null),
           backup: { stale: isBackupStale(lastOffPhone), days: lastOffPhone ? daysSinceBackup(lastOffPhone) : null, last: lastOffPhone },
         }));
@@ -478,7 +481,7 @@ export default function App({ silent = false } = {}) {
       }
     }, 1500);
     return () => clearTimeout(id);
-  }, [loading, weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, basketSchedule, palierWeekly, lastOffPhone, watchTick]);
+  }, [loading, weight, sleep, knee, painLog, hsrWeek, rhr, naps, macros, steps, targets, training, phase, basketSchedule, palierWeekly, lastOffPhone, watchTick]);
 
   const save = {
     weight: (v) => { setWeight(v); store.set("weightLog", v); },
@@ -491,6 +494,7 @@ export default function App({ silent = false } = {}) {
       setKnee(v);
       store.set("kneeLog", v).then((ok) => { if (ok) afterKneeWrite(before, v, { briefEnabled: briefOn }); });
     },
+    pain: (v) => { setPainLog(v); store.set("painLog", v); },
     rhr: (v) => { setRhr(v); store.set("rhrLog", v); },
     naps: (v) => { setNaps(v); store.set("napLog", v); },
     macros: (v) => { setMacros(v); store.set("macroLog", v); },
@@ -579,7 +583,7 @@ export default function App({ silent = false } = {}) {
   // Assemble le "sac de données" pour @rawcare/core/coach/prompt. `foodLog`/`foodOverrides`
   // sont lus fraîchement (getSync, jamais mis en cache) au moment précis de l'appel — un
   // repas ajouté dans l'onglet Repas pendant la session en cours doit être vu immédiatement.
-  const coachFromState = makeCoach({ weight, sleep, training, knee, macros, notes, steps, rhr, naps, targets, phase, basketSchedule, targetHistory, palierWeekly, coachProfile, coachJournal, jeffreyPersona });
+  const coachFromState = makeCoach({ weight, sleep, training, knee, painLog, hsrWeek, macros, notes, steps, rhr, naps, targets, phase, basketSchedule, targetHistory, palierWeekly, coachProfile, coachJournal, jeffreyPersona });
   const coach = {
     // Requête du coach et de Jeffrey : lib/coachInputs.js (partagée avec le brief du matin, J4.1).
     ...coachFromState,
@@ -613,7 +617,7 @@ export default function App({ silent = false } = {}) {
       return;
     }
     if (!briefOn || briefRunning.current) return;
-    if (briefInApp({ now: new Date(), today: date, knee, state }) !== "brief") return;
+    if (briefInApp({ now: new Date(), today: date, knee, state, checkDone: checkInDone(painLog, date) }) !== "brief") return;
     if (kneeSynced.current !== date) { kneeSynced.current = date; runHealthSync(); return; }
     const handoff = briefHandoff({ nowMs: Date.now(), today: date, state });
     if (handoff.step === "signal") {
@@ -628,7 +632,7 @@ export default function App({ silent = false } = {}) {
       return () => clearTimeout(id);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, healthSync.at, healthSync.status, sleep, weight, knee, briefTick, briefOn]);
+  }, [loading, healthSync.at, healthSync.status, sleep, weight, knee, painLog, briefTick, briefOn]);
 
   // Retour en haut au changement d'onglet (07/08/2026, retour de Yoann) : `<main>` est un
   // conteneur scrollable UNIQUE dont le contenu change avec `tab` — React ne le démonte pas
@@ -671,7 +675,7 @@ export default function App({ silent = false } = {}) {
           <SettingsPanel {...{ apiKey, setApiKey, model, setModel, aiProvider, setAiProvider, litellmUrl, setLitellmUrl, litellmKey, setLitellmKey, litellmModel, setLitellmModel, healthSync, coachProfile, setCoachProfile, coachJournal, setCoachJournal, targets, lastAutoBackup, lastCloudBackup, phase, setPhase, basketSchedule, setBasketSchedule }} onCloudBackupDone={markCloudBackup} lastOffPhone={lastOffPhone} onServerBackupChange={() => setServerBackupTick((t) => t + 1)} saveTargets={save.targets} buildBriefing={coach.buildBriefing} onHealthSync={runHealthSync} onClose={() => setShowSettings(false)} />
         ) : (
           <>
-            {tab === "dash" && <Dashboard {...{ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, lastCloudBackup: lastOffPhone, basketSchedule, planFor: planForDate(basketSchedule), palier: palierWeekly, onApplyPalier: applyPalier, saveKnee: save.knee, onStart: startSession }} setTab={goTo} openSettings={() => setShowSettings(true)} />}
+            {tab === "dash" && <Dashboard {...{ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, lastCloudBackup: lastOffPhone, basketSchedule, planFor: planForDate(basketSchedule), palier: palierWeekly, onApplyPalier: applyPalier, saveKnee: save.knee, painLog, savePain: save.pain, hsrWeek, onStart: startSession }} setTab={goTo} openSettings={() => setShowSettings(true)} />}
             {tab === "corps" && (
               <CorpsTab sub={corpsSub} onSub={setCorpsSub}>
                 {corpsSub === "weight" && <WeightTab {...{ weight, targets, save, phase }} />}
@@ -680,7 +684,7 @@ export default function App({ silent = false } = {}) {
                 {corpsSub === "pain" && <PainTab {...{ knee, save, hsrWeek }} />}
               </CorpsTab>
             )}
-            {tab === "train" && <TrainTab {...{ training, weight, save, hsrWeek, setHsrWeek, knee, startType, resumeTick }} onStartConsumed={() => setStartType(null)} />}
+            {tab === "train" && <TrainTab {...{ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick }} onStartConsumed={() => setStartType(null)} />}
             {tab === "perf" && <PerformanceTab {...{ macros, targets, training, weight, phase, coach }} />}
             {tab === "macro" && <NutritionTab targetsFor={(d) => targetsForDate(d, targets)} macros={macros} save={save} training={training} ai={ai} />}
           </>

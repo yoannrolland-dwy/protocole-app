@@ -31,6 +31,7 @@ export function loadData() {
   const persona = getSync("jeffreyPersona", null);
   return {
     weight: getSync("weightLog", []), sleep: getSync("sleepLog", []), training: getSync("trainingLog", []),
+    painLog: getSync("painLog", []), hsrWeek: getSync("hsrWeek", 1),
     knee: getSync("kneeLog", []), rhr: getSync("rhrLog", []), naps: getSync("napLog", []),
     macros: getSync("macroLog", []), steps: getSync("stepsLog", []), notes: getSync("noteLog", []),
     targets: { ...DEFAULT_TARGETS, ...storedTargets, cut: { ...DEFAULT_TARGETS.cut, ...(storedTargets.cut || {}) } },

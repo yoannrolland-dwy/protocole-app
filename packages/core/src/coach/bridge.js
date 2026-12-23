@@ -96,7 +96,8 @@ export function bridgeRules(coachSystem, sujet, { revue = false } = {}) {
   return parts.join("\n\n");
 }
 
-const sessionsOf = (list) => (list || []).map((s) => ({ type: s.type, raison: s.reason }));
+// `adaptation` (23/12/2026) : ce que les douleurs du matin changent à cette séance, déjà en phrases.
+const sessionsOf = (list) => (list || []).map((s) => ({ type: s.type, raison: s.reason, ...(s.adaptation ? { adaptation: s.adaptation.resume } : {}) }));
 
 /** Une journée de `nextSessions` (aujourd'hui ou demain), sans les scores. */
 function dayOf(day, { isToday }) {
@@ -105,6 +106,7 @@ function dayOf(day, { isToday }) {
   if (isToday) out.statut = day.status === "closed" ? "terminée" : "ouverte";
   else out.date = day.date;
   if (day.note) out.note = day.note;
+  if (day.douleurs) out.douleurs = day.douleurs;
   out.propositions = sessionsOf(day.suggestions);
   out.a_eviter = sessionsOf(day.avoid);
   // « Pourquoi pas les autres ? » de la carte du Bord, sans redire ce qui est déjà à éviter.

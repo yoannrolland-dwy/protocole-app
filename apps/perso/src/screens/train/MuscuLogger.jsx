@@ -12,10 +12,11 @@ import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { TEMPLATES, parseSecs, MOBILITY_ZONES } from "@rawcare/core/session/templates";
 import { catalogGroups } from "@rawcare/core/session/exoCatalog";
 import {
-  makeAddedExercise, buildExercises, updateSet, toggleSet, addSet, lastRemovable, removeLastSet, setRir,
+  makeAddedExercise, updateSet, toggleSet, addSet, lastRemovable, removeLastSet, setRir,
   appendExercise, removeExercise, substitutionCandidates, substituteExercise, doneExercises, sessionRecord, recordSetIndexes,
   isLightSession, showsWeight,
 } from "@rawcare/core/session/engine";
+import { buildSession, canRestore, restoreExercise, restoreRemoved, restoreAll } from "@rawcare/core/session/adaptation";
 import { fmt, today } from "../../ui.jsx";
 import { T } from "../../design/tokens.js";
 import { Panel, Eyebrow, Button, IconButton, Chip, NumberField, TextField } from "../../design/primitives.jsx";
@@ -27,6 +28,7 @@ import { sayStable } from "../../lib/jeffrey.js";
 import { restAnnouncement, holdAnnouncement, genericAnnouncement } from "../../lib/restSpeech.js";
 import { readExoNotes, saveExoNote } from "../../lib/exoNotes.js";
 import { ExoNote } from "./ExoNote.jsx";
+import { AdaptBanner, AdaptBadge, AdaptReason } from "../douleurs/Adaptation.jsx";
 import { hasDemo } from "../../demo/demos.js";
 import { DemoViewer } from "../../demo/DemoViewer.jsx";
 import { recordPayload, firstTime } from "../../lib/recordSignal.js";
@@ -55,7 +57,7 @@ function SetField({ value, onChange, unit, inputMode, placeholder, label, inputR
 /* ============================================================
    CARNET DE MUSCU — série par série
    ============================================================ */
-export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onCancel, initial, painRed = false }) {
+export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onCancel, initial, painRed = false, painLog }) {
   const template = TEMPLATES[type];
   // Séance simple (Mobilité, 24/11/2026) : ni reps en réserve, ni records, ni plateau, ni JEFFREY au
   // cochage ; poids seulement sur les exercices qui en ont besoin (engine.js).
@@ -65,7 +67,6 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
   // séries dans packages/core/src/session/engine.js, à l'identique de ce qui vivait ici.
   const engineCtx = { training, hsrWeek };
   const makeAdded = (c) => makeAddedExercise(c, engineCtx);
-  const buildExos = () => buildExercises({ type, training, hsrWeek, initial });
 
   // Brouillon auto-sauvegardé (localStorage, hors DATA_KEYS — voir Règles absolues #1) :
   // capture la séance en cours dès qu'une série est cochée, pour survivre à un changement
@@ -88,7 +89,11 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
   // séances", jusque-là propres aux séances non-muscu (voir TrainTab).
   const [duration, setDuration] = useState(() => String(savedDraft?.duration ?? initial?.duration ?? 60));
   const [rpe, setRpe] = useState(() => String(savedDraft?.rpe ?? initial?.rpe ?? 7));
-  const [exos, setExos] = useState(() => savedDraft?.exos ?? buildExos());
+  // Séance neuve : adaptée une fois aux douleurs du matin (23/12/2026, session/adaptation.js), puis
+  // rangée dans le brouillon ; les refus aussi. Un brouillon repris n'est jamais réadapté.
+  const [built] = useState(() => savedDraft ?? buildSession({ type, training, hsrWeek, initial, painLog, date }));
+  const [exos, setExos] = useState(built.exos);
+  const [adaptation, setAdaptation] = useState(built.adaptation ?? null);
   const [open, setOpen] = useState(0);
   const [hist, setHist] = useState(null);
   // Substitution (bibliothèque d'exercices, 01/09/2026) : index de l'exercice dont le
@@ -107,7 +112,7 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
   // Séance neuve : le brouillon est écrit dès l'ouverture (avant le réglage du minuteur, qui y
   // range son état).
   useEffect(() => {
-    if (!matches(readDraft())) writeDraft({ type, date, editingId: initial?.id ?? null, start, duration: Number(duration) || 0, rpe: Number(rpe) || 0, exos });
+    if (!matches(readDraft())) writeDraft({ type, date, editingId: initial?.id ?? null, start, duration: Number(duration) || 0, rpe: Number(rpe) || 0, exos, ...(adaptation ? { adaptation } : {}) });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Chaque geste part du brouillon STOCKÉ (pas de l'état affiché), l'enregistre, puis l'affiche :
@@ -119,9 +124,18 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
     const next = op(currentExos());
     const d = readDraft();
     writeDraft(matches(d) ? { ...d, exos: next }
-      : { type, date, editingId: initial?.id ?? null, start, duration: Number(duration) || 0, rpe: Number(rpe) || 0, exos: next });
+      : { type, date, editingId: initial?.id ?? null, start, duration: Number(duration) || 0, rpe: Number(rpe) || 0, exos: next, ...(adaptation ? { adaptation } : {}) });
     setExos(next);
     return next;
+  };
+  // Refuser l'adaptation (23/12/2026) : `op(exos, adaptation)` → { exos, adaptation }.
+  const refuse = (op) => {
+    const d = readDraft();
+    const next = op(currentExos(), (matches(d) ? d.adaptation : adaptation) ?? null);
+    writeDraft({ ...(matches(d) ? d : { type, date, editingId: initial?.id ?? null, start, duration: Number(duration) || 0, rpe: Number(rpe) || 0 }), ...next });
+    setExos(next.exos);
+    setAdaptation(next.adaptation);
+    setSubOpen(null);
   };
   const setStartW = (v) => { setStart(v); patchDraft({ start: v }); };
   const setDurationW = (v) => { setDuration(v); patchDraft({ duration: Number(v) || 0 }); };
@@ -137,7 +151,7 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
       if (!d) { onCancel(); return; }
       if (!matches(d) || !isForeign(d)) return;
       acknowledge(d);
-      setExos(d.exos); setStart(d.start); setDuration(String(d.duration)); setRpe(String(d.rpe));
+      setExos(d.exos); setAdaptation(d.adaptation ?? null); setStart(d.start); setDuration(String(d.duration)); setRpe(String(d.rpe));
     };
     window.addEventListener(DRAFT_EVENT, onDraft);
     return () => window.removeEventListener(DRAFT_EVENT, onDraft);
@@ -246,10 +260,12 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
       // Séance simple : compte rendu réduit aux chiffres (ni record, ni tendance), comme un jour de douleur.
       signalSession({ date, type, ...sessionReport({ type, exos: final, training, exclude: initial, date, painRed: painRed || light, minutes }) });
     }
+    const d = readDraft();
+    const finalAdaptation = (matches(d) ? d.adaptation : adaptation) ?? null;
     store.set("trainingDraft", null);
     restTimer.stop();
     clearAppNotifications(); // 23/11/2026 : séance validée, plus aucune notification PROTOCOLE
-    onSave(sessionRecord({ id: initial?.id ?? `${date}-${type}-${Date.now()}`, date, type, start, duration, rpe, exos: final }));
+    onSave(sessionRecord({ id: initial?.id ?? `${date}-${type}-${Date.now()}`, date, type, start, duration, rpe, exos: final, adaptation: finalAdaptation }));
   };
   const cancel = () => { store.set("trainingDraft", null); restTimer.stop(); clearAppNotifications(); onCancel(); };
 
@@ -380,6 +396,9 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
         </div>
       )}
 
+      {adaptation && <AdaptBanner {...{ adaptation, exos }}
+        onRestore={(nom) => refuse((x, a) => restoreRemoved(x, a, nom))} onAll={() => refuse(restoreAll)} />}
+
       {/* Minuteur au repos : à sa place, avec les durées (PAS de 2:30, retiré exprès). */}
       {!timer.running && (
         <Panel>
@@ -420,7 +439,8 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
               <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                 <span style={{ fontSize: isOpen ? 18 : 16, fontWeight: 700, lineHeight: 1.25 }}>
                   {e.nom}{e.opt && <span style={{ fontSize: 13, color: T.c.muted, fontWeight: 500, marginLeft: 6 }}>(option)</span>}
-                  {e.added && <span style={{ fontSize: 13, color: T.c.accent, fontWeight: 500, marginLeft: 6 }}>(ajouté)</span>}
+                  {e.added && <span style={{ fontSize: 13, color: T.c.accent, fontWeight: 500, marginLeft: 6 }}>({e.soin ? "soin" : "ajouté"})</span>}
+                  <AdaptBadge e={e} />
                 </span>
                 <span style={{ ...mono, fontSize: 13, color: T.c.text2, whiteSpace: "nowrap" }}>{e.scheme}</span>
               </span>
@@ -437,6 +457,7 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
             {isOpen && (
               <>
                 {e.consigne && <div className="p-sec">{e.consigne}</div>}
+                <AdaptReason e={e} onRestore={() => refuse((x, a) => ({ exos: restoreExercise(x, ei), adaptation: a }))} />
                 {e.alerte && <div role="note" style={{ fontSize: 14, lineHeight: 1.4, color: WARN, borderLeft: `3px solid ${WARN}`, paddingLeft: 10 }}>{e.alerte}</div>}
                 {hasDemo(e.nom) && (
                   <button type="button" className="p-tap" onClick={() => setDemo({ nom: e.nom, consigne: e.consigne, alerte: e.alerte })} style={{
@@ -452,7 +473,7 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
                 {!painRed && !light && refRecords[e.nom] && (
                   <div style={{ ...mono, fontSize: 13, color: T.c.text2 }}>★ record {setLabel(refRecords[e.nom], e.mode)}</div>
                 )}
-                {!painRed && !light && plateauByExo[e.nom] && (
+                {!painRed && !light && !e.adapte && plateauByExo[e.nom] && (
                   <div style={{ ...mono, fontSize: 13, color: WARN }}>⏸ plateau depuis {plateauByExo[e.nom].sessions} séances</div>
                 )}
 
@@ -464,7 +485,7 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
                     exercices mécaniquement différents. Invisible si aucun candidat. */}
                 {(() => {
                   // Retour à l'exercice d'origine compris (engine.js).
-                  const candidates = substitutionCandidates(e, template);
+                  const candidates = substitutionCandidates(e, template).filter((c) => !(c.isOriginal && canRestore(e)));
                   if (!candidates.length) return null;
                   return subOpen === ei ? (
                     <div style={{ background: T.c.field, border: `1px solid ${T.c.line}`, borderRadius: 12, padding: 12, display: "grid", gap: 2 }}>
@@ -551,7 +572,7 @@ export function MuscuLogger({ type, training, hsrWeek, date, onDate, onSave, onC
                       {past.length ? past.map((hh, k) => (
                         <div key={k} style={{ display: "grid", gap: 2 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, color: T.c.text2 }}>
-                            <span><span style={mono}>{fmt(hh.date)}</span> · {hh.type}</span>
+                            <span><span style={mono}>{fmt(hh.date)}</span> · {hh.type}{hh.adapte ? " · adaptée" : ""}</span>
                             {hh.rir != null && <span style={mono}>RIR {hh.rir >= 3 ? "3+" : hh.rir}</span>}
                           </div>
                           <div style={{ ...mono, fontSize: 15, color: T.c.text, overflowWrap: "anywhere" }}>

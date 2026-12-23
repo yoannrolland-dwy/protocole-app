@@ -56,10 +56,11 @@ export function skippedExercises(t) {
   const tpl = TEMPLATES[t.type];
   if (!detailedType(t.type)) return [];
   const names = new Set(tpl.exos.map((x) => x.n));
+  const removed = new Set(t.adapte?.retires || []); // retiré pour une douleur : pas sauté (23/12/2026)
   const exos = t.exercices || [];
   const extraMuscles = new Set(exos.filter((e) => !names.has(e.nom) && !names.has(e.origine) && doneCount(e) > 0).map(muscleOfEntry).filter(Boolean));
   return tpl.exos
-    .filter((x) => !isTimeMode(x.mode) && x.groupe && !NO_GROUPS.has(x.groupe))
+    .filter((x) => !removed.has(x.n) && !isTimeMode(x.mode) && x.groupe && !NO_GROUPS.has(x.groupe))
     .filter((x) => !exos.some((e) => (e.nom === x.n || e.origine === x.n) && doneCount(e) > 0))
     .filter((x) => !extraMuscles.has(MUSCLE_OF[x.groupe] ?? x.groupe))
     .map((x) => x.n);
@@ -67,7 +68,8 @@ export function skippedExercises(t) {
 
 /** Une séance de la fenêtre, en forme compacte. */
 export function sessionLine(t) {
-  const out = { date: t.date, jour: weekdayOf(t.date), type: t.type, ...(t.start ? { debut: t.start } : {}) };
+  const out = { date: t.date, jour: weekdayOf(t.date), type: t.type, ...(t.start ? { debut: t.start } : {}),
+    ...(t.adapte ? { adaptee_douleur: { zones: t.adapte.zones, retires: t.adapte.retires } } : {}) };
   if (t.type === "Mobilité" && TEMPLATES.Mobilité) {
     // Exercices du gabarit faits / gabarit ; un exercice ajouté (ex. un tirage, qui compte pour
     // l'escalade du jour) est nommé à part, jamais compté dans le « faits ».
@@ -84,6 +86,7 @@ export function sessionLine(t) {
     out.exercices = (t.exercices || []).map((e) => ({
       nom: e.nom, muscle: muscleOfEntry(e), series: `${doneCount(e)}/${(e.series || []).length}`, meilleure: bestSet(e),
       ...(e.origine ? { remplace: e.origine } : {}),
+      ...(e.adapte ? { adapte: true } : {}),
       ...(!e.origine && !names.has(e.nom) ? { ajoute: true } : {}),
     }));
     out.sautes = skippedExercises(t);

@@ -28,13 +28,14 @@ export function briefMissing({ today, sleep, weight, knee }) {
  * - done : brief déjà fait aujourd'hui (par JEFFREY) ;
  * - off : hors de la fenêtre du matin (avant 5 h, à partir de midi) ;
  * - brief : genou du jour noté → prévenir JEFFREY ;
- * - wait : le matin, genou pas encore noté.
+ * - wait : le matin, genou pas encore noté, ou bilan des douleurs pas encore rempli (`checkDone`,
+ *   23/12/2026, choix de Yoann : « tant que ce n'est pas rempli, pas de brief »).
  */
-export function briefInApp({ now, today, knee, state = {} }) {
+export function briefInApp({ now, today, knee, state = {}, checkDone = true }) {
   if (state.doneDate === today) return "done";
   const m = minutes(now);
   if (m < mins(BRIEF.start) || m >= mins(BRIEF.end)) return "off";
-  if ((knee || []).some((e) => e.date === today)) return "brief";
+  if (checkDone && (knee || []).some((e) => e.date === today)) return "brief";
   return "wait";
 }
 

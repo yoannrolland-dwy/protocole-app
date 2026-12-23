@@ -10,6 +10,8 @@
 // date de référence. Le planning idéal vit côté app : l'appelant fournit `planFor(dateKey)`.
 import { localDateKey, shiftDateKey } from "./dateUtils.js";
 import { recommendSessions } from "./recommender.js";
+import { painState, painWords } from "./douleurs.js";
+import { previewAdaptation } from "./session/adaptation.js";
 import { TEMPLATES } from "./session/templates.js";
 
 // « Pourquoi pas les autres ? » (04/10/2026, demande de Yoann) : chaque type de séance NON
@@ -126,6 +128,18 @@ export function nextSessions({ now = new Date(), base, planFor, draft }) {
   const hour = now.getHours();
   const training = base.training || [];
   const plan = (d) => (planFor ? planFor(d) : {}) || {};
+  // Douleurs du matin (23/12/2026) : chaque séance proposée dit ce qui y change, dans un champ à part
+  // (`adaptation`) ; `type` et `reason` ne bougent pas. Demain : les douleurs d'aujourd'hui comptent un
+  // jour de plus (painState). Sans `base.painLog`, la sortie est identique à avant.
+  const withPain = (day) => {
+    if (!base.painLog?.length) return day;
+    const state = painState(base.painLog, day.date, { training });
+    const mots = painWords(state);
+    return { ...day, ...(mots ? { douleurs: mots } : {}), suggestions: day.suggestions.map((s) => {
+      const a = previewAdaptation(s.type, state, { training, hsrWeek: base.hsrWeek ?? 1 });
+      return a ? { ...s, adaptation: a } : s;
+    }) };
+  };
 
   // ---- Aujourd'hui ----
   // `limit: Infinity` : le filtrage par créneau doit voir TOUTES les suggestions, sinon une
@@ -203,5 +217,5 @@ export function nextSessions({ now = new Date(), base, planFor, draft }) {
     caveat: "Prévision — sous réserve de ton genou et de ta nuit.",
     notProposed: explain({ all: recoTomorrow.suggestions, shown: shownTomorrow, avoid: recoTomorrow.avoid, slotReason: tomorrowSlot, plan: planTomorrow }),
   };
-  return { today, tomorrow };
+  return { today: withPain(today), tomorrow: withPain(tomorrow) };
 }

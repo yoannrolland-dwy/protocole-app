@@ -96,6 +96,11 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   autonome, échauffement basket sécurisé) ont déménagé dans l'onglet Séances le 04/09/2026 —
   voir la tuile "Basket" (échauffement en carnet, progressif) et "Mobilité" (choix
   d'exercices, genou/coude inclus) dans le chantier dédié plus bas.
+- **Bilan des douleurs du matin** (23/12/2026, carte de la séance du Bord) : genou, bas du dos, tendon
+  d'Achille, coude. « Rien ne fait mal » en un geste, sinon un niveau par zone (Un peu, Moyen, Fort) ; le genou
+  garde sa note de 0 à 10 et toutes ses règles. Journal `painLog`. La séance est adaptée (exercice
+  retiré, remplacé, allégé ou ajouté), jamais annulée ; raison visible, refus en un geste. Un exercice adapté
+  ne compte ni dans la tendance, ni dans le plateau, ni dans la force. Règles et sources : `docs/douleurs/`.
 - **Recommandeur "Prochaine séance"** (`recommendSessions`) : analyse tout
   l'historique des séances et des douleurs (pas de jours fixes — je n'ai
   plus de rythme figé). Retourne `{ suggestions, avoid }` : 3 suggestions

@@ -44,7 +44,7 @@ export function e1rmHistory(training) {
   const out = {};
   [...(training || [])].sort((a, b) => a.date.localeCompare(b.date)).forEach((s) => {
     (s.exercices || []).forEach((e) => {
-      if (e.mode === "temps" || !strengthGroup(e.nom)) return;
+      if (e.mode === "temps" || e.adapte || !strengthGroup(e.nom)) return;
       let best = null;
       (e.series || []).forEach((x) => {
         if (!x.fait) return;

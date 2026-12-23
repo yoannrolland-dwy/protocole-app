@@ -215,6 +215,9 @@ const TEMPLATES = {
   // Séance simple (24/11/2026, demande de Yoann) : `light` = ni reps en réserve, ni records, ni
   // indicateur de progression, ni JEFFREY au cochage (le minuteur de repos et son bip restent).
   // Le poids n'est saisi que sur les exercices marqués `poids` (et ceux ajoutés en cours de séance).
+  // Prévention du dos (23/12/2026, choix de Yoann, docs/douleurs/) : « Bird dog » et « Gainage latéral »
+  // en permanence, à durée égale (la planche passe de 2 séries à 1). Les matins de douleur, la séance
+  // change selon la zone (douleurs.js, `PAIN_RULES` et `PAIN_LIGHT`).
   "Mobilité": { kind: "muscu", chargeTags: [], light: true, exos: [
     { n: "Iso leg extension unilatérale @60° (genou)", s: 3, r: "45 s", rest: 60, mode: "temps", zone: "genou", poids: true,
       c: "rééduc tendon quadricipital · effort ~70 %, sous le seuil de douleur · antalgie avant le basket du soir",
@@ -225,6 +228,9 @@ const TEMPLATES = {
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
     { n: "Rotation thoracique à quatre pattes", s: 2, r: "8", rest: 15, mode: "reps", zone: "colonne",
       c: "1 série par côté · une main derrière la tête, le coude descend vers le poignet d'appui puis monte vers le plafond · le bassin ne bouge pas · rotation du haut du dos : tirs et passes (basket), torsions (escalade)",
+      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
+    { n: "Bird dog", s: 1, r: "10", rest: 15, mode: "reps", zone: "colonne",
+      c: "à quatre pattes · tendre un bras et la jambe opposée, tenir 3 s, puis changer · 5 par côté · le bassin et le dos ne bougent pas · gainage doux du dos",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
 
     { n: "Bascule vers les talons", s: 1, r: "10", rest: 15, mode: "reps", zone: "hanches", alerte: KNEE_DEEP_WARNING,
@@ -269,12 +275,15 @@ const TEMPLATES = {
 
     // Ordre (14/10/2026, demande de Yoann) : iso coude avant les abdos, planche en dernier.
     { n: "Iso flexion coude prise marteau + supination", s: 2, r: "30 s", rest: 45, mode: "temps", opt: true, zone: "coude", poids: true,
-      c: "prévention coude (sans douleur depuis septembre) · à cocher selon l'escalade de la semaine",
+      c: "prévention coude · à cocher selon l'escalade de la semaine",
       groupe: "biceps", mouvement: "isolation", materiel: "aucun", tendon: "coude" },
 
     { n: "Core — Crunch machine", s: 2, r: "10-12", rest: 60, mode: "reps", c: "contrôlé", zone: "abdos", poids: true,
       groupe: "core", mouvement: "isolation", materiel: "machine", tendon: null },
-    { n: "Core — Planche", s: 2, r: "45-60 s", rest: 60, mode: "temps", c: "anti-extension · progresser par difficulté, pas par durée", zone: "abdos",
+    { n: "Gainage latéral", s: 2, r: "20 s", rest: 15, mode: "temps", zone: "abdos",
+      c: "1 série par côté · sur le côté, appui sur l'avant-bras, coude sous l'épaule · corps droit, ou genoux pliés au sol pour plus facile · respirer",
+      groupe: "core", mouvement: "gainage", materiel: "aucun", tendon: null },
+    { n: "Core — Planche", s: 1, r: "45-60 s", rest: 60, mode: "temps", c: "anti-extension · progresser par difficulté, pas par durée", zone: "abdos",
       groupe: "core", mouvement: "gainage", materiel: "aucun", tendon: null },
   ]},
 };

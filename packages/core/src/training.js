@@ -49,6 +49,7 @@ const histByExo = (sessions) => {
   const byExo = {};
   sessions.filter((s) => s.exercices).forEach((s) => {
     s.exercices.forEach((e) => {
+      if (e.adapte) return; // adapté à une douleur : ni hausse ni baisse (23/12/2026)
       const b = bestSet(e);
       if (!b) return;
       (byExo[e.nom] ||= []).push({ d: s.date, type: s.type, mode: e.mode, rir: e.rir ?? null, ...b, series: doneSets(e) });
@@ -114,15 +115,18 @@ export const setLabel = (best, mode) =>
  * Toutes les séances où l'exercice apparaît avec au moins une série faite, du plus ancien
  * au plus récent. Les séances où il a été ouvert mais rien coché sont écartées : elles ne
  * sont pas une performance à zéro, elles ne sont pas une performance du tout.
+ * Exercice adapté à une douleur (`adapte`, 23/12/2026) : écarté par défaut, pour que ni la tendance ni
+ * le plateau ne le comptent ; `adapted: true` le garde (listes d'historique), marqué `adapte`.
  */
-export function exerciseSessions(training, nom) {
+export function exerciseSessions(training, nom, { adapted = false } = {}) {
   return (training || [])
     .map((s) => {
       const e = s.exercices?.find((x) => x.nom === nom);
-      if (!e) return null;
+      if (!e || (e.adapte && !adapted)) return null;
       const best = bestSet(e);
       if (!best) return null;
       return {
+        ...(e.adapte ? { adapte: e.adapte } : {}),
         date: s.date, type: s.type, mode: e.mode, perLeg: !!e.perLeg, rir: e.rir ?? null,
         best, score: setScore(best, e.mode),
         series: doneSets(e),
@@ -139,7 +143,7 @@ export function exerciseSessions(training, nom) {
  */
 export function recentSessionsDetail(training, nom, { exclude = null, n = 5 } = {}) {
   const list = (training || []).filter((s) => !(exclude && (s === exclude || (exclude.id && s.id === exclude.id))));
-  return exerciseSessions(list, nom).slice(-n).reverse();
+  return exerciseSessions(list, nom, { adapted: true }).slice(-n).reverse();
 }
 
 /** Une série lisible pour l'historique : « 34×10 », « G 20×10 », « 60 s ». */

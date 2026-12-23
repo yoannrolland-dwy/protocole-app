@@ -11,8 +11,11 @@ import { metaFor } from "@rawcare/core/session/exoMeta";
 import { GROUP_LABELS, GROUP_ORDER } from "@rawcare/core/volume";
 
 function ExerciseDetail({ training, knee, nom, onBack }) {
-  const sessions = useMemo(() => exerciseSessions(training, nom), [training, nom]);
-  const mode = sessions[sessions.length - 1]?.mode;
+  // `all` : séances affichées ; `sessions` : sans celles adaptées à une douleur, pour la tendance, le
+  // plateau et la courbe (23/12/2026).
+  const all = useMemo(() => exerciseSessions(training, nom, { adapted: true }), [training, nom]);
+  const sessions = useMemo(() => all.filter((s) => !s.adapte), [all]);
+  const mode = all[all.length - 1]?.mode;
   const temps = isTimeMode(mode);
   const trend = exerciseTrend(sessions);
   // Coach de programmation (point 3 du chantier IA, 07/09/2026) : détection JS pure du
@@ -28,7 +31,7 @@ function ExerciseDetail({ training, knee, nom, onBack }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <ScreenHeader title={nom} subtitle={`${sessions.length} séance${sessions.length > 1 ? "s" : ""} · ${temps ? "tenue la plus longue" : "meilleure série"}`}
+      <ScreenHeader title={nom} subtitle={`${all.length} séance${all.length > 1 ? "s" : ""} · ${temps ? "tenue la plus longue" : "meilleure série"}`}
         right={<Btn variant="ghost" onClick={onBack} aria-label="Fermer" style={{ width: 52, padding: 0 }}><X size={20} aria-hidden="true" /></Btn>} />
 
       <Card>
@@ -51,7 +54,7 @@ function ExerciseDetail({ training, knee, nom, onBack }) {
               </LineChart>
             </ResponsiveContainer>
           </div>
-        ) : <Empty>Une seule séance — la courbe apparaîtra à la deuxième.</Empty>}
+        ) : <Empty>{sessions.length ? "Une seule séance — la courbe apparaîtra à la deuxième." : "Seulement des séances adaptées — la courbe attend une séance normale."}</Empty>}
       </Card>
 
       {showOverload && (
@@ -76,10 +79,10 @@ function ExerciseDetail({ training, knee, nom, onBack }) {
 
       <Card style={{ padding: "6px 14px" }}>
         <Label style={{ padding: "10px 0 6px", letterSpacing: 1.5 }}>Séance par séance</Label>
-        {sessions.slice().reverse().map((s, i) => (
+        {all.slice().reverse().map((s, i) => (
           <div key={i} style={{ padding: "9px 0", borderTop: `1px solid ${C.divider}` }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <span style={{ fontSize: 12, color: C.text, fontWeight: 700, fontFamily: C.mono }}>{fmt(s.date)}</span>
+              <span style={{ fontSize: 12, color: C.text, fontWeight: 700, fontFamily: C.mono }}>{fmt(s.date)}{s.adapte && <span style={{ color: C.muted, fontWeight: 400 }}> · adaptée</span>}</span>
               <span style={{ fontSize: 12, color: C.accent, fontWeight: 800, fontFamily: C.mono }}>
                 {setLabel(s.best, s.mode)}{s.rir != null && <span style={{ fontSize: 12, color: C.muted, fontWeight: 400 }}> · RIR {s.rir === 3 ? "3+" : s.rir}</span>}
               </span>
