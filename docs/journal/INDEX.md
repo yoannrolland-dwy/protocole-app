@@ -197,3 +197,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Tendance d'un exercice : même type de séance, séries en commun (2 ou 3 séries ne faussent plus hausse / baisse) (20/12/2026, apps/perso v3.216.0)
 - Jeffrey intégré retiré de PROTOCOLE : conversation, voix, notification, brief de secours ; pont et signaux gardés (20/12/2026, apps/perso v3.217.0)
 - Démonstrations 3D : refonte de tous les modèles (corps sculpté, muscles principaux et secondaires, machines redessinées) (23/12/2026, apps/perso v3.218.0)
+- Douleurs du matin (dos, Achille, coude) : bilan sur le Bord, séances adaptées et Mobilité revue ; clé `painLog` (23/12/2026, apps/perso v3.219.0)
