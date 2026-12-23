@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.220.0, commit `7e60a87`, le 23/12/2026 à 18 h 47 (refonte, vague 1 : quatre onglets,
+- **Installé sur le S25** : v3.221.0, commit `a820f14`, le 23/12/2026 à 19 h 15 (refonte, vague 2 : Bord, Nutrition,
+  Corps et analyses refaits, séance un exercice à la fois). Avant : v3.220.0, commit `7e60a87`, le 23/12/2026 à 18 h 47 (refonte, vague 1 : quatre onglets,
   faces Agir / Analyser, carnet découpé, Réglages nettoyés ; plan dans `docs/refonte-ihm/plan-piste-b.md`). Avant : v3.219.0, commit `1f71d27`, le 23/12/2026 à 18 h 04 (douleurs du matin : dos,
   Achille, coude ; séances adaptées et Mobilité revue ; règles dans `docs/douleurs/`). Avant : v3.218.0, commit
   `7beda6b`, le 23/12/2026 à 17 h 43 (démonstrations 3D refaites :
@@ -63,14 +64,14 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.220.0 commitée et poussée sur `dev` (`7e60a87`) le 23/12/2026 et installée. `main` aligné
+- **Git** : v3.221.0 commitée sur `dev` (`a820f14`) le 23/12/2026 et installée, **pas encore poussée** (v3.220.0 l'est). `main` aligné
   sur `dev` le 20/12/2026 (`18f9860`, v3.217.0), à la demande de Yoann ; il ne déclenche plus rien et n'est mis à
   jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`,
-  `avant-piste-b` (v3.219.0). APK
+  `avant-piste-b` (v3.219.0) ; locale, pas poussée : `avant-vague-2` (v3.220.0). APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 604 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 614 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
