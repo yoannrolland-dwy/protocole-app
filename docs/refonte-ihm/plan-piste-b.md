@@ -2,6 +2,7 @@
 
 Statut : piste B choisie et plan validé par Yoann le 23/12/2026, après l'installation des douleurs (v3.219.0).
 **Vague 1 (lots 1, 2a et 6) codée le 23/12/2026, v3.220.0** (voir `docs/journal/2026-12.md`).
+**Vague 2 (lots 3, 4, 5 et 2b) codée le 23/12/2026, v3.221.0** (même journal).
 Travail en deux vagues : validé par Yoann le 23/12/2026.
 Maquettes : `U5-trois-pistes.html` (même dossier).
 
