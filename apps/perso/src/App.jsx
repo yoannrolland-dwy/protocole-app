@@ -691,7 +691,7 @@ export default function App({ silent = false } = {}) {
                 {corpsSub === "pain" && <PainTab {...{ knee, painLog, save, hsrWeek }} />}
               </CorpsTab>
             )}
-            {tab === "train" && <TrainTab {...{ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick }} onStartConsumed={() => setStartType(null)} />}
+            {tab === "train" && <TrainTab {...{ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick }} onStartConsumed={() => setStartType(null)} onLeave={() => goTo("dash")} />}
             {tab === "macro" && <NutritionTab targetsFor={(d) => targetsForDate(d, targets)} {...{ macros, save, training, ai, targets, weight, phase, palier: palierWeekly, onApplyPalier: applyPalier }} ask={nutritionAsk} onAsked={() => setNutritionAsk(null)} />}
           </>
         )}

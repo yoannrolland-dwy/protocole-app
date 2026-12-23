@@ -4,7 +4,12 @@
 // haut du carnet SEULEMENT pendant le décompte (choix de Yoann : épinglé en permanence, il gênait).
 // Découpé le 23/12/2026 (piste B, lot 2a) : état et gestes dans carnet/useCarnet.js, affichage dans
 // carnet/*.jsx ; ici, seulement l'assemblage.
-import { Check } from "lucide-react";
+// Deux affichages (lot 2b, 23/12/2026) : un exercice à la fois (SessionFocus), et la liste ci-dessous,
+// entière, à une touche. Le dernier choisi est gardé jusqu'à la fermeture de l'app ; une séance rouverte
+// en modification s'ouvre dans la liste.
+let lastFocus = true;
+import { useState } from "react";
+import { Check, GalleryHorizontalEnd } from "lucide-react";
 import { MOBILITY_ZONES } from "@rawcare/core/session/templates";
 import { today } from "../../ui.jsx";
 import { T } from "../../design/tokens.js";
@@ -15,15 +20,21 @@ import { useCarnet } from "./carnet/useCarnet.js";
 import { RestBand, RestPanel } from "./carnet/RestTimer.jsx";
 import { ExerciseCard } from "./carnet/ExerciseCard.jsx";
 import { AddExercise } from "./carnet/AddExercise.jsx";
+import { SessionFocus } from "./carnet/SessionFocus.jsx";
 
 const field = (label, input) => (
   <div style={{ display: "grid", gap: 6, minWidth: 0 }}><Eyebrow>{label}</Eyebrow>{input}</div>
 );
 
-export function MuscuLogger({ onDate, ...props }) {
+export function MuscuLogger({ onDate, onLeave, ...props }) {
   const s = useCarnet(props);
+  const [focus, setFocusState] = useState(() => lastFocus && !props.initial);
+  const setFocus = (v) => { lastFocus = v; setFocusState(v); document.querySelector("main")?.scrollTo(0, 0); };
   const { type, date, initial, template, exos, adaptation, start, duration, rpe, doneCount, demo, setDemo,
     setStartW, setDurationW, setRpeW, restoreRemovedExo, restoreWhole, validate, cancel } = s;
+
+  const viewer = demo && <DemoViewer nom={demo.nom} consigne={demo.consigne} alerte={demo.alerte} onClose={() => setDemo(null)} />;
+  if (focus) return <><SessionFocus s={s} onList={() => setFocus(false)} onLeave={onLeave} />{viewer}</>;
 
   return (
     // `minmax(0, 1fr)` (27/10/2026) : une ligne trop large reste dans sa carte au lieu d'élargir tout
@@ -38,6 +49,8 @@ export function MuscuLogger({ onDate, ...props }) {
         </h2>
         <div className="p-sec" style={{ marginTop: 2 }}>débuté {start} · {doneCount}/{exos.length} exos</div>
       </div>
+
+      <Button variant="plain" block onClick={() => setFocus(true)}><GalleryHorizontalEnd size={20} aria-hidden="true" />Un exercice à la fois</Button>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
         {field("Date", <input type="date" className="p-field" value={date} max={today()}
@@ -71,7 +84,7 @@ export function MuscuLogger({ onDate, ...props }) {
         );
       })}
 
-      {demo && <DemoViewer nom={demo.nom} consigne={demo.consigne} alerte={demo.alerte} onClose={() => setDemo(null)} />}
+      {viewer}
 
       <AddExercise s={s} />
 

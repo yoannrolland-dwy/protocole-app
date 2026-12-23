@@ -23,7 +23,7 @@ import { mono, WARN } from "./style.js";
    différent) — PAS groupe/mouvement seuls : bug trouvé au test, "Presse à
    cuisses" et "Iso leg extension" partagent groupe+mouvement mais sont des
    exercices mécaniquement différents. Invisible si aucun candidat. */
-function Substitute({ s, e, ei }) {
+export function Substitute({ s, e, ei }) {
   const { template, subOpen, setSubOpen, substitute } = s;
   // Retour à l'exercice d'origine compris (engine.js).
   const candidates = substitutionCandidates(e, template).filter((c) => !(c.isOriginal && canRestore(e)));
@@ -52,7 +52,7 @@ function Substitute({ s, e, ei }) {
   );
 }
 
-function History({ s, e }) {
+export function History({ s, e }) {
   const { training, initial } = s;
   // Les 5 dernières séances, la plus récente en tête, avec toutes les séries
   // cochées et le RIR (14/11/2026, demande de Yoann).

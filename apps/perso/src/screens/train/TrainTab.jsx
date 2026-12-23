@@ -27,7 +27,7 @@ import { TRAIN_SUBS } from "../../lib/navigation.js";
 // une séance en cours, « Démarrer » ou une séance rouverte ramène sur Agir.
 let lastTrainTab = "seance";
 
-export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick, onStartConsumed }) {
+export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick, onStartConsumed, onLeave }) {
   // Séance dont la suppression est « armée » (1er tap sur la corbeille), voir Dernières séances.
   const [armed, setArmed] = useState(null);
   const armTimer = useRef(null);
@@ -242,7 +242,7 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, pa
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {tabs}
-        <MuscuLogger key={editing?.id || `new-${open}`} type={open} training={training} hsrWeek={hsrWeek} date={date} onDate={setDate}
+        <MuscuLogger key={editing?.id || `new-${open}`} type={open} training={training} hsrWeek={hsrWeek} date={date} onDate={setDate} onLeave={onLeave}
           onSave={saveMuscu} onCancel={() => { setOpen(null); setEditing(null); }} initial={editing} painRed={painRed} painLog={painLog} />
       </div>
     );
@@ -256,12 +256,12 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, pa
         {TYPES.map((type) => {
           const sel = open === type;
           return (
-            <button key={type} onClick={() => pickType(type)} style={{
-              background: sel ? C.accentRow : C.card, textAlign: "left", cursor: "pointer",
-              border: `1.5px solid ${sel ? C.accent : C.border}`, borderRadius: 10, padding: "13px 14px", fontFamily: "inherit",
+            <button key={type} type="button" className="p-tap" onClick={() => pickType(type)} style={{
+              background: sel ? C.accentRow : C.card, textAlign: "left",
+              border: `1.5px solid ${sel ? C.accent : "transparent"}`, borderRadius: "var(--r-md)", padding: "14px 16px", fontFamily: "inherit",
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: sel ? C.accent : C.text, textTransform: "uppercase" }}>{type}</span>
+                <span style={{ fontSize: 17, fontWeight: 700, color: sel ? C.accent : C.text }}>{type}</span>
                 <ChevronRight size={13} color={sel ? C.accent : C.dim} />
               </div>
               <div style={{ fontSize: 12, color: C.muted, marginTop: 3, fontFamily: C.mono }}>
