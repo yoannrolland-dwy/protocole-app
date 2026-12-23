@@ -2,7 +2,7 @@
 
 Recherche documentaire du 13/11/2026, demandée par Yoann (« cherche dans la vraie littérature toutes
 les perfect formes de tous les exercices du carnet »). Elle sert à régler les poses du mannequin
-(`apps/perso/src/demo/demos.js`) et servira à l'étape 3 (machines et poulies).
+(`apps/perso/src/demo/demos.js`), séances et catalogue.
 
 - `technique-halteres-barre.md` : développés couché, incliné et militaire, élévations latérales,
   curl marteau, oiseau, squat sur sécurités, mollets à la barre, soulevé de terre roumain, curls
@@ -20,3 +20,15 @@ NSCA, ExRx, PubMed refusent la lecture automatique) : c'est indiqué dans chaque
 
 Ce ne sont pas des avis médicaux. Les remarques sur les tendinopathies de Yoann sont signalées, sans
 changer la technique standard.
+
+## Le rendu depuis la refonte du 23/12/2026
+
+- `body.js` et `sculpt.js` : le corps est sculpté par calcul au premier affichage, puis gardé en
+  mémoire. Aucun modèle de tiers, aucun fichier téléchargé.
+- `muscles.js` : les muscles qui se colorent, et leur nom à l'écran. Chaque démonstration cite ses
+  muscles principaux (citron vif) et ceux qui aident (citron atténué).
+- `equipment.js` : bancs, barre, haltères, poulies et machines. Ce sont des modèles types, pas les
+  machines précises de la salle.
+- Développés : haltères sur banc réglable (à plat, incliné, droit) ; poulie et disque sur machine
+  assise (réponse de Yoann, 23/12/2026).
+- `apps/perso/test/demo.test.mjs` mesure les articulations sur tout le trajet (coude, genou, cheville).

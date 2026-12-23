@@ -7,10 +7,19 @@ import { T } from "../design/tokens.js";
 import { IconButton, Chip, Eyebrow } from "../design/primitives.jsx";
 import { DEMOS } from "./demos.js";
 import { mirrorDemo } from "./timeline.js";
+import { MUSCLES } from "./muscles.js";
 import { sayStable } from "../lib/jeffrey.js";
 
 const VIEW_LABELS = [["face", "Face"], ["profilG", "Profil gauche"], ["profilD", "Profil droit"], ["dos", "Dos"], ["dessus", "Dessus"]];
 const SIDE_LABEL = { L: "Gauche", R: "Droit" };
+const SECOND = "color-mix(in srgb, var(--c-accent) 55%, #3a3a34)"; // le citron atténué du mannequin
+/** « quadricepsL » → « quadriceps », sans doublon, première lettre en majuscule. */
+const muscleNames = (list) => {
+  const t = [...new Set(list.map((m) => MUSCLES[m] || MUSCLES[m.replace(/[LR]$/, "")]))].join(", ");
+  return t && t[0].toUpperCase() + t.slice(1);
+};
+// Repère d'un angle de départ : son nom, ou « défaut » pour un angle propre à l'exercice.
+const viewOf = (d) => (typeof d.view === "string" ? d.view : "defaut");
 const other = (s) => (s === "L" ? "R" : "L");
 
 export function DemoViewer({ nom, consigne, alerte, onClose }) {
@@ -21,7 +30,7 @@ export function DemoViewer({ nom, consigne, alerte, onClose }) {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [side, setSide] = useState(base?.side || "L");
-  const [view, setView] = useState(base?.view || "profilG");
+  const [view, setView] = useState(base ? viewOf(base) : "profilG");
   const [tick, setTick] = useState({ t: 0, total: 1, cue: base?.frames[0].cue || "" });
 
   const demoFor = (s) => (base.sides && s !== (base.side || "L") ? mirrorDemo(base) : base);
@@ -46,7 +55,12 @@ export function DemoViewer({ nom, consigne, alerte, onClose }) {
   const sc = sceneRef.current;
   const togglePlay = () => { const on = !playing; setPlaying(on); sc?.setPlaying(on); };
   const pickSpeed = (x) => { setSpeed(x); sc?.setSpeed(x); };
-  const pickSide = (s) => { setSide(s); sc?.setDemo(demoFor(s), { keepView: true }); sc?.setPlaying(playing); };
+  // La caméra passe du même côté que le membre qui travaille, sauf si un autre angle a été choisi.
+  const pickSide = (s) => {
+    const d = demoFor(s), keepView = view !== viewOf(demoFor(side));
+    setSide(s); if (!keepView) setView(viewOf(d));
+    sc?.setDemo(d, { keepView }); sc?.setPlaying(playing);
+  };
   const pickView = (v) => { setView(v); sc?.setView(v); };
   const seek = (v) => { if (playing) { setPlaying(false); sc?.setPlaying(false); } sc?.seek(v); };
 
@@ -101,9 +115,16 @@ export function DemoViewer({ nom, consigne, alerte, onClose }) {
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: T.c.text2 }}>
-          <span aria-hidden="true" style={{ width: 14, height: 14, borderRadius: 999, background: T.c.accent, flexShrink: 0 }} />
-          En jaune : la zone qui travaille.
+        <div style={{ display: "grid", gap: 8 }}>
+          {[["Muscles principaux", base.muscles.main, T.c.accent], ["Muscles qui aident", base.muscles.second, SECOND]].map(([label, list, color]) => list.length > 0 && (
+            <div key={label} style={{ display: "flex", gap: 10 }}>
+              <span aria-hidden="true" style={{ width: 14, height: 14, marginTop: 3, borderRadius: 999, background: color, flexShrink: 0 }} />
+              <div style={{ minWidth: 0, lineHeight: 1.4 }}>
+                <span style={{ fontSize: 14, color: T.c.text2 }}>{label} : </span>
+                <span style={{ fontSize: 15, color: T.c.text }}>{muscleNames(list)}</span>
+              </div>
+            </div>
+          ))}
         </div>
 
         {alerte && <div role="note" style={{ fontSize: 14, lineHeight: 1.4, color: T.c.warn, borderLeft: `3px solid ${T.c.warn}`, paddingLeft: 10 }}>{alerte}</div>}
@@ -122,7 +143,7 @@ export function DemoViewer({ nom, consigne, alerte, onClose }) {
             <div className="p-sec">{consigne}</div>
           </div>
         )}
-        <div className="p-muted" style={{ fontSize: 13 }}>Mannequin simplifié : il montre la trajectoire, l'amplitude et le rythme, pas la prise ni les détails de placement.</div>
+        <div className="p-muted" style={{ fontSize: 13 }}>Le mannequin montre la position, la prise, l'amplitude et le rythme. Les machines sont des modèles types : la tienne peut être un peu différente.</div>
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ const isNum = (v) => typeof v === "number";
 
 /** Mélange deux poses. Une clé absente d'un côté vaut 0 (angles), sauf les cibles et les
  *  directions, reprises telles quelles de l'autre pose. */
-const TARGET_KEY = /^(pos|hand[LR]|foot[LR]|elbow[LR]|kneePole[LR]|grip[LR]|handFrame)$/;
+const TARGET_KEY = /^(pos|hand[LR]|foot[LR]|elbow[LR]|kneePole[LR]|grip[LR]|palm[LR]|palmN[LR]|handFrame|frame[LR]|bend|toes|cup|ball)$/;
 export function lerpPose(a, b, k) {
   const out = {};
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
@@ -52,7 +52,7 @@ export function poseAt(tl, t) {
 }
 
 const swapSide = (key) => key.replace(/([LR])$/, (m) => (m === "L" ? "R" : "L"));
-const FLIP_X = /^(pos|hand[LR]|foot[LR]|elbow[LR]|kneePole[LR]|grip[LR])$/;
+const FLIP_X = /^(pos|hand[LR]|foot[LR]|elbow[LR]|kneePole[LR]|grip[LR]|palm[LR]|palmN[LR]|ball)$/;
 
 /** Même pose de l'autre côté du corps. */
 export function mirrorPose(p) {
@@ -67,26 +67,18 @@ export function mirrorPose(p) {
   return out;
 }
 
-/** Démonstration vue de l'autre côté : poses, appui fixe, zones en jaune et accessoires. */
+/** Démonstration vue de l'autre côté : poses, appui fixe, muscles, matériel (`props.side` : le côté qui
+ *  travaille, d'où le matériel se place lui-même). */
 export function mirrorDemo(d) {
-  const flipX = (b) => [-b[0], ...b.slice(1)];
-  const props = d.props && {
-    ...d.props,
-    boxes: d.props.boxes?.map(flipX),
-    pole: d.props.pole && flipX(d.props.pole),
-    cable: d.props.cable && { from: flipX(d.props.cable.from), to: swapSide(d.props.cable.to) },
-    cables: d.props.cables?.map((c) => ({ from: flipX(c.from), to: swapSide(c.to) })),
-    rope: d.props.rope && { pulley: flipX(d.props.rope.pulley) },
-    ball: d.props.ball && { ...d.props.ball, offset: d.props.ball.offset && flipX(d.props.ball.offset) },
-    pads: d.props.pads?.map((pd) => ({ ...pd, joint: swapSide(pd.joint), at: flipX(pd.at) })),
-    follow: d.props.follow?.map((fo) => ({ ...fo, at: swapSide(fo.at), offset: fo.offset && flipX(fo.offset) })),
-  };
   return {
-    ...d, props,
+    ...d,
+    view: typeof d.view === "object" ? { ...d.view, az: -d.view.az } : ({ profilG: "profilD", profilD: "profilG" }[d.view] || d.view),
+    props: d.props && { ...d.props, ...(d.props.side && { side: swapSide(d.props.side) }), ...(d.props.strap && { strap: swapSide(d.props.strap) }) },
     frames: d.frames.map((f) => ({ ...f, pose: mirrorPose(f.pose) })),
     pin: d.pin && { ...d.pin, p: swapSide(d.pin.p), x: d.pin.x != null ? -d.pin.x : undefined },
     rest: d.rest && { ...d.rest, points: d.rest.points.map(swapSide) },
-    active: d.active.map(swapSide),
+    muscles: d.muscles && { main: d.muscles.main.map(swapSide), second: d.muscles.second.map(swapSide) },
     touch: d.touch?.map(swapSide),
+    ...(d.fixedElbow?.length === 1 && { fixedElbow: swapSide(d.fixedElbow) }),
   };
 }

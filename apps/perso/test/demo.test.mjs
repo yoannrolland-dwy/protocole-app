@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { TEMPLATES } from "@rawcare/core/session/templates";
 import { EXERCISE_CATALOG } from "@rawcare/core/session/exoCatalog";
 import { DEMOS, hasDemo } from "../src/demo/demos.js";
-import { createRig, applyPose, snapshot, RADIUS, PARTS, BAR, SAFETY_R, barLine } from "../src/demo/rig.js";
+import { createRig, applyPose, snapshot, RADIUS, BAR, SAFETY_R, barLine } from "../src/demo/rig.js";
+import { MUSCLES } from "../src/demo/muscles.js";
 import { buildTimeline, poseAt, mirrorPose, mirrorDemo } from "../src/demo/timeline.js";
 
 const rig = createRig();
@@ -27,7 +28,7 @@ test("chaque exercice de la séance Mobilité a sa démonstration, et chaque dé
   for (const e of TEMPLATES.Basket.exos) assert.ok(hasDemo(e.n), `pas de démonstration : ${e.n}`);
   for (const nom of Object.keys(DEMOS)) assert.ok(noms.has(nom), `démonstration sans exercice : ${nom}`);
   // Étape 2 : haltères, barre et bancs. Le hip thrust et le rowing (machines) viendront à l'étape 3 ;
-  // les curls poignets restent sans démonstration (le mannequin n'a pas de poignet articulé).
+  // les curls poignets restent sans démonstration (retirés des séances : douleurs aux poignets).
   for (const nom of ["Développé couché haltères", "Développé incliné haltères", "Développé militaire haltères",
     "Élévations latérales haltères", "Curl marteau (prise neutre)", "Oiseau haltères",
     "Squat sur sécurités", "Mollets debout à la barre", "Soulevé de terre roumain"]) assert.ok(hasDemo(nom), `pas de démonstration : ${nom}`);
@@ -38,7 +39,7 @@ test("chaque exercice de la séance Mobilité a sa démonstration, et chaque dé
     "Presse à cuisses", "Presse à cuisses (HSR)", "Mollets à la presse", "Développé couché (disque)", "Leg extension unilatérale (poulie)",
     "Machine à abducteurs (poulie)", "Machine à abducteurs (disque)", "Rowing machine à disques",
     "Dips assis machine (poulie)", "Dips assis machine (disque)", "Hip thrust (poulie)", "Hip thrust (disque)"]) assert.ok(hasDemo(nom), `pas de démonstration : ${nom}`);
-  // Restent sans démonstration : les curls poignets (pas de poignet articulé). Le rowing machine à
+  // Restent sans démonstration : les curls poignets (retirés des séances, douleurs aux poignets). Le rowing machine à
   // disques a la sienne depuis le 27/11/2026 (machine à plastron, choisie par Yoann).
   for (const nom of ["Curl poignets pronation", "Curl poignets supination"]) assert.equal(hasDemo(nom), false, nom);
 });
@@ -92,7 +93,7 @@ test("bancs et cale : les points d'appui sont posés dessus", () => {
   });
 });
 
-test("forme d'une démonstration : positions, consignes, repères, zones en jaune connues", () => {
+test("forme d'une démonstration : positions, consignes, repères, muscles connus", () => {
   for (const [nom, d] of Object.entries(DEMOS)) {
     assert.ok(d.frames.length >= 2, nom);
     for (const f of d.frames) {
@@ -100,8 +101,10 @@ test("forme d'une démonstration : positions, consignes, repères, zones en jaun
       assert.ok(f.d > 0 && f.hold >= 0, `${nom} : durées`);
     }
     assert.ok(d.sentir && d.eviter, `${nom} : repères « à sentir » et « à éviter »`);
-    assert.ok(d.active.length > 0, nom);
-    for (const p of d.active) assert.ok(PARTS.includes(p), `${nom} : partie inconnue ${p}`);
+    assert.ok(d.muscles.main.length > 0, `${nom} : au moins un muscle principal`);
+    const bare = (m) => (MUSCLES[m] ? m : m.replace(/[LR]$/, ""));
+    for (const m of [...d.muscles.main, ...d.muscles.second]) assert.ok(MUSCLES[bare(m)], `${nom} : muscle inconnu ${m}`);
+    for (const m of d.muscles.main) assert.ok(!d.muscles.second.includes(m), `${nom} : ${m} à la fois principal et secondaire`);
     if (d.sides) assert.match(d.side, /^[LR]$/, `${nom} : côté qui travaille`);
     // Les mêmes cibles à chaque position : une main posée ne devient pas libre en cours de route.
     const targets = (f) => Object.keys(f.pose).filter((k) => /^(hand|foot)[LR]$/.test(k) && f.pose[k]).sort().join(",");
@@ -174,9 +177,11 @@ test("symétrie : l'autre côté est le miroir exact", () => {
     assert.ok(Math.abs(a[l][0] + b[r][0]) < 1e-6 && Math.abs(a[l][1] - b[r][1]) < 1e-6 && Math.abs(a[l][2] - b[r][2]) < 1e-6, `${l} ↔ ${r}`);
   }
   const m = mirrorDemo(DEMOS["Rotation externe épaule poulie basse"]);
-  assert.deepEqual(m.active, ["epauleR", "avantBrasR"]);
-  assert.equal(m.props.cable.to, "haR");
-  assert.equal(m.props.cable.from[0], 0.7);
+  assert.deepEqual(m.muscles, { main: ["coiffeR"], second: ["deltPostR"] });
+  assert.equal(m.props.side, "R", "la poulie passe de l'autre côté");
+  assert.equal(m.fixedElbow, "R");
+  assert.equal(m.view.az, -DEMOS["Rotation externe épaule poulie basse"].view.az, "la caméra suit le côté qui travaille");
+  assert.equal(mirrorDemo(DEMOS["Iso flexion coude prise marteau + supination"]).props.strap, "R", "la sangle change de main");
 });
 
 test("repères du squelette : debout 1,72 m, bras le long du corps, jambe levée à 90°", () => {
@@ -189,4 +194,46 @@ test("repères du squelette : debout 1,72 m, bras le long du corps, jambe levée
   s = snapshot(rig);
   assert.ok(s.knL[2] > 0.4 && Math.abs(s.knL[1] - s.hipL[1]) < 1e-6, "cuisse à l'horizontale, vers l'avant");
   assert.ok(Math.abs(s.anL[2] - s.knL[2]) < 1e-6 && s.anL[1] < s.knL[1], "tibia vertical");
+});
+
+// Refonte du 23/12/2026 : les anciennes poses passaient les contrôles d'appui avec des coudes ou des
+// chevilles pliés à l'envers du bon sens. On mesure donc les articulations sur tout le trajet.
+const vec = (a, b) => [0, 1, 2].map((i) => b[i] - a[i]);
+const angle = (u, v) => (Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / Math.hypot(...u) / Math.hypot(...v)))) * 180) / Math.PI;
+const elbow = (s, S) => angle(vec(s["sh" + S], s["el" + S]), vec(s["el" + S], s["ha" + S]));
+const knee = (s, S) => angle(vec(s["hip" + S], s["kn" + S]), vec(s["kn" + S], s["an" + S]));
+const along = (d, fn) => {
+  const tl = buildTimeline(d.frames, { cut: d.cut });
+  for (let t = 0; t < tl.total; t += 0.05) { applyPose(rig, poseAt(tl, t).pose, { pin: d.pin, rest: d.rest }); fn(snapshot(rig), t); }
+};
+
+test("articulations : coude, genou et cheville restent dans ce que le corps permet", () => {
+  eachVersion((nom, d) => along(d, (s, t) => {
+    for (const S of ["L", "R"]) {
+      const where = `${nom}, à ${t.toFixed(1)} s, côté ${S}`;
+      assert.ok(elbow(s, S) < 155, `${where} : coude plié à ${elbow(s, S).toFixed(0)}°`);
+      assert.ok(knee(s, S) < 142, `${where} : genou plié à ${knee(s, S).toFixed(0)}°`);
+      // Cheville : angle entre le tibia et le pied, 90° à plat (moins : flexion vers le tibia).
+      const a = angle(vec(s["an" + S], s["kn" + S]), vec(s["heel" + S], s["ball" + S]));
+      assert.ok(a > 40 && a < 178, `${where} : cheville à ${a.toFixed(0)}°`);
+    }
+  }));
+});
+
+test("coude : le pli reste le même là où il ne doit pas bouger, et les tirages finissent au bon angle", () => {
+  let fixed = 0, pulls = 0;
+  eachVersion((nom, d) => {
+    const lo = { L: 180, R: 180 }, hi = { L: 0, R: 0 };
+    if (!d.fixedElbow && !d.pull) return;
+    along(d, (s) => { for (const S of ["L", "R"]) { const e = elbow(s, S); lo[S] = Math.min(lo[S], e); hi[S] = Math.max(hi[S], e); } });
+    for (const S of d.fixedElbow || "") { fixed++; assert.ok(hi[S] - lo[S] < 8, `${nom} : le coude ${S} varie de ${lo[S].toFixed(0)} à ${hi[S].toFixed(0)}°`); }
+    if (d.pull) for (const S of ["L", "R"]) { pulls++; assert.ok(hi[S] >= d.pull[0] && hi[S] <= d.pull[1], `${nom} : fin de tirage à ${hi[S].toFixed(0)}°, attendu ${d.pull.join("-")}`); }
+  });
+  assert.ok(fixed > 5 && pulls > 5, "des démonstrations sont bien contrôlées");
+});
+
+test("genou de Yoann : le squat ne dépasse pas 60°, et son arrêt est sur les sécurités", () => {
+  let hi = 0;
+  along(DEMOS["Squat sur sécurités"], (s) => { hi = Math.max(hi, knee(s, "L"), knee(s, "R")); });
+  assert.ok(hi > 55 && hi < 62, `squat jusqu'à ${hi.toFixed(1)}°`);
 });

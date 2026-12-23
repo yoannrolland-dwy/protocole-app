@@ -715,12 +715,14 @@ rien sur cette machine, d'après Yoann). Recherche courte du 06/12/2026, en rés
 seulement : guides de salle et applications, aucune étude.
 - **Réglage** : siège réglé pour que les poignées soient à hauteur des coudes [guides].
 - **Départ** : assis droit, dos contre le dossier, coudes pliés à ~90° [guides].
-  Animation : 81°.
+  Animation : ~99° (81° avant la refonte du 23/12/2026).
 - **Poussée** : pousser vers le bas, le coude sert de pivot, sans trop étendre les épaules ; retour
-  lent sans laisser la pile retomber [guides]. Arrivée à ~158° dans l'animation : **[repère
+  lent sans laisser la pile retomber [guides]. Arrivée à ~162° dans l'animation (158° avant la refonte) : **[repère
   d'animation]**, aucune source ne chiffre l'angle de fin.
-- **Prise neutre** (poignées verticales) : celle de la machine choisie par Yoann, cohérente avec sa
-  règle « prises neutres ou pronation ».
+- **Prise neutre**, cohérente avec la règle de Yoann « prises neutres ou pronation ».
+- **Machine de Yoann** (photo du 23/12/2026, Matrix) : deux bras partent de derrière le dossier et viennent de
+  part et d'autre des côtes, la poignée dans le prolongement du bras ; pile de poids sur le côté. C'est ce que
+  montre l'animation. La version à disques reprend les mêmes bras : disques à l'arrière, supposés (pas de photo).
 - **Pas retenu** : épaules « tirées en arrière » (un seul guide) ; la consigne de l'animation dit
   seulement « sans que les épaules montent ».
 

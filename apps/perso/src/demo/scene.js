@@ -1,273 +1,246 @@
-// Dessin des démonstrations 3D (13/11/2026) : le mannequin, ses accessoires, la caméra.
-// Chargé seulement à l'ouverture d'une démonstration (import dynamique depuis DemoViewer.jsx),
-// pour que three.js ne pèse pas sur le démarrage de l'app. Couleurs : celles du design system.
+// Dessin des démonstrations 3D (13/11/2026, refait le 23/12/2026) : le mannequin, son matériel, la
+// lumière, la caméra. Chargé seulement à l'ouverture d'une démonstration (import dynamique depuis
+// DemoViewer.jsx), pour que three.js ne pèse pas sur le démarrage de l'app.
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, Group,
-  MeshStandardMaterial, MeshBasicMaterial, CylinderGeometry, SphereGeometry, BoxGeometry, GridHelper,
-  Vector3, Quaternion, BufferGeometry, Line, LineBasicMaterial, MathUtils,
+  WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, SkinnedMesh, Skeleton,
+  MeshStandardMaterial, MeshBasicMaterial, ShadowMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace,
+  BufferGeometry, BufferAttribute, Vector3, Matrix4, MathUtils, PCFShadowMap,
 } from "three";
-import { createRig, applyPose, snapshot, RADIUS, BAR, DB, SAFETY_R, barLine } from "./rig.js";
+import { createRig, applyPose, snapshot, RADIUS } from "./rig.js";
 import { buildTimeline, poseAt } from "./timeline.js";
+import { buildBody, createBones } from "./body.js";
+import { buildEquipment } from "./equipment.js";
 import { COLORS } from "../design/tokens.js";
 
-const BODY = "#c9c9c0", JOINT = "#8d8d85";
-const UP = new Vector3(0, 1, 0);
+const SKIN = "#c9c9bf", SHORTS = "#5d5d56", HAIR = "#3a3a35", SECOND = "#8c9a4e";
+const INK = new Color(COLORS.bg);
 
 export const VIEWS = {
-  face: { az: 0, el: 10 }, profilG: { az: 90, el: 10 }, profilD: { az: -90, el: 10 },
-  dos: { az: 180, el: 10 }, dessus: { az: 90, el: 82 },
+  face: { az: 0, el: 8 }, profilG: { az: 90, el: 8 }, profilD: { az: -90, el: 8 },
+  dos: { az: 180, el: 8 }, dessus: { az: 90, el: 80 },
 };
 
-function buildBody(rig, mats) {
-  const meshes = [];
-  const add = (joint, mesh, part, ball) => {
-    mesh.userData = { part, ball };
-    rig.j[joint].add(mesh);
-    meshes.push(mesh);
-    return mesh;
+// ------------------------------------------------------------------ Peau
+/** Matière du corps : peau, short découpé net, muscles secondaires puis principaux. */
+function bodyMaterial(marks) {
+  const m = new MeshStandardMaterial({ color: SKIN, roughness: 0.62, metalness: 0 });
+  const u = {
+    uShorts: { value: new Color(SHORTS) }, uHair: { value: new Color(HAIR) }, uSecond: { value: new Color(SECOND) }, uMain: { value: new Color(COLORS.accent) },
+    uWaist: { value: marks.waist }, uHip: { value: marks.hip }, uLeg: { value: marks.leg },
   };
-  // Segment entre deux points du repère d'une articulation.
-  const seg = (joint, a, b, ra, rb, part, sx = 1, sz = 1) => {
-    const A = new Vector3(...a), B = new Vector3(...b), dir = B.clone().sub(A);
-    const m = new Mesh(new CylinderGeometry(rb, ra, dir.length(), 20, 1), mats.body);
-    m.position.copy(A).addScaledVector(dir, 0.5);
-    m.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
-    m.scale.set(sx, 1, sz);
-    return add(joint, m, part, false);
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aPaint; varying vec2 vPaint; varying vec3 vCast;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPaint = aPaint; vCast = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec2 vPaint; varying vec3 vCast;
+      uniform vec3 uShorts, uHair, uSecond, uMain, uHip, uLeg; uniform float uWaist;`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+      vec3 q = vec3(abs(vCast.x), vCast.yz);
+      float along = dot(q - uHip, uLeg);
+      float cloth = step(q.y, uWaist) * step(along, 0.215) * step(q.x, 0.32);
+      float hem = cloth * max(step(uWaist - 0.022, q.y), step(0.203, along));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uShorts * (1.0 - 0.3 * hem), cloth);
+      diffuseColor.rgb = mix(diffuseColor.rgb, uHair, smoothstep(0.45, 0.55, vPaint.y));
+      float second = smoothstep(0.2, 0.34, vPaint.x), main = smoothstep(0.62, 0.78, vPaint.x);
+      diffuseColor.rgb = mix(mix(diffuseColor.rgb, uSecond, second), uMain, main);`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uMain * main * 0.1;");
   };
-  const ball = (joint, r, part, at = [0, 0, 0], s = [1, 1, 1], isJoint = true) => {
-    const m = new Mesh(new SphereGeometry(r, 20, 14), mats.body);
-    m.position.set(...at);
-    m.scale.set(...s);
-    return add(joint, m, part, isJoint);
-  };
-
-  // Tronc
-  ball("pelvis", 0.105, "bassin", [0, -0.01, 0], [1.3, 0.85, 0.9], false);
-  seg("pelvis", [0, 0, 0], [0, 0.11, 0], 0.1, 0.098, "torse", 1.25, 0.85);
-  ball("spine", 0.098, "torse", [0, 0, 0], [1.25, 0.9, 0.85], false);
-  seg("spine", [0, 0, 0], [0, 0.17, 0], 0.098, 0.108, "torse", 1.3, 0.85);
-  ball("chest", 0.108, "torse", [0, 0, 0], [1.3, 0.9, 0.85], false);
-  seg("chest", [0, 0, 0], [0, 0.2, 0], 0.108, 0.1, "torse", 1.45, 0.85);
-  seg("chest", [-0.185, 0.21, 0], [0.185, 0.21, 0], 0.052, 0.052, "torse");
-  seg("chest", [0, 0.2, 0], [0, 0.27, 0], 0.046, 0.044, "tete");
-  seg("neck", [0, 0, 0], [0, 0.06, 0], 0.044, 0.044, "tete");
-  ball("head", 0.1, "tete", [0, 0, 0], [0.92, 1.08, 1], false);
-  ball("head", 0.02, "nez", [0, -0.012, 0.098], [1, 1, 1], true); // repère : où regarde le mannequin
-
-  for (const s of ["L", "R"]) {
-    ball("sh" + s, 0.055, "epaule" + s);
-    seg("sh" + s, [0, 0, 0], [0, -0.29, 0], 0.046, 0.04, "bras" + s);
-    ball("el" + s, 0.042, "avantBras" + s);
-    seg("el" + s, [0, 0, 0], [0, -0.27, 0], 0.038, 0.031, "avantBras" + s);
-    ball("ha" + s, 0.042, "avantBras" + s, [0, 0, 0], [0.8, 1.15, 1], false);
-    ball("hip" + s, 0.075, "hanche" + s);
-    seg("hip" + s, [0, 0, 0], [0, -0.43, 0], 0.07, 0.054, "cuisse" + s);
-    ball("kn" + s, 0.055, "genou" + s);
-    seg("kn" + s, [0, 0, 0], [0, -0.42, 0], 0.05, 0.04, "jambe" + s);
-    ball("an" + s, 0.045, "cheville" + s);
-    seg("an" + s, [0, -0.05, -0.06], [0, -0.05, 0.17], 0.035, 0.035, "pied" + s);
-    ball("an" + s, 0.035, "pied" + s, [0, -0.05, -0.06], [1, 1, 1], false);
-    ball("an" + s, 0.035, "pied" + s, [0, -0.05, 0.17], [1, 1, 1], false);
-  }
-  return meshes;
+  return m;
 }
 
-/** Boîte englobante de toutes les positions clés : sert à cadrer la caméra et à poser le tapis. */
-function bounds(rig, demo) {
-  const lo = new Vector3(Infinity, Infinity, Infinity), hi = new Vector3(-Infinity, -Infinity, -Infinity);
-  for (const f of demo.frames) {
-    applyPose(rig, f.pose, { pin: demo.pin, rest: demo.rest });
-    const snap = snapshot(rig);
-    for (const [n, p] of Object.entries(snap)) {
-      const r = RADIUS[n];
-      lo.min(new Vector3(p[0] - r, p[1] - r, p[2] - r));
-      hi.max(new Vector3(p[0] + r, p[1] + r, p[2] + r));
+function geometry(part, flip = false) {
+  const g = new BufferGeometry(), pos = part.position.slice(), nor = part.normal.slice(), idx = part.index.slice();
+  if (flip) {
+    for (let i = 0; i < pos.length; i += 3) { pos[i] *= -1; nor[i] *= -1; }
+    for (let i = 0; i < idx.length; i += 3) { const a = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = a; }
+  }
+  g.setAttribute("position", new BufferAttribute(pos, 3));
+  g.setAttribute("normal", new BufferAttribute(nor, 3));
+  g.setIndex(new BufferAttribute(idx, 1));
+  return g;
+}
+
+/** Le mannequin prêt à dessiner. `paint(principaux, secondaires)` colore les muscles. */
+function createMannequin(rig, scene) {
+  const parts = buildBody(), mat = bodyMaterial(parts.marks), owned = [mat];
+  const { bones, update } = createBones(rig);
+  const skeleton = new Skeleton(bones, parts.inverses);
+  const add = (m, parent = scene) => { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; parent.add(m); owned.push(m.geometry); return m; };
+  const skins = [parts.body, parts.head].map((p) => {
+    const g = geometry(p);
+    g.setAttribute("skinIndex", new BufferAttribute(p.skinIndex, 4));
+    g.setAttribute("skinWeight", new BufferAttribute(p.skinWeight, 4));
+    g.setAttribute("aPaint", new BufferAttribute(new Float32Array(p.count * 2), 2));
+    const m = add(new SkinnedMesh(g, mat));
+    m.bind(skeleton, new Matrix4());
+    return { m, p };
+  });
+
+  const skin = new MeshStandardMaterial({ color: SKIN, roughness: 0.62 });
+  const shoeMat = new MeshStandardMaterial({ color: "#77776f", roughness: 0.7 });
+  shoeMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying float vSole;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSole = position.y;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vSole;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = mix(vec3(0.42, 0.42, 0.38), diffuseColor.rgb, smoothstep(-0.0665, -0.0645, vSole));");
+  };
+  owned.push(skin, shoeMat);
+  const hands = {}, feet = [];
+  for (const S of ["L", "R"]) {
+    hands[S] = Object.fromEntries(Object.entries(parts.hands).map(([k, h]) => { const m = add(new Mesh(geometry(h, S === "R"), skin), rig.j["wr" + S]); return [k, m]; }));
+    // Chaussure : deux os, la cheville et l'avant du pied.
+    const g = geometry(parts.shoe, S === "R"), n = parts.shoe.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const t = MathUtils.smoothstep(parts.shoe.position[i * 3 + 2], 0.07, 0.135);
+      si[i * 4 + 1] = 1; sw[i * 4] = 1 - t; sw[i * 4 + 1] = t;
     }
-    if (demo.props?.barbell) {
-      const { center, axis } = barLine(snap);
-      for (const k of [-1, 1]) {
-        const end = center.clone().addScaledVector(axis, k * BAR.half);
-        lo.min(end.clone().subScalar(BAR.plate)); hi.max(end.clone().addScalar(BAR.plate));
+    g.setAttribute("skinIndex", new BufferAttribute(si, 4));
+    g.setAttribute("skinWeight", new BufferAttribute(sw, 4));
+    const m = add(new SkinnedMesh(g, shoeMat));
+    m.bind(new Skeleton([rig.j["an" + S], rig.j["ball" + S]], [new Matrix4(), new Matrix4().makeTranslation(0, 0.05, -0.105)]), new Matrix4());
+    feet.push(m);
+  }
+
+  return {
+    update() {
+      update();
+      for (const S of ["L", "R"]) for (const k in hands[S]) hands[S][k].visible = rig.hand[S] === k;
+    },
+    paint(main = [], second = []) {
+      const both = (list) => list.flatMap((x) => (/[LR]$/.test(x) ? [x] : [x + "L", x + "R"]));
+      const M = new Set(both(main)), N = new Set(both(second));
+      for (const { m, p } of skins) {
+        const level = p.names.map((x) => (M.has(x) ? 1 : N.has(x) ? 0.5 : 0)), hair = p.names.indexOf("cheveux");
+        const a = m.geometry.attributes.aPaint;
+        for (let i = 0; i < p.count; i++) {
+          let heat = 0, tone = 0;
+          for (let n = 0; n < 2; n++) { const id = p.mi[i * 2 + n]; if (id < 0) continue; heat += level[id] * p.mw[i * 2 + n]; if (id === hair) tone += p.mw[i * 2 + n]; }
+          a.setXY(i, heat, tone);
+        }
+        a.needsUpdate = true;
       }
+    },
+    dispose() { for (const o of owned) o.dispose(); skeleton.dispose(); feet.forEach((f) => f.skeleton.dispose()); },
+  };
+}
+
+// ------------------------------------------------------------------ Sol
+/** Sol : une tache de lumière douce et un quadrillage de 50 cm qui s'efface, plus l'ombre portée. */
+function createFloor(scene) {
+  const c = document.createElement("canvas"), S = 1024, w = 7;
+  c.width = c.height = S;
+  const g = c.getContext("2d");
+  g.fillStyle = COLORS.bg; g.fillRect(0, 0, S, S);
+  g.strokeStyle = "#4a4a42"; g.lineWidth = 1.5;
+  for (let m = 0; m <= w; m += 0.5) { const x = (m / w) * S; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.moveTo(0, x); g.lineTo(S, x); g.stroke(); }
+  const light = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  light.addColorStop(0, "rgba(74,74,66,0.62)"); light.addColorStop(0.45, "rgba(40,40,36,0.45)"); light.addColorStop(1, "rgba(5,5,5,0)");
+  g.fillStyle = light; g.fillRect(0, 0, S, S);
+  const fade = g.createRadialGradient(S / 2, S / 2, S * 0.12, S / 2, S / 2, S * 0.5);
+  fade.addColorStop(0, "rgba(5,5,5,0)"); fade.addColorStop(1, COLORS.bg);
+  g.fillStyle = fade; g.fillRect(0, 0, S, S);
+  const map = new CanvasTexture(c);
+  map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
+  const geo = new PlaneGeometry(w, w).rotateX(-Math.PI / 2);
+  const base = new Mesh(geo, new MeshBasicMaterial({ map })), shade = new Mesh(geo, new ShadowMaterial({ opacity: 0.55 }));
+  base.position.y = -0.003; shade.position.y = -0.0015; shade.receiveShadow = true;
+  scene.add(base, shade);
+  return {
+    move(x, z) { base.position.x = shade.position.x = x; base.position.z = shade.position.z = z; },
+    dispose() { map.dispose(); geo.dispose(); base.material.dispose(); shade.material.dispose(); },
+  };
+}
+
+// ------------------------------------------------------------------ Cadre
+/** Points à garder à l'image : le corps à chaque position clé et à mi-trajet. */
+function framePoints(rig, demo, tl) {
+  const pts = [], lo = new Vector3(Infinity, 0, Infinity), hi = new Vector3(-Infinity, -Infinity, -Infinity);
+  for (const s of tl.segs) for (const t of [s.t0, (s.t0 + s.t1) / 2]) {
+    applyPose(rig, poseAt(tl, t).pose, { pin: demo.pin, rest: demo.rest });
+    for (const [n, p] of Object.entries(snapshot(rig))) {
+      const r = n === "head" ? 0.12 : Math.max(RADIUS[n], /^ha/.test(n) ? 0.09 : 0.05);
+      pts.push([p[0], p[1], p[2], r]);
+      lo.min(new Vector3(p[0] - r, 0, p[2] - r)); hi.max(new Vector3(p[0] + r, p[1] + r, p[2] + r));
     }
   }
-  // Les accessoires posés à côté du corps (colonne de poulie, montant) restent dans le cadre.
-  for (const bx of demo.props?.boxes || []) { lo.min(new Vector3(bx[0] - bx[3] / 2, 0, bx[2] - bx[5] / 2)); hi.max(new Vector3(bx[0] + bx[3] / 2, Math.min(bx[1] + bx[4] / 2, hi.y), bx[2] + bx[5] / 2)); }
-  if (demo.props?.pole) { lo.min(new Vector3(demo.props.pole[0], 0, demo.props.pole[1])); hi.max(new Vector3(demo.props.pole[0], 0, demo.props.pole[1] + 0.03)); }
-  lo.y = 0;
-  return { center: lo.clone().add(hi).multiplyScalar(0.5), size: hi.clone().sub(lo), lo, hi };
+  return { pts, center: lo.clone().add(hi).multiplyScalar(0.5), size: hi.clone().sub(lo) };
 }
 
 export function createDemoScene(canvas, { onTick } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
-  scene.background = new Color(COLORS.bg);
-  const camera = new PerspectiveCamera(32, 1, 0.1, 40);
-  scene.add(new HemisphereLight("#ffffff", "#3a3a35", 1.5));
-  const sun = new DirectionalLight("#ffffff", 1.6);
-  sun.position.set(2.5, 5, 3);
-  scene.add(sun);
-  const grid = new GridHelper(8, 32, COLORS.line, COLORS.lineSoft);
-  scene.add(grid);
+  scene.background = INK;
+  const camera = new PerspectiveCamera(28, 1, 0.1, 40);
+  // Une lumière principale qui porte l'ombre, un appoint et un contre-jour qui suivent la caméra :
+  // le relief reste lisible quand on tourne autour du mannequin.
+  scene.add(new HemisphereLight("#ffffff", "#4a4a44", 1.05));
+  const sun = new DirectionalLight("#ffffff", 2.1);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -1.6, right: 1.6, top: 1.7, bottom: -1.5, near: 0.5, far: 9 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
+  const fill = new DirectionalLight("#ffffff", 0.75), rim = new DirectionalLight("#ffffff", 1.5);
+  scene.add(sun, sun.target, fill, fill.target, rim, rim.target);
+  const floor = createFloor(scene);
 
-  const mats = {
-    body: new MeshStandardMaterial({ color: BODY, roughness: 0.75, metalness: 0 }),
-    joint: new MeshStandardMaterial({ color: JOINT, roughness: 0.8, metalness: 0 }),
-    active: new MeshStandardMaterial({ color: COLORS.accent, roughness: 0.6, metalness: 0, emissive: COLORS.accent, emissiveIntensity: 0.12 }),
-    prop: new MeshStandardMaterial({ color: COLORS.raised, roughness: 0.95, metalness: 0 }),
-    mat: new MeshStandardMaterial({ color: COLORS.card, roughness: 1, metalness: 0 }),
-    metal: new MeshStandardMaterial({ color: COLORS.muted, roughness: 0.5, metalness: 0.3 }),
-    weight: new MeshStandardMaterial({ color: "#3d3d38", roughness: 0.7, metalness: 0.2 }),
-    safety: new MeshStandardMaterial({ color: COLORS.text2, roughness: 0.4, metalness: 0.3 }),
-    pad: new MeshStandardMaterial({ color: "#2e2e2a", roughness: 0.9, metalness: 0 }),
-    ball: new MeshStandardMaterial({ color: COLORS.warn, roughness: 0.8, metalness: 0 }),
-    rope: new LineBasicMaterial({ color: COLORS.text }),
-    cable: new LineBasicMaterial({ color: COLORS.text2 }),
-    edge: new MeshBasicMaterial({ color: COLORS.line }),
-  };
   const rig = createRig();
-  const meshes = buildBody(rig, mats);
   scene.add(rig.root);
-  const propGroup = new Group();
-  scene.add(propGroup);
+  const man = createMannequin(rig, scene);
 
   let demo = null, tl = null, t = 0, playing = true, speed = 1, raf = 0, last = 0, dirty = true, disposed = false;
-  let cables = [], lastTick = 0, barbell = null, dumbbells = null, rope = null, handle = null, pads = [], follows = [], ball = null;
-  const cam = { az: 90, el: 10, dist: 4, base: 4, target: new Vector3(0, 0.8, 0) };
+  let gear = null, lastTick = 0, box = null, pose = {};
+  const cam = { az: 90, el: 8, zoom: 1, base: 4, target: new Vector3(0, 0.8, 0) };
+  const dirOf = (az, el, out = new Vector3()) => { const a = MathUtils.degToRad(az), e = MathUtils.degToRad(el); return out.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)); };
 
   function placeCamera() {
-    const az = MathUtils.degToRad(cam.az), el = MathUtils.degToRad(cam.el);
-    camera.position.set(
-      cam.target.x + cam.dist * Math.cos(el) * Math.sin(az),
-      cam.target.y + cam.dist * Math.sin(el),
-      cam.target.z + cam.dist * Math.cos(el) * Math.cos(az));
+    camera.position.copy(cam.target).addScaledVector(dirOf(cam.az, cam.el), cam.base * cam.zoom);
     camera.lookAt(cam.target);
+    fill.position.copy(cam.target).addScaledVector(dirOf(cam.az - 40, 20), 5); fill.target.position.copy(cam.target);
+    rim.position.copy(cam.target).addScaledVector(dirOf(cam.az + 150, 35), 5); rim.target.position.copy(cam.target);
+    fadeGear();
     dirty = true;
   }
 
-  function clearProps() {
-    for (const o of [...propGroup.children]) {
-      propGroup.remove(o);
-      o.traverse((x) => x.geometry?.dispose?.());
-    }
-    cables = []; barbell = null; dumbbells = null; rope = null; handle = null; pads = []; follows = []; ball = null;
-  }
-
-  function buildProps(d, b) {
-    clearProps();
-    const p = d.props || {};
-    if (p.mat) {
-      const len = Math.max(1.9, b.size.z + 0.3);
-      const m = new Mesh(new BoxGeometry(0.72, 0.012, len), mats.mat);
-      m.position.set(0, 0.006, b.center.z);
-      propGroup.add(m);
-      const rim = new Mesh(new BoxGeometry(0.75, 0.004, len + 0.03), mats.edge);
-      rim.position.set(0, 0.002, b.center.z);
-      propGroup.add(rim);
-    }
-    if (p.wall) {
-      const back = p.wall.side === "back";
-      const m = new Mesh(new BoxGeometry(2.4, 2.3, 0.05), mats.prop);
-      m.position.set(0, 1.15, p.wall.z + (back ? -0.025 : 0.025));
-      propGroup.add(m);
-    }
-    if (p.pole) {
-      const m = new Mesh(new CylinderGeometry(0.025, 0.025, 2.1, 16), mats.metal);
-      m.position.set(p.pole[0], 1.05, p.pole[1]);
-      propGroup.add(m);
-    }
-    // Boîte : [x, y, z, largeur, hauteur, profondeur, inclinaison autour de X en degrés].
-    for (const bx of p.boxes || []) {
-      const m = new Mesh(new BoxGeometry(bx[3], bx[4], bx[5]), mats.prop);
-      m.position.set(bx[0], bx[1], bx[2]);
-      if (bx[6]) m.rotation.x = MathUtils.degToRad(bx[6]);
-      propGroup.add(m);
-    }
-    // Rack : deux montants, et les sécurités (barres horizontales d'avant en arrière) à leur hauteur.
-    if (p.rack) {
-      const { z = 0, x = 0.62, safety } = p.rack;
-      for (const sx of [-x, x]) {
-        // Quatre montants : la barre passe entre ceux de devant et ceux de derrière.
-        for (const sz of [z - 0.36, z + 0.36]) {
-          const up = new Mesh(new BoxGeometry(0.06, 2.0, 0.06), mats.metal);
-          up.position.set(sx, 1.0, sz);
-          propGroup.add(up);
-        }
-        if (safety != null) {
-          const bar = new Mesh(new CylinderGeometry(SAFETY_R, SAFETY_R, 0.78, 14), mats.safety);
-          bar.rotation.x = Math.PI / 2;
-          bar.position.set(sx, safety, z);
-          propGroup.add(bar);
-        }
-      }
-    }
-    if (p.barbell) {
-      const g = new Group();
-      const shaft = new Mesh(new CylinderGeometry(BAR.r, BAR.r, BAR.half * 2, 14), mats.metal);
-      g.add(shaft);
-      for (const k of [-1, 1]) {
-        const plate = new Mesh(new CylinderGeometry(BAR.plate, BAR.plate, BAR.plateW, 32), mats.weight);
-        plate.position.y = k * BAR.plateAt;
-        g.add(plate);
-      }
-      barbell = g;
-      propGroup.add(g);
-    }
-    // Haltères, ou simples poignées de machine (`handles`) : même orientation de prise.
-    if (p.dumbbells || p.handles) {
-      const plates = !!p.dumbbells;
-      dumbbells = ["L", "R"].map(() => {
-        const g = new Group();
-        g.add(new Mesh(new CylinderGeometry(DB.r, DB.r, plates ? DB.handle * 2 + DB.plateW * 2 : 0.13, 12), mats.metal));
-        if (plates) for (const k of [-1, 1]) {
-          const plate = new Mesh(new CylinderGeometry(DB.plate, DB.plate, DB.plateW, 20), mats.weight);
-          plate.position.y = k * (DB.handle + DB.plateW / 2);
-          g.add(plate);
-        }
-        propGroup.add(g);
-        return g;
-      });
-    }
-    // Câbles : d'une poulie fixe à une main, aux deux mains (`mains`) ou à un point du corps.
-    for (const c of [...(p.cable ? [p.cable] : []), ...(p.cables || [])]) {
-      const line = new Line(new BufferGeometry().setFromPoints([new Vector3(...c.from), new Vector3()]), mats.cable);
-      cables.push({ line, to: c.to });
-      propGroup.add(line);
-    }
-    // Corde : la poulie, le nœud un peu au-dessus des mains, puis un brin vers chaque main.
-    if (p.rope) {
-      const mk = () => { const l = new Line(new BufferGeometry().setFromPoints([new Vector3(), new Vector3()]), mats.rope); propGroup.add(l); return l; };
-      rope = { pulley: new Vector3(...p.rope.pulley), main: mk(), left: mk(), right: mk() };
-    }
-    // Poignée droite tenue à deux mains (tirage, rowing).
-    if (p.handle) {
-      handle = new Mesh(new CylinderGeometry(0.016, 0.016, 1, 12), mats.metal);
-      propGroup.add(handle);
-    }
-    // Coussins qui suivent un point du corps (rouleau de leg extension, ceinture de hip thrust) :
-    // cylindre le long de l'axe gauche-droite du repère de ce point.
-    for (const pd of p.pads || []) {
-      const m = new Mesh(new CylinderGeometry(pd.r, pd.r, pd.len, 18), mats.pad);
-      propGroup.add(m);
-      pads.push({ m, ...pd });
-    }
-    // Ballon tenu à deux mains (tir).
-    if (p.ball) {
-      ball = { m: new Mesh(new SphereGeometry(0.12, 28, 20), mats.ball), at: p.ball.at || "mains", offset: p.ball.offset || [0, 0, 0] };
-      propGroup.add(ball.m);
-    }
-    // Plateaux qui suivent les pieds ou les orteils (presse), inclinaison fixe.
-    for (const fo of p.follow || []) {
-      const m = new Mesh(new BoxGeometry(...fo.size), mats.prop);
-      if (fo.rotX) m.rotation.x = MathUtils.degToRad(fo.rotX);
-      propGroup.add(m);
-      follows.push({ m, ...fo });
+  /** Efface un montant ou un disque qui masque le corps. */
+  function fadeGear() {
+    if (!gear || !box) return;
+    const d = dirOf(cam.az, cam.el), rel = new Vector3();
+    for (const f of gear.fades) {
+      rel.copy(f.center).sub(box.center);
+      const front = rel.dot(d);
+      const side = rel.addScaledVector(d, -front).setY(0).length();
+      const hide = MathUtils.smoothstep(front, 0.12, 0.3) * (1 - MathUtils.smoothstep(side - f.r, 0.16, 0.34));
+      for (const m of f.mats) { m.transparent = hide > 0.01; m.opacity = 1 - 0.86 * hide; m.depthWrite = hide < 0.5; }
     }
   }
 
-  // Point nommé : une articulation, ou le milieu des mains, des chevilles ou des orteils.
+  /** Cadre serré : recule juste assez pour que tous les points tiennent, et centre l'image. */
+  function fit() {
+    if (!box) return;
+    const f = dirOf(cam.az, cam.el).negate();
+    const r = new Vector3().crossVectors(f, new Vector3(0, 1, 0)).normalize(), u = new Vector3().crossVectors(r, f);
+    const tv = Math.tan(MathUtils.degToRad(camera.fov / 2)) * 0.94, th = tv * camera.aspect;
+    const target = box.center.clone(), q = new Vector3();
+    let dist = 3;
+    for (let it = 0; it < 6; it++) {
+      let need = 0, l = Infinity, h = -Infinity, b = Infinity, e = -Infinity;
+      for (const p of box.pts) {
+        q.set(p[0], p[1], p[2]).sub(target);
+        const x = q.dot(r), y = q.dot(u), z = q.dot(f);
+        need = Math.max(need, (Math.abs(x) + p[3]) / th - z, (Math.abs(y) + p[3]) / tv - z);
+        const w = 1 / (dist + z);
+        l = Math.min(l, (x - p[3]) * w); h = Math.max(h, (x + p[3]) * w); b = Math.min(b, (y - p[3]) * w); e = Math.max(e, (y + p[3]) * w);
+      }
+      dist = need;
+      target.addScaledVector(r, ((l + h) / 2) * dist * 0.9).addScaledVector(u, ((b + e) / 2) * dist * 0.9);
+    }
+    cam.base = dist; cam.target.copy(target);
+    placeCamera();
+  }
+
   const MID = { mains: ["haL", "haR"], pieds: ["anL", "anR"], orteils: ["toeL", "toeR"] };
   function pointOf(name) {
     if (MID[name]) return rig.j[MID[name][0]].getWorldPosition(new Vector3()).add(rig.j[MID[name][1]].getWorldPosition(new Vector3())).multiplyScalar(0.5);
@@ -275,58 +248,12 @@ export function createDemoScene(canvas, { onTick } = {}) {
   }
 
   function applyAt(time) {
-    if (!demo) return null;
     const cur = poseAt(tl, time);
+    pose = cur.pose;
     applyPose(rig, cur.pose, { pin: demo.pin, rest: demo.rest });
-    if (barbell) {
-      const { center, axis } = barLine(snapshot(rig));
-      barbell.position.copy(center);
-      barbell.quaternion.setFromUnitVectors(UP, axis);
-    }
-    if (dumbbells) {
-      for (const [i, side] of ["L", "R"].entries()) {
-        const hand = rig.j["ha" + side].getWorldPosition(new Vector3());
-        const elbow = rig.j["el" + side].getWorldPosition(new Vector3());
-        const fore = hand.clone().sub(elbow).normalize();
-        // Sens de la poignée : celui demandé par la pose, sinon l'avant de l'avant-bras (prise
-        // neutre bras le long du corps). Toujours ramené perpendiculaire à l'avant-bras.
-        const hint = cur.pose["grip" + side]
-          ? new Vector3(...cur.pose["grip" + side])
-          : new Vector3(0, 0, 1).applyQuaternion(rig.j["el" + side].getWorldQuaternion(new Quaternion()));
-        const dir = hint.addScaledVector(fore, -hint.dot(fore)).normalize();
-        dumbbells[i].position.copy(hand);
-        dumbbells[i].quaternion.setFromUnitVectors(UP, dir);
-      }
-    }
-    for (const c of cables) {
-      const pos = c.line.geometry.attributes.position;
-      const w = pointOf(c.to);
-      pos.setXYZ(1, w.x, w.y, w.z);
-      pos.needsUpdate = true;
-    }
-    if (rope) {
-      const mid = pointOf("mains");
-      const knot = mid.clone().addScaledVector(rope.pulley.clone().sub(mid).normalize(), 0.13);
-      const set = (line, a, b) => { const pos = line.geometry.attributes.position; pos.setXYZ(0, a.x, a.y, a.z); pos.setXYZ(1, b.x, b.y, b.z); pos.needsUpdate = true; };
-      set(rope.main, rope.pulley, knot);
-      set(rope.left, knot, pointOf("haL"));
-      set(rope.right, knot, pointOf("haR"));
-    }
-    if (handle) {
-      const a = pointOf("haL"), b = pointOf("haR");
-      const axis = a.clone().sub(b);
-      handle.position.copy(a).add(b).multiplyScalar(0.5);
-      handle.scale.set(1, axis.length() + 0.16, 1);
-      handle.quaternion.setFromUnitVectors(UP, axis.normalize());
-    }
-    for (const pd of pads) {
-      const j = rig.j[pd.joint];
-      pd.m.position.copy(j.localToWorld(new Vector3(...pd.at)));
-      const q = j.getWorldQuaternion(new Quaternion());
-      pd.m.quaternion.copy(q).multiply(new Quaternion().setFromUnitVectors(UP, new Vector3(1, 0, 0)));
-    }
-    for (const fo of follows) fo.m.position.copy(pointOf(fo.at)).add(new Vector3(...(fo.offset || [0, 0, 0])));
-    if (ball) ball.m.position.copy(pointOf(ball.at)).add(new Vector3(...ball.offset));
+    man.update();
+    gear?.update();
+    fadeGear();
     return cur;
   }
 
@@ -336,16 +263,17 @@ export function createDemoScene(canvas, { onTick } = {}) {
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
     if (playing && demo) { t = (t + dt * speed) % tl.total; dirty = true; }
-    if (!dirty) return;
+    if (!dirty || !demo) return;
     dirty = false;
     const cur = applyAt(t);
     renderer.render(scene, camera);
-    if (cur && onTick && (now - lastTick > 90 || !playing)) { lastTick = now; onTick({ t, total: tl.total, cue: cur.cue }); }
+    if (onTick && (now - lastTick > 90 || !playing)) { lastTick = now; onTick({ t, total: tl.total, cue: cur.cue }); }
   }
 
   // Tourner au doigt, pincer pour zoomer, molette sur ordinateur.
   const pointers = new Map();
   let pinch = 0;
+  const zoomBy = (k) => { cam.zoom = MathUtils.clamp(cam.zoom * k, 0.4, 1.9); placeCamera(); };
   const onDown = (e) => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); canvas.setPointerCapture?.(e.pointerId); };
   const onMove = (e) => {
     const p = pointers.get(e.pointerId);
@@ -359,12 +287,12 @@ export function createDemoScene(canvas, { onTick } = {}) {
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinch) { cam.dist = MathUtils.clamp(cam.dist * (pinch / d), cam.base * 0.45, cam.base * 1.8); placeCamera(); }
+      if (pinch) zoomBy(pinch / d);
       pinch = d;
     }
   };
   const onUp = (e) => { pointers.delete(e.pointerId); pinch = 0; };
-  const onWheel = (e) => { e.preventDefault(); cam.dist = MathUtils.clamp(cam.dist * (1 + e.deltaY * 0.001), cam.base * 0.45, cam.base * 1.8); placeCamera(); };
+  const onWheel = (e) => { e.preventDefault(); zoomBy(1 + e.deltaY * 0.001); };
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
@@ -379,43 +307,33 @@ export function createDemoScene(canvas, { onTick } = {}) {
     fit();
     dirty = true;
   }
-
-  let box = null;
-  // Distance qui fait tenir tout le geste dans le cadre, quelle que soit la forme de l'écran.
-  function fit() {
-    if (!box) return;
-    const r = 0.5 * Math.hypot(box.size.x, box.size.y, box.size.z);
-    const v = MathUtils.degToRad(camera.fov / 2);
-    const h = Math.atan(Math.tan(v) * camera.aspect);
-    const keep = cam.base ? cam.dist / cam.base : 1;
-    cam.base = (r / Math.sin(Math.min(v, h))) * 1.02;
-    cam.dist = cam.base * keep;
-    placeCamera();
-  }
+  const clearGear = () => { if (!gear) return; scene.remove(gear.group); gear.dispose(); gear = null; };
 
   const api = {
     setDemo(d, { keepView = false } = {}) {
       demo = d;
       tl = buildTimeline(d.frames, { cut: d.cut });
       t = 0;
-      const active = new Set(d.active || []);
-      for (const m of meshes) {
-        const { part, ball } = m.userData;
-        m.material = active.has(part) ? mats.active : ball ? mats.joint : mats.body;
-      }
-      box = bounds(rig, d);
-      buildProps(d, box);
-      cam.target.copy(box.center);
-      if (!keepView) { const v = typeof d.view === "object" ? d.view : VIEWS[d.view] || VIEWS.profilG; cam.az = v.az; cam.el = v.el; cam.dist = 0; cam.base = 0; }
+      man.paint(d.muscles?.main, d.muscles?.second);
+      box = framePoints(rig, d, tl);
+      applyPose(rig, d.frames[0].pose, { pin: d.pin, rest: d.rest });
+      rig.root.updateMatrixWorld(true);
+      clearGear();
+      gear = buildEquipment(d.props || {}, { rig, pointOf, bounds: box, pose: () => pose });
+      scene.add(gear.group);
+      for (const p of gear.points) box.pts.push([p.x, p.y, p.z, 0.02]);
+      floor.move(box.center.x, box.center.z);
+      sun.position.set(box.center.x + 1.9, 4.6, box.center.z + 1.9); sun.target.position.set(box.center.x, 0.6, box.center.z);
+      if (!keepView) { const v = typeof d.view === "object" ? d.view : VIEWS[d.view] || VIEWS.profilG; cam.az = v.az; cam.el = v.el; cam.zoom = 1; }
       fit();
-      dirty = true;
       return tl.total;
     },
     setPlaying(on) { playing = on; dirty = true; },
     setSpeed(x) { speed = x; },
-    setView(name) { const v = VIEWS[name]; if (!v) return; cam.az = v.az; cam.el = v.el; cam.dist = cam.base; placeCamera(); },
+    setView(name) { const v = VIEWS[name]; if (!v) return; cam.az = v.az; cam.el = v.el; cam.zoom = 1; fit(); },
     seek(time) { t = Math.max(0, Math.min(time, tl ? tl.total - 0.001 : 0)); dirty = true; },
     resize,
+    info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -424,9 +342,7 @@ export function createDemoScene(canvas, { onTick } = {}) {
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
       canvas.removeEventListener("wheel", onWheel);
-      clearProps();
-      for (const m of meshes) m.geometry.dispose();
-      for (const m of Object.values(mats)) m.dispose();
+      clearGear(); man.dispose(); floor.dispose(); sun.shadow.map?.dispose();
       renderer.dispose();
     },
   };
