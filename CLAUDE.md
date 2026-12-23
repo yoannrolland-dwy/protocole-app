@@ -6,7 +6,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.217.0, commit `79d1429`, le 20/12/2026 à 18 h 56 (Jeffrey intégré retiré :
+- **Installé sur le S25** : v3.218.0, commit `7beda6b`, le 23/12/2026 à 17 h 43 (démonstrations 3D refaites :
+  corps sculpté, muscles principaux et secondaires, machines redessinées). Avant : v3.217.0, commit `79d1429`,
+  le 20/12/2026 à 18 h 56 (Jeffrey intégré retiré :
   conversation, voix, notification et brief de secours ; pont, signaux et copie du matin gardés). Avant :
   v3.216.0, commit `b71e784`, le 20/12/2026 à 18 h 08 (tendance d'un exercice :
   même type de séance, séries en commun ; 2 ou 3 séries ne faussent plus hausse / baisse). Avant : v3.215.0,
@@ -58,22 +60,19 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.217.0 commitée et poussée sur `dev` (`79d1429`, doc `ecbde23`) le 20/12/2026 et installée ; rien
-  de mis de côté. `main` aligné sur `dev` le 20/12/2026 (`18f9860`, v3.217.0 installée), à la demande de Yoann ;
-  il ne déclenche plus rien et n'est mis à jour que sur sa demande.
+- **Git** : v3.218.0 commitée sur `dev` (`7beda6b`) le 23/12/2026 et installée, pas encore poussée. `main` aligné
+  sur `dev` le 20/12/2026 (`18f9860`, v3.217.0), à la demande de Yoann ; il ne déclenche plus rien et n'est mis à
+  jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 566 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 569 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
-- **Chantier en cours : démonstrations 3D** (sections du 13/11/2026 de `docs/journal/2026-11.md`). Étape 1
-  (Mobilité) et étape 2 (haltères, barre, bancs) installées. Gestes corrigés d'après la
-  littérature en v3.166.0, installée (« c'est mieux », Yoann) ; sources dans `docs/demos-3d/`.
-  Étape 3 (poulies et machines) installée en v3.167.0 ; échauffement basket installé en v3.168.0.
-  Tous les exercices des séances ont leur démonstration. Sans démonstration : curls poignets
-  (hors séances). Machines à abducteurs et rowing machine à disques ajoutés le 27/11/2026. Reste : l'avis de Yoann sur les gestes.
+- **Chantier en cours : démonstrations 3D** : toutes refaites en v3.218.0 (section du 23/12/2026 de
+  `docs/journal/2026-12.md`) ; sources des gestes dans `docs/demos-3d/`. Tous les exercices des séances et du
+  catalogue en ont une, sauf les curls poignets (hors séances, douleurs aux poignets). Reste : l'avis de Yoann.
 - **Chantier en cours : montre** (sections du 17/11/2026 de `docs/journal/2026-11.md`) : Bord, Journal et
   Dépense en lecture seule sur la Galaxy Watch 7 (module `android/wear`), en appli et en trois cartes
   à côté du cadran. Installé et vérifié par captures. Reste : l'avis de Yoann au poignet, et la
