@@ -1,7 +1,8 @@
 // Extrait d'App.jsx le 25/10/2026 (chantier U, étape U0) ; refait en design system v2 à
 // l'étape 4 d'U3 (25/10/2026), onglet « Bord » / écran « Tableau de bord » : Énergie et Poids en tête (ordre gardé, choix de Yoann),
 // puis Calories · Pas · Eau, Prochaine séance, Constats repliés, Palier seulement s'il y a une
-// proposition. Le Coach IA a déménagé dans l'onglet Analyse.
+// proposition. Forme refaite le 23/12/2026 (piste B, lot 3) : une bande pour les cinq mesures, puis la
+// séance du jour en grand, qui porte le bilan du matin.
 import { useState, useEffect, useMemo } from "react";
 import { AlertTriangle, Play } from "lucide-react";
 import { getSync } from "../../store.js";
@@ -11,46 +12,49 @@ import { computeEnergyScore, scoreLabel } from "@rawcare/core/energy";
 import { computeFreeInsights } from "@rawcare/core/insights";
 import { PHASES, targetsForDate, kcalFromMacros, kcalOfEntry, tdeeNow, waterTargetFor } from "@rawcare/core/targets";
 import { nextSessions } from "@rawcare/core/nextSession";
+import { buildSession } from "@rawcare/core/session/adaptation";
 import { today, fmt } from "../../ui.jsx";
-import { T, COLORS } from "../../design/tokens.js";
+import { T } from "../../design/tokens.js";
 import { progressColor } from "../../lib/progress.js";
-import { Panel, Eyebrow, Button } from "../../design/primitives.jsx";
+import { Panel, Button } from "../../design/primitives.jsx";
 import { scoreColor, STEPS_TARGET } from "../../lib/helpers.js";
 import { weightView, nightNote as nightNoteOf } from "../../lib/bordView.js";
-import { MorningCheck } from "./MorningCheck.jsx";
+import { MorningCheck, morningDone } from "./MorningCheck.jsx";
+import { MeasureStrip } from "./MeasureStrip.jsx";
 import { AdaptSummary, ConsultAdvice } from "../douleurs/Adaptation.jsx";
 import { WhyNot } from "./WhyNot.jsx";
 import { InsightsCard } from "./InsightsCard.jsx";
 import { PalierCard } from "./PalierCard.jsx";
 
 const mono = { fontFamily: T.f.num, fontVariantNumeric: "tabular-nums" };
+const n0 = (v) => v.toLocaleString("fr-FR");
+const PLAN_MAX = 7;
 
-function Bar({ pct, color = T.c.accent }) {
+/** Les exercices de la séance proposée, tels que le carnet les ouvrira (`buildSession`). Un exercice
+ *  retiré par une douleur reste écrit, barré. */
+function Plan({ type, training, hsrWeek, painLog, dark }) {
+  const { exos, adaptation } = useMemo(() => buildSession({ type, training, hsrWeek, painLog, date: today() }), [type, training, hsrWeek, painLog]);
+  const out = adaptation?.retires ?? [];
+  if (!exos.length && !out.length) return null;
+  const room = Math.max(3, PLAN_MAX - out.length);
+  const shown = exos.slice(0, exos.length > room + 1 ? room : exos.length);
   return (
-    <div style={{ background: T.c.raised, borderRadius: 99, height: 6, overflow: "hidden" }}>
-      <div style={{ background: color, width: `${Math.max(0, Math.min(100, pct))}%`, height: "100%", borderRadius: 99 }} />
-    </div>
+    <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 6, fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>
+      {out.map((r) => <li key={r.nom} style={{ color: T.c.muted }}><s>{r.nom}</s><span style={{ fontSize: 13, fontWeight: 500 }}> · retiré</span></li>)}
+      {shown.map((e, i) => (
+        <li key={`${e.nom}-${i}`}>{e.nom}
+          {e.adapte ? <span style={{ fontSize: 13, fontWeight: 600, color: dark ? T.c.warn : "inherit" }}> · adapté</span>
+            : e.opt ? <span style={{ fontSize: 13, fontWeight: 500, color: dark ? T.c.muted : "inherit" }}> · en option</span> : null}
+        </li>
+      ))}
+      {exos.length > shown.length && <li style={{ fontWeight: 500, color: dark ? T.c.text2 : "inherit" }}>et {exos.length - shown.length} autres</li>}
+    </ul>
   );
 }
 
-// Tuile cliquable vers l'écran de détail. `big` : les deux tuiles de tête (Énergie, Poids).
-function Tile({ label, value, unit, note, extra, bar, barColor, onClick, big = false, valueColor = T.c.text }) {
-  return (
-    <button type="button" className="p-tap p-card" onClick={onClick} style={{
-      display: "grid", gap: 4, alignContent: "start", minWidth: 0, textAlign: "left",
-      padding: big ? 14 : 12, color: T.c.text, fontFamily: T.f.body,
-    }}>
-      <span className="p-label" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
-      <span style={{ display: "flex", alignItems: "baseline", gap: 4, flexWrap: "wrap" }}>
-        <span style={{ ...mono, fontSize: big ? 34 : 22, fontWeight: 700, lineHeight: 1.05, color: valueColor }}>{value}</span>
-        {unit && <span style={{ fontSize: 13, color: T.c.text2, fontWeight: 600 }}>{unit}</span>}
-      </span>
-      {extra && <span style={{ fontSize: 14, fontWeight: 700, color: extra.col }}>{extra.txt}</span>}
-      {note && <span style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.3 }}>{note}</span>}
-      {bar != null && <Bar pct={bar} color={barColor} />}
-    </button>
-  );
-}
+const Score = ({ v, style }) => (v == null ? null : <span style={{ ...mono, fontSize: 14, whiteSpace: "nowrap", ...style }}>score {v}</span>);
+const Reason = ({ children }) => <div style={{ fontSize: 14, color: T.c.text2, lineHeight: 1.4 }}>{children}</div>;
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
 
 export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targets, training, phase, setTab, lastCloudBackup, openSettings, basketSchedule, planFor, palier, onApplyPalier, saveKnee, painLog, savePain, hsrWeek, onStart }) {
   // Recomposition (chantier R) : pas de poids cible, la tuile montre la moyenne 7 j et son
@@ -100,7 +104,28 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
 
   // Poids : delta à la cible (sèche/prise) ou tendance hebdo (recomposition), voir weightView.
   const nightNote = nightNoteOf(sleep, today());
+  const lastWeigh = weight.reduce((a, w) => (!a || w.date > a.date ? w : a), null);
+  const weightDay = !lastWeigh ? "à noter" : lastWeigh.date === today() ? null : `le ${fmt(lastWeigh.date)}`;
   const top = suggestions[0];
+  // Carte de la séance : citron seulement quand le bilan est fait, que rien ne change la séance et
+  // qu'elle peut démarrer. Sinon elle reste sombre, pour laisser voir le bilan ou l'alerte.
+  const [editing, setEditing] = useState(false);
+  const asked = !morningDone(painLog, knee) || editing;
+  const closed = next.today.status === "closed";
+  const canStart = !closed && !!top && !!TEMPLATES[top.type];
+  const bright = !asked && canStart && !top.adaptation;
+  const tomorrow = next.tomorrow.suggestions;
+  const dayName = cap(new Date(next.tomorrow.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
+  const kc = progressColor(kcalToday, kcalTgt, "limit"), st = progressColor(stepsToday, STEPS_TARGET, "goal"), wa = progressColor(waterToday, waterTgt, "goal");
+  const ok = energy.status === "ok";
+  const measures = [
+    { key: "sleep", label: "énergie", value: ok ? energy.total : "—", sub: ok ? scoreLabel(energy.total) : "incomplet", subColor: ok ? scoreColor(energy.total) : undefined, name: `Énergie ${ok ? `${energy.total} sur 100, ${scoreLabel(energy.total)}` : "inconnue"}` },
+    // La pesée reste la valeur principale, la moyenne 7 j passe dans la ligne du dessous (25/10/2026).
+    { key: "weight", label: "kg", value: String(wv.value).replace(".", ","), sub: weightDay ?? "ce matin", name: `Poids ${wv.value} kg` },
+    { key: "macro", label: `/ ${n0(kcalTgt)} kcal`, value: kcalToday != null ? n0(kcalToday) : "—", color: kc, pct: kcalToday != null ? (kcalToday / kcalTgt) * 100 : 0, name: `Calories ${kcalToday ?? 0} sur ${kcalTgt}` },
+    { key: "steps", label: "pas", value: n0(stepsToday), color: st, pct: (stepsToday / STEPS_TARGET) * 100, name: `Pas ${stepsToday} sur ${STEPS_TARGET}` },
+    { key: "water", go: "macro", label: `/ ${(waterTgt / 1000).toFixed(1).replace(".", ",")} L`, value: (waterToday / 1000).toFixed(2).replace(".", ","), color: wa, pct: (waterToday / waterTgt) * 100, name: `Eau ${waterToday} sur ${waterTgt} ml${basketToday ? ", jour de basket" : ""}` },
+  ].map((m) => ({ ...m, onClick: () => setTab(m.go ?? m.key) }));
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, fontFamily: T.f.body, color: T.c.text }}>
@@ -119,123 +144,84 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
         </button>
       )}
 
-      {/* Énergie + Poids : ce que Yoann regarde en premier le matin (moments d'usage U1). */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-        <Tile big label="Énergie" onClick={() => setTab("sleep")}
-          value={energy.status === "ok" ? energy.total : "—"} unit={energy.status === "ok" ? "/100" : ""}
-          // Couleur portée par le libellé, pas par le chiffre, et la MÊME que dans Corps › Énergie
-          // (`scoreColor`) — un 59 « Risque » ne doit pas s'afficher en citron.
-          extra={energy.status === "ok" ? { txt: scoreLabel(energy.total), col: scoreColor(energy.total) } : null}
-          note={energy.status === "ok" ? nightNote : "pas assez de données"} />
-        {/* La PESÉE est la valeur principale, la moyenne 7 j passe en note (25/10/2026, demande de
-            Yoann : « la pesée du jour doit être primordiale »). */}
-        <Tile big label={wv.label} onClick={() => setTab("weight")}
-          value={wv.value} unit="kg"
-          extra={wv.extra}
-          note={wv.note} />
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-        {/* Couleurs d'avancement partagées (lib/progress.js) : calories orange/rouge au-delà de la
-            cible, pas et eau en bleu une fois la cible atteinte. Le chiffre prend la même couleur
-            dès qu'on n'est plus « en cours ». */}
-        {(() => {
-          const kc = progressColor(kcalToday, kcalTgt, "limit");
-          const st = progressColor(stepsToday, STEPS_TARGET, "goal");
-          const wa = progressColor(waterToday, waterTgt, "goal");
-          const val = (c) => (c === T.c.accent || c === COLORS.accent ? T.c.text : c);
-          return (
-            <>
-              <Tile label="Kcal" onClick={() => setTab("macro")} value={kcalToday ?? "—"} note={`/ ${kcalTgt}`}
-                bar={kcalToday != null ? (kcalToday / kcalTgt) * 100 : null} barColor={kc} valueColor={val(kc)} />
-              <Tile label="Pas" onClick={() => setTab("steps")} value={stepsToday.toLocaleString("fr-FR")} note={`/ ${STEPS_TARGET.toLocaleString("fr-FR")}`}
-                bar={(stepsToday / STEPS_TARGET) * 100} barColor={st} valueColor={val(st)} />
-              <Tile label="Eau" onClick={() => setTab("macro")} value={(waterToday / 1000).toFixed(2)} unit="L"
-                note={`/ ${(waterTgt / 1000).toFixed(1)} L${basketToday ? " · basket" : ""}`} bar={(waterToday / waterTgt) * 100} barColor={wa} valueColor={val(wa)} />
-            </>
-          );
-        })()}
-      </div>
+      <MeasureStrip items={measures}
+        note={<>{cap(nightNote)} · {wv.note}{wv.extra && <> · <span style={{ color: wv.extra.col, fontWeight: 600 }}>{wv.extra.txt}</span></>}{basketToday ? " · eau : bonus basket" : ""}</>} />
 
-      {/* Prochaine séance */}
-      <Panel tone="key" aria-label="Prochaine séance">
-        <Eyebrow>Prochaine séance</Eyebrow>
-        <MorningCheck knee={knee} saveKnee={saveKnee} painLog={painLog} savePain={savePain} />
-        <ConsultAdvice painLog={painLog} date={today()} />
+      {/* La séance du jour : le bilan d'abord, puis la séance en grand (lot 3). */}
+      <Panel tone={bright ? "accent" : undefined} aria-label="Séance du jour" style={{ gap: 14 }}>
+        {!asked && <MorningCheck {...{ knee, saveKnee, painLog, savePain, editing, setEditing }} onDark={!bright} />}
+        {closed ? (
+          <div style={{ fontSize: 16, lineHeight: 1.4 }}>{next.today.note}</div>
+        ) : (
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: asked ? 24 : 38, fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1.05, minWidth: 0 }}>{top?.type ?? "—"}</h2>
+            <Score v={top?.score} style={{ color: bright ? "inherit" : T.c.text2 }} />
+          </div>
+        )}
+        {asked && <MorningCheck {...{ knee, saveKnee, painLog, savePain, editing, setEditing }} />}
+        {!asked && canStart && <Plan type={top.type} {...{ training, hsrWeek, painLog }} dark={!bright} />}
+        {/* T3 : ouvrir directement le carnet du type proposé (pas de bouton pour Repos, qui n'est pas
+            un gabarit, ni quand la journée est fermée). */}
+        {canStart && (
+          <Button variant={bright ? "ink" : "primary"} block onClick={() => onStart(top.type)} style={{ minHeight: 58, fontSize: 18 }}>
+            <Play size={20} aria-hidden="true" />Démarrer {top.type}
+          </Button>
+        )}
+        {!closed && !asked && top && (bright ? <div style={{ fontSize: 14, lineHeight: 1.4 }}>{top.reason}</div> : <Reason>{top.reason}</Reason>)}
+        {!closed && !asked && <AdaptSummary s={top} />}
+      </Panel>
+      <ConsultAdvice painLog={painLog} date={today()} />
 
-        <div style={{ display: "grid", gap: 6 }}>
-          <Eyebrow style={{ color: T.c.accent }}>Aujourd'hui</Eyebrow>
-          {next.today.status === "closed" ? (
-            <div style={{ fontSize: 15, color: T.c.text2 }}>{next.today.note}</div>
-          ) : (
-            <>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontSize: 22, fontWeight: 700 }}>{top?.type}</span>
-                <span style={{ ...mono, fontSize: 13, color: T.c.muted }}>score {top?.score}</span>
-              </div>
-              <div style={{ fontSize: 14, color: T.c.text2, lineHeight: 1.4 }}>{top?.reason}</div>
-              <AdaptSummary s={top} />
-              {/* T3 : ouvrir directement le carnet du type proposé (pas de bouton pour Repos,
-                  qui n'est pas un gabarit, ni quand la journée est fermée — branche ci-dessus). */}
-              {top && TEMPLATES[top.type] && (
-                <Button variant="primary" block onClick={() => onStart(top.type)} style={{ marginTop: 4 }}>
-                  <Play size={18} aria-hidden="true" />Démarrer {top.type}
-                </Button>
-              )}
-            </>
-          )}
+      {(suggestions.length > 1 || avoid.length > 0 || next.today.notProposed?.length > 0 || (asked && !closed)) && (
+        <Panel aria-label="Autres choix aujourd'hui">
+          <h3 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Autres choix aujourd'hui</h3>
+          {asked && !closed && top && <Reason><b style={{ color: T.c.text }}>{top.type}</b> : {top.reason}</Reason>}
           {suggestions.slice(1).map((r) => (
-            <div key={r.type} style={{ paddingTop: 8, borderTop: `1px solid ${T.c.lineSoft}`, display: "grid", gap: 2 }}>
-              <span style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontSize: 15, fontWeight: 700 }}>{r.type}</span>
-                <span style={{ ...mono, fontSize: 13, color: T.c.muted }}>{r.score}</span>
+            <div key={r.type} style={{ display: "grid", gap: 2 }}>
+              <span style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+                <span style={{ fontSize: 16, fontWeight: 700 }}>{r.type}</span>
+                <Score v={r.score} style={{ color: T.c.text2 }} />
               </span>
-              <span style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.4 }}>{r.reason}</span>
+              <Reason>{r.reason}</Reason>
               <AdaptSummary s={r} />
             </div>
           ))}
           {avoid.length > 0 && (
-            <div style={{ paddingTop: 10, borderTop: `1px solid ${T.c.lineSoft}`, display: "grid", gap: 6 }}>
-              <Eyebrow style={{ color: T.c.danger }}>À éviter aujourd'hui</Eyebrow>
+            <div role="group" aria-label="À éviter aujourd'hui" style={{ display: "grid", gap: 8 }}>
               {avoid.map((a) => (
                 <div key={a.type} style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-                  <AlertTriangle size={16} color={T.c.danger} style={{ marginTop: 2, flexShrink: 0 }} aria-hidden="true" />
+                  <AlertTriangle size={18} color={T.c.danger} style={{ marginTop: 1, flexShrink: 0 }} aria-hidden="true" />
                   <div>
-                    <div style={{ fontSize: 15, color: T.c.danger, fontWeight: 700 }}>{a.type}</div>
-                    <div style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.4 }}>{a.reason}</div>
+                    <div style={{ fontSize: 15, color: T.c.danger, fontWeight: 700 }}>À éviter : {a.type}</div>
+                    <Reason>{a.reason}</Reason>
                   </div>
                 </div>
               ))}
             </div>
           )}
           <WhyNot items={(next.today.notProposed || []).filter((x) => x.kind !== "avoid" && x.kind !== "closed")} />
-        </div>
+        </Panel>
+      )}
 
-        {/* Demain (S2) : toujours affiché — prévision, sous réserve du genou et de la nuit. */}
-        <div style={{ paddingTop: 12, borderTop: `1px solid ${T.c.line}`, display: "grid", gap: 6 }}>
-          <Eyebrow style={{ color: T.c.accent }}>
-            Demain · {new Date(next.tomorrow.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "numeric" })}
-          </Eyebrow>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span style={{ fontSize: 17, fontWeight: 700 }}>{next.tomorrow.suggestions[0]?.type ?? "—"}</span>
-            <span style={{ ...mono, fontSize: 13, color: T.c.muted }}>{next.tomorrow.suggestions[0]?.score}</span>
+      {/* Demain (S2) : toujours affiché — prévision, sous réserve du genou et de la nuit. */}
+      <Panel aria-label="Demain">
+        <div style={{ display: "grid", gap: 4 }}>
+          <span className="p-sec">Demain, {dayName.toLowerCase()}</span>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+            <span style={{ fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>{tomorrow[0]?.type ?? "—"}</span>
+            <Score v={tomorrow[0]?.score} style={{ color: T.c.text2 }} />
           </div>
-          {next.tomorrow.suggestions[0] && <div style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.4 }}>{next.tomorrow.suggestions[0].reason}</div>}
-          <AdaptSummary s={next.tomorrow.suggestions[0]} />
-          {/* Alternatives de demain (05/10/2026) : `nextSessions` en calcule 3 et « Pourquoi pas
-              les autres ? » les considère affichées — sans cette ligne, la 2e et la 3e (ex.
-              l'escalade) n'apparaissaient nulle part. */}
-          {next.tomorrow.suggestions.length > 1 && (
-            <div style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.4 }}>
-              Alternatives : {next.tomorrow.suggestions.slice(1).map((s) => `${s.type} (${s.score})`).join(" · ")}
-            </div>
-          )}
-          {next.tomorrow.avoid.length > 0 && (
-            <div style={{ fontSize: 13, color: T.c.danger, lineHeight: 1.4 }}>
-              À éviter : {next.tomorrow.avoid.map((a) => a.type).join(", ")}
-            </div>
-          )}
-          <WhyNot items={next.tomorrow.notProposed} />
+          {tomorrow[0] && <Reason>{tomorrow[0].reason}</Reason>}
+          <AdaptSummary s={tomorrow[0]} />
         </div>
+        {/* Alternatives de demain (05/10/2026) : `nextSessions` en calcule 3 et « Pourquoi pas
+            les autres ? » les considère affichées — sans cette ligne, la 2e et la 3e (ex.
+            l'escalade) n'apparaissaient nulle part. */}
+        {tomorrow.length > 1 && <Reason>Sinon : {tomorrow.slice(1).map((s) => `${s.type} (${s.score})`).join(", ")}</Reason>}
+        {next.tomorrow.avoid.length > 0 && (
+          <div style={{ fontSize: 14, color: T.c.danger, lineHeight: 1.4 }}>À éviter : {next.tomorrow.avoid.map((a) => a.type).join(", ")}</div>
+        )}
+        <WhyNot items={next.tomorrow.notProposed} />
       </Panel>
 
       {/* Constats gratuits (repliés : Yoann ne les regarde pas le matin, moments d'usage U1) */}

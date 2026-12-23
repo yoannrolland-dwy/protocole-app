@@ -5,6 +5,8 @@
 //   sa question des 24 h, et il est toujours demandé ;
 // - rien de présélectionné ; une zone douloureuse la veille est redemandée.
 // Le bilan part en premier (`painLog`), le genou ensuite : c'est lui qui prévient JEFFREY.
+// Forme refaite le 23/12/2026 (piste B, lot 3) : dans la carte de la séance, zones en boutons et sur le
+// corps (BodyMap). `onDark` faux : la carte est citron (rien ne fait mal, séance normale).
 import { useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
 import { ADAPT_ZONES, PAIN_LEVELS, PAIN_ALERTS, checkInDone, entryOf, levelWord, painState, painWords, zoneLabel } from "@rawcare/core/douleurs";
@@ -12,15 +14,18 @@ import { shiftDateKey } from "@rawcare/core/dateUtils";
 import { today, upsert } from "../../ui.jsx";
 import { T } from "../../design/tokens.js";
 import { Chip, Button, Eyebrow } from "../../design/primitives.jsx";
+import { BodyMap } from "./BodyMap.jsx";
 
 const row = { display: "flex", flexWrap: "wrap", gap: 6 };
 const center = { flex: 1, justifyContent: "center", padding: "0 8px", whiteSpace: "nowrap" };
 
-export function MorningCheck({ knee, saveKnee, painLog, savePain }) {
+/** Le bilan d'aujourd'hui est-il complet (douleurs et genou) ? */
+export const morningDone = (painLog, knee, day = today()) => checkInDone(painLog, day) && knee.some((k) => k.date === day);
+
+export function MorningCheck({ knee, saveKnee, painLog, savePain, onDark = true, editing, setEditing }) {
   const day = today();
   const done = checkInDone(painLog, day);
   const kneeNoted = knee.some((k) => k.date === day);
-  const [editing, setEditing] = useState(false);
   const [picked, setPicked] = useState({}); // zones touchées, choisies aujourd'hui
   const [levels, setLevels] = useState({}); // 0 = fini, 1-3
   const [pain, setPain] = useState(null);
@@ -29,9 +34,11 @@ export function MorningCheck({ knee, saveKnee, painLog, savePain }) {
   if (done && kneeNoted && !editing) {
     const words = painWords(painState(painLog, day));
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: T.c.text2 }}>Ce matin (dos, Achille, coude) : {words ? words.toLowerCase() : "rien"}</span>
-        <Button variant="plain" onClick={() => { setPicked({}); setLevels({}); setEditing(true); }} aria-label="Corriger le bilan des douleurs">Corriger</Button>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {words ? <AlertTriangle size={18} color={T.c.warn} aria-hidden="true" style={{ flexShrink: 0 }} /> : <Check size={18} aria-hidden="true" style={{ flexShrink: 0 }} />}
+        <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600, lineHeight: 1.35, color: words && onDark ? T.c.warn : "inherit" }}>{words || "Dos, Achille, coude : rien"}</span>
+        <button type="button" className="p-tap" aria-label="Corriger le bilan des douleurs" onClick={() => { setPicked({}); setLevels({}); setEditing(true); }}
+          style={{ background: "none", border: "none", padding: "0 4px", color: "inherit", fontFamily: "inherit", fontSize: 14, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>Corriger</button>
       </div>
     );
   }
@@ -61,16 +68,18 @@ export function MorningCheck({ knee, saveKnee, painLog, savePain }) {
   };
   const chips = [...(kneeNoted ? [] : [{ key: "genou", label: "Genou" }]), ...ADAPT_ZONES.filter((z) => !recalled.includes(z.key))];
 
+  const zones = chips.map((z) => ({ ...z, on: !!picked[z.key] }));
+
   return (
-    <div role="group" aria-label="Bilan des douleurs du matin" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, padding: 12, borderRadius: 12, border: `1px solid ${T.c.warn}`, background: T.c.field }}>
-      <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
-        <AlertTriangle size={18} color={T.c.warn} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
-        <span style={{ fontSize: 14, color: T.c.text, lineHeight: 1.4 }}>Quelque chose fait mal ce matin ?</span>
+    <div role="group" aria-label="Bilan des douleurs du matin" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14 }}>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div role="group" aria-label="Zones douloureuses" style={{ flex: 1, minWidth: 0, display: "grid", gap: 8, justifyItems: "start" }}>
+          <span style={{ fontSize: 16, fontWeight: 600, lineHeight: 1.3 }}>Où as-tu mal ce matin ?</span>
+          {zones.map((z) => <Chip key={z.key} on={z.on} onClick={() => togglePick(z.key)} style={{ minHeight: 48, padding: "0 14px", whiteSpace: "nowrap", ...(z.on ? { borderColor: T.c.warn, color: T.c.warn } : {}) }}>{z.label}</Chip>)}
+        </div>
+        <BodyMap zones={[...zones, ...recalled.map((key) => ({ key, on: levels[key] !== 0 }))]} onPick={(k) => { if (!recalled.includes(k)) togglePick(k); }} />
       </div>
-      <Button variant="outline" block onClick={nothing}><Check size={18} aria-hidden="true" />Rien ne fait mal</Button>
-      <div role="group" aria-label="Zones douloureuses" style={row}>
-        {chips.map((z) => <Chip key={z.key} on={!!picked[z.key]} onClick={() => togglePick(z.key)}>{z.label}</Chip>)}
-      </div>
+      <Button variant="light" block onClick={nothing}><Check size={18} aria-hidden="true" />Rien ne fait mal</Button>
 
       {active.map((k) => (
         <div key={k} style={{ display: "grid", gap: 6 }}>
