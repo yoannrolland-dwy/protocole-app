@@ -6,7 +6,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.218.0, commit `7beda6b`, le 23/12/2026 à 17 h 43 (démonstrations 3D refaites :
+- **Installé sur le S25** : v3.219.0, commit `1f71d27`, le 23/12/2026 à 18 h 04 (douleurs du matin : dos,
+  Achille, coude ; séances adaptées et Mobilité revue ; règles dans `docs/douleurs/`). Avant : v3.218.0, commit
+  `7beda6b`, le 23/12/2026 à 17 h 43 (démonstrations 3D refaites :
   corps sculpté, muscles principaux et secondaires, machines redessinées). Avant : v3.217.0, commit `79d1429`,
   le 20/12/2026 à 18 h 56 (Jeffrey intégré retiré :
   conversation, voix, notification et brief de secours ; pont, signaux et copie du matin gardés). Avant :
@@ -60,13 +62,14 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.218.0 commitée et poussée sur `dev` (`7beda6b`, doc `0fd65d3`) le 23/12/2026 et installée. `main` aligné
+- **Git** : v3.219.0 commitée sur `dev` en local (`1f71d27`) le 23/12/2026 et installée, **pas encore poussée** ;
+  `origin/dev` est à la v3.218.0 (`990ab9f`). `main` aligné
   sur `dev` le 20/12/2026 (`18f9860`, v3.217.0), à la demande de Yoann ; il ne déclenche plus rien et n'est mis à
   jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`. APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 569 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 602 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
@@ -84,7 +87,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   état à confirmer. Notes : `docs/suivi-jeffrey/`.
 - **Jamais essayé sur le téléphone** : voir les lignes « Pas vérifié » et « Pas essayé » des
   sections de `docs/journal/2026-11.md` (restauration réelle, gestes avec jeton, vraie photo de plat avec
-  son détail, record coché casque branché, une vraie séance Mobilité à 18 exercices).
+  son détail, record coché casque branché, une vraie séance Mobilité à 20 exercices,
+  un vrai bilan des douleurs du matin suivi du brief).
 - **Plusieurs sessions peuvent travailler dans ce dossier en même temps** (celle du pont JEFFREY
   surtout) : relancer `git status` avant de toucher à la version, à ce fichier, et avant chaque
   commit ; commiter par chemins explicites, jamais tout le dossier.
