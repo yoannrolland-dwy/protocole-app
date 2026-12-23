@@ -82,3 +82,15 @@ et les lots de la vague 2 ne modifient pas ces fichiers communs.
 
 ## Changement par rapport à la première version de la page
 Les deux premiers lots sont inversés : la séance en cours dépend des douleurs et des modèles 3D, les onglets beaucoup moins.
+
+## Vague 2 : approche retenue (23/12/2026)
+Yoann, 23/12/2026 : « code la vague 2 puis installe-la ». Commits dans l'ordre : pièces communes, lot 3, lot 4, lot 5, lot 2b.
+Une seule installation à la fin ; le lot 2b est le dernier pour pouvoir installer les autres sans lui si un de ses cas échoue.
+- **Pièces communes** : `Block`, `LinkRow`, `Sheet` dans `design/primitives.jsx`, cartes plus rondes et sans filet (jetons).
+- **Lot 3** : `MorningCheck` garde ses règles et son écriture (`write` : douleurs, puis genou) ; seule la forme change. Refuser
+  l'adaptation se fait dans la séance, comme avant.
+- **Lot 4** : un seul repas ouvert, choisi avec `MEAL_WINDOWS` du cœur ; barre d'ajout en bas ; Recettes et Aliments dans « Ajouter ».
+- **Lot 5** : Corps a ses deux faces. Tuiles Poids, Énergie, Pas (Bord et widget) : face Analyser, sur la bonne mesure.
+  Séance › Analyser et Nutrition › Analyser deviennent une page chacune, le détail derrière une ligne.
+- **Lot 2b** : l'écran « un exercice à la fois » se pose par-dessus la liste, qui reste entière à une touche (même état,
+  `useCarnet`). Exercice affiché : `currentSet` du moteur. Images fixes écrites par `apps/perso/scripts/demo-images.mjs`.

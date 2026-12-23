@@ -1,12 +1,12 @@
 // Primitives v2 (chantier U, U3 étape 2, 25/10/2026) : construites sur design/tokens.js et
 // les classes p-* de design/theme.css. Les écrans refaits en U3 les utilisent ; les écrans
 // pas encore migrés gardent les primitives v1 de ui.jsx (Card, Label, Btn, Stepper…).
-import { useRef } from "react";
-import { X, Minus, Plus } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { X, Minus, Plus, ChevronRight, ChevronLeft } from "lucide-react";
 import { T } from "./tokens.js";
 
 export function Panel({ tone, className = "", style, children, ...rest }) {
-  const cls = `p-card${tone === "key" ? " p-card--key" : ""}${tone === "danger" ? " p-card--danger" : ""} ${className}`;
+  const cls = `p-card${tone === "key" ? " p-card--key" : ""}${tone === "accent" ? " p-card--accent" : ""}${tone === "danger" ? " p-card--danger" : ""} ${className}`;
   return <section className={cls} style={{ display: "grid", gap: 12, ...style }} {...rest}>{children}</section>;
 }
 
@@ -28,6 +28,58 @@ export function IconButton({ label, tone = "default", size = 48, style, children
       style={{ width: size, height: size, ...style }} {...rest}>
       {children}
     </button>
+  );
+}
+
+/** Ligne qui ouvre une page (chevron à droite). `value` : chiffre ou texte à droite. */
+export function LinkRow({ title, note, value, onClick, style, ...rest }) {
+  return (
+    <button type="button" className="p-tap p-linkrow" onClick={onClick} style={style} {...rest}>
+      <span style={{ flex: 1, minWidth: 0, display: "grid", gap: 2 }}>
+        <span style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25 }}>{title}</span>
+        {note && <span className="p-sec" style={{ lineHeight: 1.35 }}>{note}</span>}
+      </span>
+      {value != null && <span className="p-num" style={{ fontSize: 16, flexShrink: 0 }}>{value}</span>}
+      <ChevronRight size={20} color="var(--c-text2)" aria-hidden="true" style={{ flexShrink: 0 }} />
+    </button>
+  );
+}
+
+/** Retour en haut d'une page ouverte par une `LinkRow`. */
+export function BackRow({ title, onBack }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <IconButton label="Retour" onClick={onBack} style={{ borderRadius: "var(--r-pill)" }}><ChevronLeft size={22} aria-hidden="true" /></IconButton>
+      <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, minWidth: 0 }}>{title}</h2>
+    </div>
+  );
+}
+
+/** Feuille qui monte du bas, par-dessus l'écran. Se ferme par la croix, le fond ou Échap. */
+export function Sheet({ title, onClose, children }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    box.current?.focus();
+    const key = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); before?.focus?.(); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", flexDirection: "column", justifyContent: "flex-end", fontFamily: T.f.body, color: T.c.text }}>
+      <button type="button" aria-label="Fermer" tabIndex={-1} onClick={onClose} style={{ position: "absolute", inset: 0, border: "none", background: "rgba(0,0,0,.6)" }} />
+      <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} style={{
+        position: "relative", maxHeight: "86%", overflowY: "auto", overscrollBehavior: "contain", outline: "none",
+        background: T.c.card, borderRadius: "var(--r-lg) var(--r-lg) 0 0", display: "grid", gap: 14, gridTemplateColumns: "minmax(0, 1fr)",
+        padding: "16px 16px calc(20px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <h2 style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 20, fontWeight: 700 }}>{title}</h2>
+          <IconButton label="Fermer" onClick={onClose} style={{ borderRadius: "var(--r-pill)" }}><X size={22} aria-hidden="true" /></IconButton>
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }
 

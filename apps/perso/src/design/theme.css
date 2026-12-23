@@ -21,7 +21,9 @@
 .p-muted { font-size: var(--t-small); color: var(--c-muted); }
 
 /* ---------- surfaces ---------- */
-.p-card { background: var(--c-card); border: 1px solid var(--c-line-soft); border-radius: var(--r-lg); padding: var(--s-4); }
+.p-card { background: var(--c-card); border: 1px solid transparent; border-radius: var(--r-lg); padding: var(--s-4); }
+/* Bloc citron : la séance du jour, une seule fois par écran. */
+.p-card--accent { background: var(--c-accent); color: var(--c-on-accent); }
 /* Une carte en grille ne s'élargit jamais au-delà de son conteneur (27/10/2026) : sans ça, une rangée
    trop large (police d'Android agrandie) élargissait la carte, puis tout l'écran (défilement
    horizontal). Une carte qui définit ses propres colonnes en ligne garde les siennes. */
@@ -49,6 +51,9 @@
 .p-btn--primary { background: var(--c-accent); color: var(--c-on-accent); }
 .p-btn--outline { background: transparent; color: var(--c-accent); border-color: var(--c-accent); }
 .p-btn--plain { background: var(--c-raised); color: var(--c-text); }
+/* Noir sur le bloc citron ; blanc pour une réponse qui n'est pas l'action principale. */
+.p-btn--ink { background: var(--c-on-accent); color: var(--c-accent); }
+.p-btn--light { background: var(--c-text); color: var(--c-on-accent); }
 .p-btn--danger { background: transparent; color: var(--c-danger); border-color: var(--c-danger-line); }
 .p-btn--block { width: 100%; }
 
@@ -66,6 +71,13 @@
 .p-iconbtn--accent { color: var(--c-accent); border-color: var(--c-accent); }
 .p-iconbtn--danger { color: var(--c-danger); border-color: var(--c-danger-line); }
 .p-iconbtn[aria-pressed="true"] { color: var(--c-accent); border-color: var(--c-accent); }
+
+/* Ligne qui ouvre une page ou une feuille. */
+.p-linkrow {
+  display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 64px; padding: 10px var(--s-4);
+  border: 1px solid transparent; border-radius: var(--r-lg); background: var(--c-card); color: var(--c-text);
+  font-family: inherit; text-align: left;
+}
 
 /* Ligne d'habituels sous un repas (26/10/2026, proposition A) : une seule ligne qui défile, fondu à
    droite. La pastille se dessine en 32 px, mais le bouton garde 44 px de haut (cible tactile). */

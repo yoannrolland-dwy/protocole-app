@@ -8,7 +8,7 @@
 
 export const COLORS = {
   bg: "#050505",        // fond de l'app
-  card: "#131312",      // cartes
+  card: "#171715",      // cartes
   raised: "#22221f",    // boutons « plain », pistes de barres
   field: "#0b0b0a",     // fond des champs de saisie
   line: "#34342f",      // bordures de champs, séparateurs
@@ -32,7 +32,7 @@ export const TEXT_PAIRS = [
   ["text", "bg"], ["text", "card"], ["text", "raised"], ["text", "field"],
   ["text2", "bg"], ["text2", "card"], ["text2", "raised"],
   ["muted", "bg"], ["muted", "card"],
-  ["accent", "bg"], ["accent", "card"], ["onAccent", "accent"], ["onAccent", "text"],
+  ["accent", "bg"], ["accent", "card"], ["accent", "raised"], ["onAccent", "accent"], ["onAccent", "text"], ["accent", "onAccent"],
   ["warn", "card"], ["danger", "card"], ["danger", "dangerBg"],
   ["over", "card"], ["over", "bg"], ["over", "raised"],
 ];
@@ -53,10 +53,12 @@ export const TYPE = {
   numM: 22,
   numL: 34,
   numXL: 40,   // minuteur de repos
+  giant: 64,   // le chiffre de l'écran (calories restantes, charge de la série)
 };
 
 export const SPACE = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24 };
-export const RADIUS = { sm: 8, md: 12, lg: 14, pill: 999 };
+// Cartes plus rondes et sans filet depuis la piste B, vague 2 (23/12/2026).
+export const RADIUS = { sm: 12, md: 16, lg: 24, pill: 999 };
 export const TOUCH = 48; // cible tactile minimale (px)
 
 // "camelCase" -> "camel-case" pour les noms de variables CSS.

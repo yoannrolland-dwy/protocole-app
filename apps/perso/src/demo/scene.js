@@ -166,13 +166,14 @@ function framePoints(rig, demo, tl) {
   return { pts, center: lo.clone().add(hi).multiplyScalar(0.5), size: hi.clone().sub(lo) };
 }
 
-export function createDemoScene(canvas, { onTick } = {}) {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
+/** `clear` : fond transparent, sans sol (images fixes du corps, scripts/demo-images.mjs). */
+export function createDemoScene(canvas, { onTick, clear = false } = {}) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: clear });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
-  scene.background = INK;
+  scene.background = clear ? null : INK;
   const camera = new PerspectiveCamera(28, 1, 0.1, 40);
   // Une lumière principale qui porte l'ombre, un appoint et un contre-jour qui suivent la caméra :
   // le relief reste lisible quand on tourne autour du mannequin.
@@ -184,7 +185,7 @@ export function createDemoScene(canvas, { onTick } = {}) {
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.012; sun.shadow.radius = 3;
   const fill = new DirectionalLight("#ffffff", 0.75), rim = new DirectionalLight("#ffffff", 1.5);
   scene.add(sun, sun.target, fill, fill.target, rim, rim.target);
-  const floor = createFloor(scene);
+  const floor = createFloor(clear ? new Scene() : scene);
 
   const rig = createRig();
   scene.add(rig.root);
@@ -333,6 +334,18 @@ export function createDemoScene(canvas, { onTick } = {}) {
     setView(name) { const v = VIEWS[name]; if (!v) return; cam.az = v.az; cam.el = v.el; cam.zoom = 1; fit(); },
     seek(time) { t = Math.max(0, Math.min(time, tl ? tl.total - 0.001 : 0)); dirty = true; },
     resize,
+    /** Image fixe de la position clé `n` (WebP en base64), et place à l'image des points demandés, de
+     *  0 à 1. Sert à scripts/demo-images.mjs. */
+    still(n = 1, points = []) {
+      playing = false;
+      applyAt((tl.segs.find((x) => x.a === demo.frames[n]?.pose) ?? tl.segs[0]).t0 + 0.001);
+      renderer.render(scene, camera);
+      const at = Object.fromEntries(points.map((name) => {
+        const v = pointOf(name).project(camera);
+        return [name, [Math.round((v.x + 1) * 500) / 1000, Math.round((1 - v.y) * 500) / 1000]];
+      }));
+      return { data: canvas.toDataURL("image/webp", 0.8), at };
+    },
     info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {
       disposed = true;
