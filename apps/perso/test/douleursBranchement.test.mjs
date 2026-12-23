@@ -21,5 +21,5 @@ test("le bilan est écrit avant le genou, et le brief l'attend à l'écran seule
 
 test("les deux départs de séance reçoivent les douleurs", () => {
   assert.match(src("../src/lib/jeffreyNotify.js"), /painLog: getSync\("painLog", \[\]\)/);
-  assert.match(src("../src/screens/train/MuscuLogger.jsx"), /buildSession\(\{ type, training, hsrWeek, initial, painLog, date \}\)/);
+  assert.match(src("../src/screens/train/carnet/useCarnet.js"), /buildSession\(\{ type, training, hsrWeek, initial, painLog, date \}\)/);
 });
