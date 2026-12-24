@@ -12,7 +12,7 @@
 
 // Mise en garde des mouvements de mobilité qui plient le genou bien au-delà de l'amplitude de
 // rééducation (13/11/2026). Ce n'est pas un avis médical : à valider avec le kiné.
-const KNEE_DEEP_WARNING = "Flexion profonde du genou, au-delà des 10-60° de la rééducation. Douleur 3/10 au plus et retour à la base sous 24 h ; sinon réduire l'amplitude ou passer l'exercice. À valider avec le kiné.";
+export const KNEE_DEEP_WARNING = "Flexion profonde du genou, au-delà des 10-60° de la rééducation. Douleur 3/10 au plus et retour à la base sous 24 h ; sinon réduire l'amplitude ou passer l'exercice. À valider avec le kiné.";
 const TEMPLATES = {
   "Upper A": { kind: "muscu", chargeTags: ["tirage"], exos: [
     { n: "Développé incliné haltères", s: 4, r: "8-10", rest: 150, mode: "reps", c: "ouverture pecs, priorité · 1-2 reps en réserve",
@@ -215,13 +215,27 @@ const TEMPLATES = {
   // Séance simple (24/11/2026, demande de Yoann) : `light` = ni reps en réserve, ni records, ni
   // indicateur de progression, ni JEFFREY au cochage (le minuteur de repos et son bip restent).
   // Le poids n'est saisi que sur les exercices marqués `poids` (et ceux ajoutés en cours de séance).
-  // Prévention du dos (23/12/2026, choix de Yoann, docs/douleurs/) : « Bird dog » et « Gainage latéral »
-  // en permanence, à durée égale (la planche passe de 2 séries à 1). Les matins de douleur, la séance
-  // change selon la zone (douleurs.js, `PAIN_RULES` et `PAIN_LIGHT`).
+  // Matin SANS douleur (24/12/2026, choix de Yoann, docs/douleurs/) : 16 exercices, environ 36 min.
+  // D'abord la prévention (genou, dos, coude, Achille), puis la mobilité générale ; plus de mention
+  // « option ». Les matins de douleur, la séance est refaite : 30 min pour la douleur, puis du général
+  // (soins.js, `mobilityPlan`). Sortis du gabarit, gardés sous leur nom dans EXERCISE_LIBRARY : bascule
+  // vers les talons, essuie-glaces, pont fessier, charnière, cercles de bras.
   "Mobilité": { kind: "muscu", chargeTags: [], light: true, exos: [
-    { n: "Iso leg extension unilatérale @60° (genou)", s: 3, r: "45 s", rest: 60, mode: "temps", zone: "genou", poids: true,
+    { n: "Iso leg extension unilatérale @60° (genou)", s: 3, r: "45 s", rest: 60, mode: "temps", zone: "prevention", poids: true,
       c: "rééduc tendon quadricipital · effort ~70 %, sous le seuil de douleur · antalgie avant le basket du soir",
       groupe: "quadriceps", mouvement: "genou", materiel: "machine", tendon: "genou" },
+    { n: "Bird dog", s: 1, r: "10", rest: 15, mode: "reps", zone: "prevention",
+      c: "à quatre pattes · tendre un bras et la jambe opposée, tenir 3 s, puis changer · 5 par côté · le bassin et le dos ne bougent pas · gainage doux du dos",
+      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
+    { n: "Gainage latéral", s: 2, r: "20 s", rest: 15, mode: "temps", zone: "prevention",
+      c: "1 série par côté · sur le côté, appui sur l'avant-bras, coude sous l'épaule · corps droit, ou genoux pliés au sol pour plus facile · respirer",
+      groupe: "core", mouvement: "gainage", materiel: "aucun", tendon: null },
+    { n: "Iso flexion coude prise marteau + supination", s: 2, r: "30 s", rest: 45, mode: "temps", zone: "prevention", poids: true,
+      c: "prévention coude · tenir sans bouger, léger",
+      groupe: "biceps", mouvement: "isolation", materiel: "aucun", tendon: "coude" },
+    { n: "Mollets debout sur une jambe", s: 1, r: "12", rest: 30, mode: "reps", zone: "prevention",
+      c: "par côté · avant du pied sur une marche ou une cale, une main sur un appui · monter 3 s, descendre 3 s, talon sous la marche en bas, genou tendu, sans rebond",
+      groupe: "mollets", mouvement: "isolation", materiel: "aucun", tendon: null },
 
     { n: "Chat-vache", s: 1, r: "10", rest: 15, mode: "reps", zone: "colonne",
       c: "à quatre pattes · expirer en arrondissant le dos, inspirer en le creusant, vertèbre par vertèbre · lent, sans forcer en bout de course · dos plus mobile pour le squat et le soulevé de terre",
@@ -229,66 +243,36 @@ const TEMPLATES = {
     { n: "Rotation thoracique à quatre pattes", s: 2, r: "8", rest: 15, mode: "reps", zone: "colonne",
       c: "1 série par côté · une main derrière la tête, le coude descend vers le poignet d'appui puis monte vers le plafond · le bassin ne bouge pas · rotation du haut du dos : tirs et passes (basket), torsions (escalade)",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-    { n: "Bird dog", s: 1, r: "10", rest: 15, mode: "reps", zone: "colonne",
-      c: "à quatre pattes · tendre un bras et la jambe opposée, tenir 3 s, puis changer · 5 par côté · le bassin et le dos ne bougent pas · gainage doux du dos",
-      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-
-    { n: "Bascule vers les talons", s: 1, r: "10", rest: 15, mode: "reps", zone: "hanches", alerte: KNEE_DEEP_WARNING,
-      c: "à quatre pattes · reculer les fesses vers les talons, dos long, puis revenir · s'arrêter avant que le bas du dos s'arrondisse",
-      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: "genou" },
     { n: "Fente basse (ouverture de hanche)", s: 2, r: "30 s", rest: 15, mode: "temps", zone: "hanches", alerte: KNEE_DEEP_WARNING,
       c: "1 série par côté · genou arrière posé sur le tapis, bassin poussé vers l'avant, buste droit, fessier arrière serré · étire l'avant de la hanche : foulée et détente (basket)",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: "genou" },
-    { n: "Hanche 90/90 avec transitions", s: 2, r: "45 s", rest: 20, mode: "temps", opt: true, zone: "hanches",
+    { n: "Hanche 90/90 avec transitions", s: 2, r: "45 s", rest: 20, mode: "temps", zone: "hanches",
       c: "par côté · rotation interne/externe de hanche : défense basse et changements de direction (basket), talon-fesse et haut de pied (escalade)",
-      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-    { n: "Essuie-glaces de hanches", s: 1, r: "10", rest: 15, mode: "reps", zone: "hanches",
-      c: "sur le dos, genoux pliés, pieds écartés · laisser tomber les deux genoux d'un côté puis de l'autre, épaules au sol · 5 par côté",
-      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-    { n: "Pont fessier", s: 1, r: "12", rest: 20, mode: "reps", zone: "hanches",
-      c: "sur le dos, pieds à plat · monter le bassin en serrant les fessiers, 2 s en haut, redescendre lentement · côtes basses, sans cambrer",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
     { n: "Squat profond assisté", s: 2, r: "30 s", rest: 20, mode: "temps", zone: "hanches", alerte: KNEE_DEEP_WARNING,
       c: "en se tenant à un montant · descendre aussi bas que possible, talons au sol, genoux dans l'axe des pieds, buste haut · respirer, ne pas rebondir",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: "genou" },
-
     { n: "Levée de jambe tendue, allongé", s: 2, r: "8", rest: 15, mode: "reps", zone: "ischios",
       c: "1 série par côté · sur le dos, une jambe au sol, l'autre monte tendue puis redescend lentement · le bas du dos reste au sol · mesure : hauteur de la jambe",
-      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-    { n: "Charnière de hanche", s: 1, r: "10", rest: 15, mode: "reps", zone: "ischios",
-      c: "debout, genoux déverrouillés · reculer les fesses, dos plat, jusqu'à sentir l'arrière des cuisses, puis se redresser · le geste du soulevé de terre roumain, sans charge",
-      groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-
-    { n: "Grands cercles de bras", s: 1, r: "10", rest: 15, mode: "reps", zone: "epaules",
-      c: "debout · grands cercles lents, bras tendus, 5 vers l'avant puis 5 vers l'arrière · côtes basses, sans cambrer",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
     { n: "Anges au mur", s: 1, r: "10", rest: 20, mode: "reps", zone: "epaules",
       c: "dos, tête et bras contre le mur · glisser les bras vers le haut puis redescendre, sans décoller les coudes ni cambrer · ouverture des épaules pour les développés et l'escalade",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-    { n: "Rotation externe épaule poulie basse", s: 2, r: "12", rest: 45, mode: "reps", opt: true, zone: "epaules", poids: true,
+    { n: "Rotation externe épaule poulie basse", s: 2, r: "12", rest: 45, mode: "reps", zone: "epaules", poids: true,
       c: "par côté, léger · coiffe des rotateurs : contrepoids aux 10 séries d'élévations hebdo et aux tirages bras en l'air (escalade)",
       groupe: "coiffe", mouvement: "isolation", materiel: "poulie", tendon: null },
-
-    { n: "Cheville : genou au mur", s: 2, r: "10", rest: 20, mode: "reps", opt: true, zone: "chevilles",
+    { n: "Cheville : genou au mur", s: 2, r: "10", rest: 20, mode: "reps", zone: "chevilles",
       c: "par côté · talon au sol, genou vers le mur, lent, sans rebond · mesure : distance orteils-mur (viser > 10 cm) · amorti des réceptions (basket), adhérence talon bas (escalade)",
       groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
-
-    // Ordre (14/10/2026, demande de Yoann) : iso coude avant les abdos, planche en dernier.
-    { n: "Iso flexion coude prise marteau + supination", s: 2, r: "30 s", rest: 45, mode: "temps", opt: true, zone: "coude", poids: true,
-      c: "prévention coude · à cocher selon l'escalade de la semaine",
-      groupe: "biceps", mouvement: "isolation", materiel: "aucun", tendon: "coude" },
-
     { n: "Core — Crunch machine", s: 2, r: "10-12", rest: 60, mode: "reps", c: "contrôlé", zone: "abdos", poids: true,
       groupe: "core", mouvement: "isolation", materiel: "machine", tendon: null },
-    { n: "Gainage latéral", s: 2, r: "20 s", rest: 15, mode: "temps", zone: "abdos",
-      c: "1 série par côté · sur le côté, appui sur l'avant-bras, coude sous l'épaule · corps droit, ou genoux pliés au sol pour plus facile · respirer",
-      groupe: "core", mouvement: "gainage", materiel: "aucun", tendon: null },
     { n: "Core — Planche", s: 1, r: "45-60 s", rest: 60, mode: "temps", c: "anti-extension · progresser par difficulté, pas par durée", zone: "abdos",
       groupe: "core", mouvement: "gainage", materiel: "aucun", tendon: null },
   ]},
 };
 // Intertitres du carnet pour une séance rangée par zone du corps (Mobilité, 13/11/2026).
 export const MOBILITY_ZONES = {
+  prevention: "Prévention", douleur: "Pour la douleur", autour: "Autour de la douleur", general: "Mobilité générale", soins: "Soins de fin de séance",
   genou: "Genou", colonne: "Colonne", hanches: "Hanches", ischios: "Ischio-jambiers",
   epaules: "Épaules", chevilles: "Chevilles", coude: "Coude", abdos: "Abdos",
 };

@@ -50,6 +50,7 @@ export function applyActionStored(act, { onKnee = null } = {}) {
       writeDraft(newSessionDraft({
         type: act.type, training: getSync("trainingLog", []), hsrWeek: getSync("hsrWeek", 1),
         painLog: getSync("painLog", []), // même adaptation aux douleurs du matin que le carnet (23/12/2026)
+        knee: getSync("kneeLog", []), basketSchedule: getSync("basketSchedule", null), // soins de fin de séance (24/12/2026)
         date, start: new Date().toTimeString().slice(0, 5),
       }));
     }

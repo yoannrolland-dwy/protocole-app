@@ -59,3 +59,8 @@ export const fmtHM = (dec) => {
   if (m === 60) { h += 1; m = 0; }
   return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
 };
+
+const dowOf = (key) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d).getDay(); };
+/** Basket prévu ce jour-là (jour hebdo fixe ou date de match) : même règle partout. */
+export const isBasketPlanned = (basketSchedule, dateKey) =>
+  !!(basketSchedule?.matchDates?.includes(dateKey) || basketSchedule?.weekly?.includes(dowOf(dateKey)));

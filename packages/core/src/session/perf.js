@@ -6,21 +6,28 @@ export const refSet = (ex) => (ex.series || []).reduce((a, b) => ((b.poids ?? 0)
 
 /** Dernière séance où l'exercice a des séries → { s, ex } ou null. Un exercice adapté à une douleur
  *  (`adapte`, 23/12/2026) est sauté tant qu'une séance normale existe : ses charges ne servent pas de
- *  « dernière fois » au retour. `adapted` : séance elle-même adaptée, la plus récente gagne. */
-function lastEntry(training, nom, adapted) {
+ *  « dernière fois » au retour. `adapted` : séance elle-même adaptée, la plus récente gagne. Un soin
+ *  (`soin`, 24/12/2026, dose légère) est sauté de la même façon ; `soin: true` : exercice de soin, qui
+ *  reprend le dernier soin, sinon la dernière Mobilité, jamais la charge d'une séance de musculation. */
+function lastEntry(training, nom, { adapted, soin }) {
   let fallback = null;
   for (let i = training.length - 1; i >= 0; i--) {
     const s = training[i];
     const ex = s.exercices?.find((e) => e.nom === nom);
     if (!ex?.series?.length) continue;
-    if (!ex.adapte || adapted) return { s, ex };
+    if (soin) {
+      if (ex.soin) return { s, ex };
+      if (s.type === "Mobilité") fallback ??= { s, ex };
+      continue;
+    }
+    if (!ex.soin && (!ex.adapte || adapted)) return { s, ex };
     fallback ??= { s, ex };
   }
   return fallback;
 }
 
-export function lastPerf(training, nom, { adapted = false } = {}) {
-  const f = lastEntry(training, nom, adapted);
+export function lastPerf(training, nom, { adapted = false, soin = false } = {}) {
+  const f = lastEntry(training, nom, { adapted, soin });
   if (!f) return null;
   const ref = refSet(f.ex) || f.ex.series[f.ex.series.length - 1];
   return { poids: ref.poids ?? 0, val: ref.val ?? 0, mode: f.ex.mode, date: f.s.date };
@@ -38,8 +45,8 @@ export function perfHistory(training, nom, n = 6) {
   return out.slice(-n);
 }
 
-export function lastExerciseSets(training, nom, { adapted = false } = {}) {
-  return lastEntry(training, nom, adapted)?.ex.series ?? null;
+export function lastExerciseSets(training, nom, { adapted = false, soin = false } = {}) {
+  return lastEntry(training, nom, { adapted, soin })?.ex.series ?? null;
 }
 
 // Gère "min" (04/09/2026, échauffement basket/mobilité : "5 min" plutôt que "300 s" pour

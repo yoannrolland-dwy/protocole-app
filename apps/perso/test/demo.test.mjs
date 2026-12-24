@@ -22,8 +22,8 @@ const lowest = (s) => Math.min(...Object.entries(s).map(([n, p]) => p[1] - RADIU
 const beyondWall = (s, w) => Math.max(...Object.entries(s).map(([n, p]) => (w.side === "back" ? w.z - (p[2] - RADIUS[n]) : p[2] + RADIUS[n] - w.z)));
 
 test("chaque exercice de la séance Mobilité a sa démonstration, et chaque démonstration est un exercice de l'app", () => {
-  // Ajoutés le 23/12/2026 (prévention du dos) : démonstration à dessiner. À retirer d'ici ensuite.
-  const aDessiner = new Set(["Bird dog", "Gainage latéral"]);
+  // Ajoutés les 23 et 24/12/2026 (prévention et soins) : démonstration à dessiner. À retirer d'ici ensuite.
+  const aDessiner = new Set(["Bird dog", "Gainage latéral", "Mollets debout sur une jambe"]);
   for (const e of TEMPLATES["Mobilité"].exos) if (!aDessiner.has(e.n)) assert.ok(hasDemo(e.n), `pas de démonstration : ${e.n}`);
   // Le catalogue « Ajouter un exercice » laisse de côté l'échauffement Basket : ses noms viennent du gabarit.
   const noms = new Set([...EXERCISE_CATALOG.map((c) => c.ex.n), ...TEMPLATES.Basket.exos.map((e) => e.n)]);

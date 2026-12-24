@@ -46,15 +46,15 @@ const editedOf = (d, ctx) => (d.editingId ? (ctx.training || []).find((t) => t.i
 const painRedOf = (d, ctx) => painOutOfBase([ctx.knee || []], d.date);
 
 /** Nouvelle séance (carnet) préparée par la voix : même construction que l'ouverture du carnet,
- *  adaptation aux douleurs du matin comprise (`painLog`, 23/12/2026). */
-export function newSessionDraft({ type, training = [], hsrWeek, date, start, painLog }) {
-  const { exos, adaptation } = buildSession({ type, training, hsrWeek, painLog, date });
+ *  adaptation aux douleurs du matin et soins compris (`painLog`, `knee`, `basketSchedule`). */
+export function newSessionDraft({ type, training = [], hsrWeek, date, start, painLog, knee, basketSchedule }) {
+  const { exos, adaptation } = buildSession({ type, training, hsrWeek, painLog, knee, basketSchedule, date });
   return { type, date, editingId: null, start, duration: 60, rpe: 7, exos, ...(adaptation ? { adaptation } : {}) };
 }
 
 /** Plateau de l'exercice (même calcul que le carnet), jamais si le genou est hors base. */
 function plateauOf(nom, d, ctx) {
-  if (painRedOf(d, ctx) || d.exos.find((e) => e.nom === nom)?.adapte) return null;
+  if (painRedOf(d, ctx) || d.exos.some((e) => e.nom === nom && (e.adapte || e.soin))) return null;
   const p = progressiveOverloadSuggestion(exerciseSessions(ctx.training || [], nom), nom);
   if (!p) return null;
   return p.kind === "reps"
@@ -111,7 +111,7 @@ export function readSession(d, ctx) {
   const s = e.series[cur.si];
   const painRed = painRedOf(d, ctx);
   const light = isLightSession(d.type); // Mobilité : ni record à battre, ni plateau (24/11/2026)
-  const ref = painRed || light ? null : recordToBeat(ctx.training || [], e.nom, editedOf(d, ctx));
+  const ref = painRed || light || e.soin ? null : recordToBeat(ctx.training || [], e.nom, editedOf(d, ctx));
   const plateau = light ? null : plateauOf(e.nom, d, ctx);
   out.courant = {
     exercice: e.nom, serie: cur.n, ...(cur.leg ? { jambe: cur.leg } : {}),
@@ -174,7 +174,7 @@ export function logSet(d, p, ctx) {
   const painRed = painRedOf(d, ctx);
   // Séance simple (Mobilité, 24/11/2026) : la série est notée, sans record, plateau ni fin d'exercice.
   const light = isLightSession(d.type);
-  const ref = painRed || light ? null : recordToBeat(ctx.training || [], e.nom, editedOf(d, ctx));
+  const ref = painRed || light || e.soin ? null : recordToBeat(ctx.training || [], e.nom, editedOf(d, ctx));
   const record = !!ref && recordSetIndexes(exos[cur.ei], ref).has(cur.si);
   const plateau = firstOfExercise && !light ? plateauOf(e.nom, d, ctx) : null;
   // Fin d'exercice (17/11/2026) : tendance chaque fois que la dernière série est notée (aussi après

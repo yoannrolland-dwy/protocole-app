@@ -108,7 +108,7 @@ export function PainTab({ knee, painLog, save, hsrWeek, part }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <PainMornings painLog={painLog} knee={knee} />
+      <PainMornings painLog={painLog} />
 
       <Card>
         <Label style={{ marginBottom: 8 }}>Genou · 30 derniers relevés</Label>

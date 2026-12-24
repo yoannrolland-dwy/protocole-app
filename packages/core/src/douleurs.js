@@ -5,10 +5,14 @@
 // garde ses règles (pain.js, recommender.js) et son journal `kneeLog`. Ces trois zones ne passent
 // volontairement pas par `DEFAULT_ZONES` : là, une zone écarte des séances entières.
 //
-// Journal `painLog` : une ligne par bilan du matin, `{ date, zones: { dos: 2 } }` ; `zones: {}` =
-// bilan rempli, rien ne fait mal. Niveaux : 1 un peu, 2 moyen, 3 fort.
+// Journal `painLog` : une ligne par bilan du matin, `{ date, zones: { dos: 2 }, notes: { dos: 5 } }` ;
+// `zones: {}` = bilan rempli, rien ne fait mal.
+// - `notes` (24/12/2026) : la note de 0 à 10. `zones` : son palier (1 = 1 à 3, 2 = 4 à 6, 3 = 7 à 10).
+// - Matins d'avant le 24/12/2026 : `zones` seul, 1 un peu, 2 moyen, 3 fort. Ils gardent leur mot : aucun
+//   chiffre n'est inventé, et un ancien 2 n'est jamais lu comme 2/10.
 //
-// Module pur (ni React ni stockage). L'application à une séance est dans session/adaptation.js.
+// Module pur (ni React ni stockage). L'application à une séance est dans session/adaptation.js, les
+// exercices de soin dans session/soins.js.
 
 import { daysBetween, shiftDateKey } from "./dateUtils.js";
 import { bestSet } from "./training.js";
@@ -23,16 +27,36 @@ const ZONE = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, z]));
 export const zoneLabel = (key) => ZONE[key]?.label ?? key;
 export const zoneShort = (key) => ZONE[key]?.court ?? key;
 
+/** Paliers de la note, choix de Yoann du 24/12/2026. */
 export const PAIN_LEVELS = [
-  { v: 1, label: "Un peu", aide: "je le sens, ça ne me gêne pas" },
-  { v: 2, label: "Moyen", aide: "ça me gêne, c'est supportable" },
-  { v: 3, label: "Fort", aide: "ça fait très mal" },
+  { v: 1, de: 1, a: 3, aide: "je le sens, ça ne me gêne pas" },
+  { v: 2, de: 4, a: 6, aide: "ça me gêne, c'est supportable" },
+  { v: 3, de: 7, a: 10, aide: "ça fait très mal" },
 ];
+const cleanNote = (v) => (Number.isInteger(v) && v >= 0 && v <= 10 ? v : null);
+/** Palier d'une note : 0, 1 (1 à 3), 2 (4 à 6) ou 3 (7 à 10). */
+export const levelOf = (note) => PAIN_LEVELS.find((l) => note >= l.de && note <= l.a)?.v ?? 0;
 const LEVEL_WORD = { 1: "un peu", 2: "moyen", 3: "fort" };
 export const levelWord = (v) => LEVEL_WORD[v] ?? "";
 
 const cleanLevel = (v) => ([1, 2, 3].includes(Number(v)) ? Number(v) : 0);
 export const entryOf = (log, date) => (log || []).find((e) => e?.date === date) || null;
+/** Une zone d'un bilan : { niveau: 0-3, note: 0-10 ou null }. `note` null : matin d'avant les chiffres. */
+export function zoneOf(entry, key) {
+  const note = cleanNote(entry?.notes?.[key]);
+  if (note != null) return { niveau: levelOf(note), note };
+  const niveau = cleanLevel(entry?.zones?.[key]);
+  return { niveau, note: entry && !niveau ? 0 : null };
+}
+/** Ligne de `painLog` pour des notes de 0 à 10 : `{ dos: 5, coude: 0 }`. Une zone à 0 n'est pas gardée.
+ *  `notes` est toujours écrit, même vide : `upsert` fusionne, une note corrigée à 0 resterait sinon.
+ *  `avant` : la ligne corrigée, s'il y en a une. */
+export function painEntry(date, notes, avant = null) {
+  const on = Object.entries(notes).filter(([, n]) => cleanNote(n));
+  // Matin d'avant les chiffres qu'on corrige : une zone pas renotée garde son mot, sans chiffre.
+  const kept = Object.entries(avant?.zones || {}).filter(([k, v]) => !(k in notes) && cleanLevel(v));
+  return { date, zones: Object.fromEntries([...kept, ...on.map(([k, n]) => [k, levelOf(n)])]), notes: Object.fromEntries(on) };
+}
 /** Le bilan du matin est-il rempli ce jour-là ? (déclenche le brief, choix de Yoann du 23/12/2026) */
 export const checkInDone = (log, date) => !!entryOf(log, date);
 
@@ -45,7 +69,6 @@ export function painTags(e) {
   const f = e?.famille ?? metaFor(nom)?.famille;
   const t = [];
   if (nom === "Soulevé de terre roumain") t.push("roumain");
-  if (nom === "Charnière de hanche") t.push("charniere");
   if (nom === "Squat sur sécurités") t.push("squat");
   else if (f === "presse-cuisses") t.push("presse");
   if (f === "hip-thrust") t.push("hip-thrust");
@@ -54,44 +77,30 @@ export function painTags(e) {
   if (nom === "Rowing barre ou machine") t.push("rowing-barre");
   if (f === "rowing" || f === "tirage-vertical") t.push("tirage");
   if (nom === "Curl marteau (prise neutre)") t.push("curl");
-  if (nom === "Core — Crunch machine") t.push("crunch");
-  if (nom === "Bird dog") t.push("bird-dog");
-  if (nom === "Gainage latéral") t.push("gainage-lateral");
-  if (nom === "Squat profond assisté") t.push("squat-profond");
-  if (nom === "Cheville : genou au mur") t.push("cheville");
   if (nom === "Montée en charge : sauts") t.push("sauts");
   return t;
 }
 
 /* ---- La table : zone × niveau × étiquette → action ----
-   `moins` : séries retirées ; `plus` : séries ajoutées (Mobilité) ; `max` : plafond de séries ; `par` : remplaçant ; `retirer` ; `conseil` :
-   exercice inchangé, simple consigne. `pourquoi` : montré à Yoann. "reprise" : première séance après
-   un jour Fort, quand la zone ne fait plus mal ou « un peu ». */
+   `moins` : séries retirées ; `max` : plafond de séries ; `charge` : part de la charge habituelle ;
+   `par` : remplaçant ; `retirer` ; `conseil` : exercice inchangé, simple consigne. `pourquoi` : montré à Yoann. "reprise" : première séance après
+   un jour à 7 ou plus, quand la note est redescendue à 3 ou moins. */
 const NEUTRE = "prise neutre, sans à-coup";
-const APPUI = "Coude : passe cet exercice si l'appui réveille la douleur.";
-// Mobilité : les deux gainages doux prennent la place du crunch (choix de Yoann, 23/12/2026).
-const DOS_GAINAGE = {
-  crunch: { retirer: true, pourquoi: "les deux gainages doux le remplacent" },
-  "bird-dog": { plus: 1, pourquoi: "gainage doux à la place du crunch" },
-  "gainage-lateral": { plus: 2, pourquoi: "gainage doux à la place du crunch, une série de plus par côté" },
-};
 export const PAIN_RULES = {
   dos: {
     1: {
       squat: { moins: 1, pourquoi: "le dos se recharge, avec un peu moins de volume" },
       roumain: { moins: 1, pourquoi: "le dos se recharge, avec un peu moins de volume" },
-      ...DOS_GAINAGE,
     },
     2: {
       squat: { par: "Presse à cuisses", pourquoi: "pas de barre sur le dos. Commence léger et arrête si ça réveille le dos" },
       roumain: { par: "Hip thrust", pourquoi: "les fessiers travaillent sans se pencher en avant" },
       "mollets-barre": { par: "Mollets à la presse", pourquoi: "pas de barre sur le dos" },
       "rowing-barre": { par: "Rowing machine à disques", pourquoi: "la poitrine est appuyée, alors que le rowing buste penché charge beaucoup le bas du dos" },
-      ...DOS_GAINAGE,
     },
     reprise: {
-      squat: { moins: 1, pourquoi: "reprise en douceur après un jour fort" },
-      roumain: { moins: 1, pourquoi: "reprise en douceur après un jour fort" },
+      squat: { moins: 1, charge: 0.8, pourquoi: "reprise en douceur après un jour à 7 ou plus, environ 80 % de ta charge" },
+      roumain: { moins: 1, charge: 0.8, pourquoi: "reprise en douceur après un jour à 7 ou plus, environ 80 % de ta charge" },
     },
   },
   achille: {
@@ -103,52 +112,33 @@ export const PAIN_RULES = {
     3: {
       mollets: { par: "Iso mollets debout", pourquoi: "le tendon travaille sans bouger" },
       sauts: { retirer: true, pourquoi: "pas de sauts à l'échauffement" },
-      cheville: { retirer: true, pourquoi: "pas d'étirement appuyé du tendon" },
     },
-    reprise: { mollets: { moins: 1, pourquoi: "reprise en douceur après un jour fort" } },
+    reprise: { mollets: { moins: 1, pourquoi: "reprise en douceur après un jour à 7 ou plus" } },
   },
   coude: {
     1: { tirage: { conseil: "Prise neutre." }, curl: { conseil: "Prise neutre." } },
     2: {
       tirage: { moins: 1, pourquoi: NEUTRE },
       curl: { moins: 1, pourquoi: NEUTRE },
-      "gainage-lateral": { conseil: APPUI },
     },
     3: {
       tirage: { max: 2, pourquoi: NEUTRE },
       curl: { retirer: true, pourquoi: "pas de curl en plus des tirages" },
-      "gainage-lateral": { conseil: APPUI },
     },
-    reprise: { tirage: { moins: 1, pourquoi: "reprise en douceur après un jour fort" } },
+    reprise: { tirage: { moins: 1, pourquoi: "reprise en douceur après un jour à 7 ou plus" } },
   },
 };
 PAIN_RULES.dos[3] = {
   ...PAIN_RULES.dos[2],
   presse: { moins: 1, pourquoi: "moins de volume, le dos est très sensible" },
   "hip-thrust": { moins: 1, pourquoi: "moins de volume, le dos est très sensible" },
-  crunch: { retirer: true, pourquoi: "pas de flexion chargée du dos" },
-  charniere: { retirer: true, pourquoi: "pas de flexion du buste vers l'avant" },
-  "squat-profond": { retirer: true, pourquoi: "tout en bas, le bas du dos s'arrondit" },
-};
-// Fort : les gainages doux restent, sans série de plus.
-delete PAIN_RULES.dos[3]["bird-dog"];
-delete PAIN_RULES.dos[3]["gainage-lateral"];
-
-/** Séance Mobilité (`light`) : ce que la zone douloureuse y gagne, dès « un peu » (choix de Yoann).
- *  `ajoute` : exercice ajouté dans la zone du corps `zone` ; `place` : exercices en option qui lui
- *  laissent leur place, dans l'ordre et seulement si la séance devenait plus longue ; `premier` :
- *  exercice du gabarit qui passe en tête. */
-export const PAIN_LIGHT = {
-  achille: { ajoute: "Iso mollets debout", zone: "chevilles", place: ["Rotation externe épaule poulie basse", "Hanche 90/90 avec transitions"], pourquoi: "laisse la place aux mollets tenus, pour garder la même durée",
-    conseil: "Soin du tendon d'Achille : passe-le s'il réveille la douleur." },
-  coude: { premier: "Iso flexion coude prise marteau + supination", pourquoi: "la tenue du coude passe en premier. Passe-la si elle réveille la douleur" },
 };
 
 /** Séances déconseillées (jamais interdites : « l'appli déconseille, tu décides »). */
 export const PAIN_AVOID = {
-  dos: { 3: { Basket: "Dos fort : sauts et changements de direction déconseillés aujourd'hui." } },
-  achille: { 3: { Basket: "Achille fort : sauts et démarrages déconseillés aujourd'hui, c'est ce qui charge le plus le tendon." } },
-  coude: { 3: { Escalade: "Coude fort : escalade déconseillée aujourd'hui, c'est la séance qui charge le plus le coude." } },
+  dos: { 3: { Basket: "sauts et changements de direction déconseillés aujourd'hui." } },
+  achille: { 3: { Basket: "sauts et démarrages déconseillés aujourd'hui, c'est ce qui charge le plus le tendon." } },
+  coude: { 3: { Escalade: "escalade déconseillée aujourd'hui, c'est la séance qui charge le plus le coude." } },
 };
 
 /** Rappels d'une séance qui reste proposée. */
@@ -160,19 +150,6 @@ export const PAIN_NOTES = {
     3: { Basket: "Coude : arrête les passes si elles réveillent la douleur." },
   },
 };
-
-/** Soins proposés en option, dans l'ordre, hors Mobilité (voir `PAIN_LIGHT`) et Basket. */
-export const PAIN_CARE = {
-  dos: ["Levée de jambe tendue, allongé", "Chat-vache"],
-  achille: ["Iso mollets debout"],
-  coude: ["Iso flexion coude prise marteau + supination"],
-};
-export const CARE_NOTE = {
-  dos: "Soin du dos, en option. Arrête si la douleur descend plus bas dans la jambe.",
-  achille: "Soin du tendon d'Achille, en option.",
-  coude: "Soin du coude, en option. Passe-le s'il réveille la douleur.",
-};
-export const CARE_MAX = 2;
 
 /* ---- Signes d'alerte (sources dans la note de recherche) ---- */
 export const PAIN_ALERTS = {
@@ -190,61 +167,82 @@ export const PAIN_ALERTS = {
 const RESUME_TAGS = { dos: ["squat", "roumain"], achille: ["mollets"], coude: ["tirage"] };
 const RESUME_WINDOW = 14; // jours
 
-/** La zone sort-elle d'un jour Fort sans avoir encore été rechargée ? */
+/** La douleur a-t-elle pris 2 points ou plus le lendemain de `date` ? null : une des deux notes manque.
+ *  « 2 points » est une précaution choisie pour l'app (24/12/2026), pas une règle publiée. */
+export const PAIN_JUMP = 2;
+export function reactionAfter(log, zone, date) {
+  const a = entryOf(log, date), b = entryOf(log, shiftDateKey(date, 1));
+  const before = zoneOf(a, zone).note, after = zoneOf(b, zone).note;
+  return a && b && before != null && after != null ? after - before : null;
+}
+
+/** La zone sort-elle d'un jour à 7 ou plus sans avoir encore été rechargée ? Une reprise suivie d'une
+ *  hausse le lendemain ne compte pas : la suivante reste en douceur. */
 function resuming(log, zone, date, training) {
   const lastStrong = (log || [])
-    .filter((e) => e?.date < date && daysBetween(e.date, date) <= RESUME_WINDOW && cleanLevel(e.zones?.[zone]) === 3)
+    .filter((e) => e?.date < date && daysBetween(e.date, date) <= RESUME_WINDOW && zoneOf(e, zone).niveau === 3)
     .reduce((m, e) => (e.date > m ? e.date : m), "");
   if (!lastStrong) return false;
-  return !(training || []).some((s) => s.date > lastStrong && s.date <= date && (s.exercices || [])
-    .some((e) => painTags(e).some((t) => RESUME_TAGS[zone].includes(t)) && bestSet(e)));
+  return !(training || []).some((s) => s.date > lastStrong && s.date <= date
+    && !(reactionAfter(log, zone, s.date) >= PAIN_JUMP) && (s.exercices || []).some((e) => !e.soin && painTags(e).some((t) => RESUME_TAGS[zone].includes(t)) && bestSet(e)));
 }
 
 /**
  * Douleurs à prendre en compte à la date `date`.
- * → { levels: { dos: 0-3, achille, coude }, reprise: [zones], reporte } ; `reporte` = bilan pas rempli,
- * niveaux de la veille (ils comptent un seul jour de plus, puis s'effacent).
+ * → { levels: { dos: 0-3, achille, coude }, notes: { dos: 0-10 ou null }, reprise: [zones], reporte, genou } ;
+ * `reporte` = bilan pas rempli, notes de la veille (elles comptent un seul jour de plus, puis s'effacent).
+ * `genou` : { note, base, niveau, le } si `knee` est donné et qu'il fait mal ; ne sert qu'aux soins, ses règles
+ * restent dans pain.js et recommender.js. `basket` : basket prévu ce jour-là (tendon d'Achille en tenues).
+ * `date`, `noteLe`, `log`, `knee` : relus par session/soins.js pour les paliers et la dose.
  */
-export function painState(log, date, { training = [] } = {}) {
+export function painState(log, date, { training = [], knee, basket = false } = {}) {
   const own = entryOf(log, date);
   const src = own ?? entryOf(log, shiftDateKey(date, -1));
-  const levels = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, cleanLevel(src?.zones?.[z.key])]));
+  const read = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, zoneOf(src, z.key)]));
+  const levels = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, read[z.key].niveau]));
+  const notes = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, read[z.key].note]));
+  const k = entryOf(knee, date) ?? entryOf(knee, shiftDateKey(date, -1));
+  const genou = k?.pain > 0 ? { note: k.pain, base: k.baseline !== false, niveau: levelOf(k.pain), le: k.date } : null;
   const reprise = ADAPT_ZONES.map((z) => z.key).filter((k) => levels[k] <= 1 && resuming(log, k, date, training));
-  return { levels, reprise, reporte: !own && Object.values(levels).some(Boolean) };
+  return { levels, notes, genou, reprise, reporte: !own && Object.values(levels).some(Boolean),
+    date, noteLe: src?.date ?? date, log: log || [], knee: knee || [], basket };
 }
 
-/** Zones actives, la plus douloureuse d'abord : [{ zone, niveau }] (`niveau` 1-3 ou "reprise"). */
+/** Zones actives, la plus douloureuse d'abord : [{ zone, niveau, note }] (`niveau` 1-3 ou "reprise"). */
+export const byPain = (a, b) => b.niveau - a.niveau || (b.note ?? 0) - (a.note ?? 0);
 export function activeZones(state) {
-  const on = ADAPT_ZONES.filter((z) => state?.levels?.[z.key]).map((z) => ({ zone: z.key, niveau: state.levels[z.key] }));
-  on.sort((a, b) => b.niveau - a.niveau);
+  const on = ADAPT_ZONES.filter((z) => state?.levels?.[z.key]).map((z) => ({ zone: z.key, niveau: state.levels[z.key], note: state.notes?.[z.key] ?? null }));
+  on.sort(byPain);
   return [...on, ...(state?.reprise || []).map((zone) => ({ zone, niveau: "reprise" }))];
 }
 
-/** « Dos moyen, coude un peu » : les zones douloureuses d'un état. */
+/** « 5/10 », ou « moyen » pour un matin d'avant les chiffres. */
+export const painValue = ({ niveau, note }) => (note != null ? `${note}/10` : levelWord(niveau));
+/** « Dos 5/10, coude 2/10 » : les zones douloureuses d'un état. */
 export const painWords = (state) => activeZones(state).filter((z) => z.niveau !== "reprise")
-  .map((z, i) => `${i ? zoneShort(z.zone).toLowerCase() : zoneShort(z.zone)} ${levelWord(z.niveau)}`).join(", ");
+  .map((z, i) => `${i ? zoneShort(z.zone).toLowerCase() : zoneShort(z.zone)} ${painValue(z)}`).join(", ");
 
 /** Raison de déconseiller ce type de séance, ou null. */
 export function avoidReason(state, type) {
-  const why = activeZones(state).map((z) => PAIN_AVOID[z.zone]?.[z.niveau]?.[type]).filter(Boolean);
+  const why = activeZones(state).filter((z) => PAIN_AVOID[z.zone]?.[z.niveau]?.[type]).map((z) => `${zoneShort(z.zone)} ${painValue(z)} : ${PAIN_AVOID[z.zone][z.niveau][type]}`);
   return why.length ? why.join(" ") : null;
 }
 export const sessionNotes = (state, type) => activeZones(state).map((z) => PAIN_NOTES[z.zone]?.[z.niveau]?.[type]).filter(Boolean);
 
 /* ---- Quand consulter ---- */
-export const STRONG_DAYS = 3; // matins Fort de suite : précaution choisie pour l'app, pas une règle publiée
+export const STRONG_DAYS = 3; // matins à 7 ou plus de suite : précaution choisie pour l'app, pas une règle publiée
 const LONG_WEEKS = 4; // une douleur notée dans chacune des 4 dernières semaines dure depuis plus de 3 semaines
 
 /** Zones pour lesquelles l'app conseille de consulter : [{ zone, raison: "fort" | "longue", texte }]. */
 export function consultAdvice(log, date) {
   const out = [];
   for (const { key, label } of ADAPT_ZONES) {
-    const level = (d) => cleanLevel(entryOf(log, d)?.zones?.[key]);
+    const level = (d) => zoneOf(entryOf(log, d), key).niveau;
     if ([...Array(STRONG_DAYS)].every((_, i) => level(shiftDateKey(date, -i)) === 3)) {
-      out.push({ zone: key, raison: "fort", texte: `${label} : fort ${STRONG_DAYS} matins de suite. Prends rendez-vous avec ton médecin ou ton kiné.` });
+      out.push({ zone: key, raison: "fort", texte: `${label} : 7/10 ou plus ${STRONG_DAYS} matins de suite. Prends rendez-vous avec ton médecin ou ton kiné.` });
       continue;
     }
-    const weeks = new Set((log || []).filter((e) => e?.date <= date && cleanLevel(e.zones?.[key])).map((e) => Math.floor(daysBetween(e.date, date) / 7)));
+    const weeks = new Set((log || []).filter((e) => e?.date <= date && zoneOf(e, key).niveau).map((e) => Math.floor(daysBetween(e.date, date) / 7)));
     if ([...Array(LONG_WEEKS)].every((_, i) => weeks.has(i))) {
       out.push({ zone: key, raison: "longue", texte: `${label} : douleur notée depuis plus de 3 semaines. Prends rendez-vous avec ton médecin ou ton kiné.` });
     }

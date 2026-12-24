@@ -27,7 +27,7 @@ import { TRAIN_SUBS } from "../../lib/navigation.js";
 // une séance en cours, « Démarrer » ou une séance rouverte ramène sur Agir.
 let lastTrainTab = "seance";
 
-export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, startType, resumeTick, onStartConsumed, onLeave }) {
+export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, painLog, basketSchedule, startType, resumeTick, onStartConsumed, onLeave }) {
   // Séance dont la suppression est « armée » (1er tap sur la corbeille), voir Dernières séances.
   const [armed, setArmed] = useState(null);
   const armTimer = useRef(null);
@@ -243,7 +243,7 @@ export function TrainTab({ training, weight, save, hsrWeek, setHsrWeek, knee, pa
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {tabs}
         <MuscuLogger key={editing?.id || `new-${open}`} type={open} training={training} hsrWeek={hsrWeek} date={date} onDate={setDate} onLeave={onLeave}
-          onSave={saveMuscu} onCancel={() => { setOpen(null); setEditing(null); }} initial={editing} painRed={painRed} painLog={painLog} />
+          onSave={saveMuscu} onCancel={() => { setOpen(null); setEditing(null); }} initial={editing} painRed={painRed} painLog={painLog} knee={knee} basketSchedule={basketSchedule} />
       </div>
     );
   }

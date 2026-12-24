@@ -49,7 +49,7 @@ const histByExo = (sessions) => {
   const byExo = {};
   sessions.filter((s) => s.exercices).forEach((s) => {
     s.exercices.forEach((e) => {
-      if (e.adapte) return; // adapté à une douleur : ni hausse ni baisse (23/12/2026)
+      if (e.adapte || e.soin) return; // adapté à une douleur, ou soin : ni hausse ni baisse (23/12/2026)
       const b = bestSet(e);
       if (!b) return;
       (byExo[e.nom] ||= []).push({ d: s.date, type: s.type, mode: e.mode, rir: e.rir ?? null, ...b, series: doneSets(e) });
@@ -122,11 +122,12 @@ export function exerciseSessions(training, nom, { adapted = false } = {}) {
   return (training || [])
     .map((s) => {
       const e = s.exercices?.find((x) => x.nom === nom);
-      if (!e || (e.adapte && !adapted)) return null;
+      if (!e || ((e.adapte || e.soin) && !adapted)) return null;
       const best = bestSet(e);
       if (!best) return null;
       return {
         ...(e.adapte ? { adapte: e.adapte } : {}),
+        ...(e.soin ? { soin: e.soin } : {}),
         date: s.date, type: s.type, mode: e.mode, perLeg: !!e.perLeg, rir: e.rir ?? null,
         best, score: setScore(best, e.mode),
         series: doneSets(e),

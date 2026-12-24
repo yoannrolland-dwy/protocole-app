@@ -1,53 +1,66 @@
-// Les 14 derniers matins, zone par zone (piste B, lot 5, 23/12/2026). Lecture seule de `painLog` et
-// `kneeLog`. Le genou garde sa note de 0 à 10 ; les autres zones ont trois niveaux, dits par la hauteur
-// autant que par la couleur. Un matin sans bilan est un point : ce n'est pas « rien ».
-import { ADAPT_ZONES, entryOf, levelWord } from "@rawcare/core/douleurs";
+// Évolution des douleurs du matin, de 0 à 10, zone par zone (24/12/2026, à la demande de Yoann : « suivre
+// l'évolution de la douleur au fil du temps »). Lecture seule de `painLog` ; le genou a sa courbe juste en
+// dessous (PainTab). Un matin sans bilan coupe la ligne : ce n'est pas « rien ». Un matin d'avant les notes
+// n'a que son mot : il est écrit sous la courbe, jamais placé sur l'échelle.
+import { useState } from "react";
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { ADAPT_ZONES, entryOf, levelWord, zoneOf } from "@rawcare/core/douleurs";
 import { shiftDateKey } from "@rawcare/core/dateUtils";
 import { today, fmt } from "../../ui.jsx";
+import { chartAxis, tooltipStyle, tooltipItemStyle } from "../../design/compat.jsx";
 import { T } from "../../design/tokens.js";
-import { Panel } from "../../design/primitives.jsx";
+import { Panel, Chip } from "../../design/primitives.jsx";
 
-const HEIGHT = [4, 10, 18, 26];
-const COLOR = [T.c.line, T.c.warn, T.c.warn, T.c.danger];
+const RANGES = [{ days: 30, label: "30 jours" }, { days: 90, label: "3 mois" }];
 
-function Mark({ v }) {
-  if (v == null) return <span aria-hidden="true" style={{ color: T.c.muted, lineHeight: "26px" }}>·</span>;
-  return <span aria-hidden="true" style={{ width: "100%", maxWidth: 12, height: HEIGHT[v], borderRadius: 4, background: COLOR[v] }} />;
+function ZoneCurve({ zone, rows, days }) {
+  const noted = rows.filter((r) => r.note != null);
+  const words = rows.filter((r) => r.mot);
+  const last = noted.at(-1);
+  const old = words.length > 0 && <div className="p-sec">Avant les notes sur 10 : {words.map((r) => `${r.date} ${r.mot}`).join(", ")}</div>;
+  if (!noted.some((r) => r.note > 0)) {
+    return (
+      <div style={{ display: "grid", gap: 4 }}>
+        <div style={{ fontSize: 15 }}><strong>{zone.label}</strong><span style={{ color: T.c.text2 }}> · {noted.length ? "aucune douleur notée" : "pas encore de note"}</span></div>
+        {old}
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <div style={{ fontSize: 15 }}><strong>{zone.label}</strong><span style={{ color: T.c.text2 }}> · {last.note}/10 le {last.date}</span></div>
+      <div role="img" aria-label={`${zone.label}, notes sur 10 : ${noted.map((r) => `${r.date} ${r.note}`).join(", ")}`} style={{ height: 120 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={rows} margin={{ top: 6, right: 8, left: -28, bottom: 0 }}>
+            <CartesianGrid stroke={T.c.lineSoft} vertical={false} />
+            <XAxis dataKey="date" tick={chartAxis} minTickGap={36} interval="preserveEnd" />
+            {/* Graduations aux paliers : 1 à 3, 4 à 6, 7 à 10. */}
+            <YAxis domain={[0, 10]} ticks={[0, 4, 7, 10]} interval={0} tick={chartAxis} />
+            <Tooltip contentStyle={tooltipStyle} labelStyle={{ color: T.c.text2 }} itemStyle={tooltipItemStyle} formatter={(v) => [`${v}/10`, zone.label]} />
+            <Line type="linear" dataKey="note" stroke={T.c.warn} strokeWidth={2} isAnimationActive={false}
+              dot={{ r: days > 30 ? 2 : 3, fill: T.c.warn, strokeWidth: 0 }} activeDot={{ r: 5 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      {old}
+    </div>
+  );
 }
 
-export function PainMornings({ painLog, knee }) {
-  const days = Array.from({ length: 14 }, (_, i) => shiftDateKey(today(), i - 13));
-  const row = { display: "grid", gridTemplateColumns: "repeat(14, minmax(0, 1fr))", gap: 3, height: 26, alignItems: "end", justifyItems: "center" };
-  const kneeOf = (d) => knee.find((k) => k.date === d);
+export function PainMornings({ painLog }) {
+  const [days, setDays] = useState(30);
+  const dates = Array.from({ length: days }, (_, i) => shiftDateKey(today(), i - days + 1));
+  const rowsOf = (key) => dates.map((d) => {
+    const { niveau, note } = zoneOf(entryOf(painLog, d), key);
+    return { date: fmt(d), note, mot: note == null ? levelWord(niveau) : "" };
+  });
   return (
-    <Panel aria-label="Les 14 derniers matins">
-      <strong style={{ fontSize: 16 }}>Les 14 derniers matins</strong>
-      {ADAPT_ZONES.map((z) => {
-        const vals = days.map((d) => { const e = entryOf(painLog, d); return e ? e.zones?.[z.key] ?? 0 : null; });
-        const said = days.map((d, i) => (vals[i] ? `${fmt(d)} ${levelWord(vals[i])}` : null)).filter(Boolean).join(", ");
-        return (
-          <div key={z.key} style={{ display: "grid", gap: 4 }}>
-            <span style={{ fontSize: 14, color: T.c.text2 }}>{z.label}</span>
-            <div role="img" aria-label={`${z.label} : ${said || "aucune douleur notée"}`} style={row}>{vals.map((v, i) => <Mark key={days[i]} v={v} />)}</div>
-          </div>
-        );
-      })}
-      <div style={{ display: "grid", gap: 4 }}>
-        <span style={{ fontSize: 14, color: T.c.text2 }}>Genou, de 0 à 10</span>
-        <div style={{ ...row, alignItems: "center" }}>
-          {days.map((d) => {
-            const k = kneeOf(d);
-            const off = k && (k.baseline === false || k.pain >= 6);
-            return <span key={d} className="p-num" aria-label={k ? `${fmt(d)} : ${k.pain} sur 10` : undefined} style={{ fontSize: 13, color: !k ? T.c.muted : off ? T.c.danger : k.pain ? T.c.text : T.c.text2 }}>{k ? k.pain : "·"}</span>;
-          })}
-        </div>
+    <Panel aria-label="Évolution des douleurs du matin" style={{ gap: 16 }}>
+      <strong style={{ fontSize: 16 }}>Douleurs du matin, de 0 à 10</strong>
+      <div role="group" aria-label="Période" style={{ display: "flex", gap: 6 }}>
+        {RANGES.map((r) => <Chip key={r.days} on={days === r.days} onClick={() => setDays(r.days)} style={{ flex: 1, justifyContent: "center" }}>{r.label}</Chip>)}
       </div>
-      <div className="p-sec" style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", alignItems: "end" }}>
-        {["rien", "un peu", "moyen", "fort"].map((w, v) => (
-          <span key={w} style={{ display: "inline-flex", alignItems: "end", gap: 5 }}><span aria-hidden="true" style={{ width: 8, height: HEIGHT[v] * 0.6, borderRadius: 3, background: COLOR[v] }} />{w}</span>
-        ))}
-        <span>· pas de bilan</span>
-      </div>
+      {ADAPT_ZONES.map((z) => <ZoneCurve key={z.key} zone={z} rows={rowsOf(z.key)} days={days} />)}
     </Panel>
   );
 }

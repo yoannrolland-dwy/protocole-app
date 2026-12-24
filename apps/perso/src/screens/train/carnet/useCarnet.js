@@ -22,7 +22,7 @@ import { readExoNotes, saveExoNote } from "../../../lib/exoNotes.js";
 import { recordPayload, firstTime } from "../../../lib/recordSignal.js";
 import { signalRecord, signalExercise, signalSession } from "../../../lib/briefNative.js";
 
-export function useCarnet({ type, training, hsrWeek, date, onSave, onCancel, initial, painRed = false, painLog }) {
+export function useCarnet({ type, training, hsrWeek, date, onSave, onCancel, initial, painRed = false, painLog, knee, basketSchedule }) {
   const template = TEMPLATES[type];
   // Séance simple (Mobilité, 24/11/2026) : ni reps en réserve, ni records, ni plateau, ni JEFFREY au
   // cochage ; poids seulement sur les exercices qui en ont besoin (engine.js).
@@ -56,7 +56,7 @@ export function useCarnet({ type, training, hsrWeek, date, onSave, onCancel, ini
   const [rpe, setRpe] = useState(() => String(savedDraft?.rpe ?? initial?.rpe ?? 7));
   // Séance neuve : adaptée une fois aux douleurs du matin (23/12/2026, session/adaptation.js), puis
   // rangée dans le brouillon ; les refus aussi. Un brouillon repris n'est jamais réadapté.
-  const [built] = useState(() => savedDraft ?? buildSession({ type, training, hsrWeek, initial, painLog, date }));
+  const [built] = useState(() => savedDraft ?? buildSession({ type, training, hsrWeek, initial, painLog, knee, basketSchedule, date }));
   const [exos, setExos] = useState(built.exos);
   const [adaptation, setAdaptation] = useState(built.adaptation ?? null);
   const [open, setOpen] = useState(0);
@@ -159,7 +159,7 @@ export function useCarnet({ type, training, hsrWeek, date, onSave, onCancel, ini
     // l'exercice redevient complet, séance rouverte comprise (retour d'essai de Yoann). Record sur
     // cette même série : une seule phrase, dans le signal de fin d'exercice (pas de signal « record »
     // en plus, sauf si JEFFREY n'a pas encore le récepteur de fin d'exercice).
-    if (!light && !base[ei].series[si].fait) {
+    if (!light && !base[ei].soin && !base[ei].series[si].fait) {
       const p = recordPayload({ after, ei, si, ref: refRecords[base[ei].nom], painRed, date });
       const fin = exerciseEnd({ exos: after, ei, si, ref: painRed ? null : refRecords[base[ei].nom], training, date, type, exclude: initial, painRed });
       if (fin) {
@@ -241,7 +241,7 @@ export function useCarnet({ type, training, hsrWeek, date, onSave, onCancel, ini
   // par exercice, pas à chaque frappe.
   const refRecords = useMemo(() => {
     const m = {};
-    exos.forEach((e) => { m[e.nom] = recordToBeat(training, e.nom, initial); });
+    exos.forEach((e) => { m[e.nom] = e.soin ? null : recordToBeat(training, e.nom, initial); });
     return m;
   }, [training, initial, exos.map((e) => e.nom).join("|")]);
   // Plateau visible directement dans le carnet pendant la séance (10/09/2026, demande
@@ -249,7 +249,7 @@ export function useCarnet({ type, training, hsrWeek, date, onSave, onCancel, ini
   // affichée uniquement à l'ouverture d'un exercice, comme le record.
   const plateauByExo = useMemo(() => {
     const m = {};
-    exos.forEach((e) => { m[e.nom] = progressiveOverloadSuggestion(exerciseSessions(training, e.nom), e.nom); });
+    exos.forEach((e) => { m[e.nom] = e.soin ? null : progressiveOverloadSuggestion(exerciseSessions(training, e.nom), e.nom); });
     return m;
   }, [training, exos.map((e) => e.nom).join("|")]);
   // Indices des séries qui battent le record au moment où elles sont cochées : la référence
@@ -262,7 +262,8 @@ export function useCarnet({ type, training, hsrWeek, date, onSave, onCancel, ini
   const restoreWhole = () => refuse(restoreAll);
 
   return {
-    type, training, date, initial, painRed, template, light,
+    // Un soin se note comme une séance simple : ni reps en réserve, ni record, ni plateau (24/12/2026).
+    type, training, date, initial, painRed, template, light: light || !!exos[open]?.soin,
     exos, adaptation, open, start, duration, rpe, timer, doneCount, refRecords, plateauByExo, recordIdx,
     setStartW, setDurationW, setRpeW, openExo, openName, recordLast,
     upd, toggle, addSetTo, rmLastSet, setRirOf, substitute, dropExercise,
