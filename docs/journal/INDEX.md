@@ -200,3 +200,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Douleurs du matin (dos, Achille, coude) : bilan sur le Bord, séances adaptées et Mobilité revue ; clé `painLog` (23/12/2026, apps/perso v3.219.0)
 - Refonte de l'interface, vague 1 : quatre onglets, faces Agir / Analyser, carnet découpé, Réglages nettoyés (23/12/2026, apps/perso v3.220.0)
 - Refonte de l'interface, vague 2 : Bord, Nutrition, Corps et analyses refaits, séance un exercice à la fois (23/12/2026, apps/perso v3.221.0)
+- Démonstrations 3D : corps massif, haltères plus gros, tous les exercices, animation dans la séance (24/12/2026, apps/perso v3.222.0)
