@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.222.0, commit `063cbac`, le 24/12/2026 à 11 h 14 (démonstrations 3D : corps massif, haltères
+- **Installé sur le S25** : v3.223.0, commit `da20d82`, le 24/12/2026 à 11 h 41 (démonstrations 3D : plus de blocage à la
+  première animation). Avant : v3.222.0, commit `063cbac`, le 24/12/2026 à 11 h 14 (démonstrations 3D : corps massif, haltères
   plus gros, tous les exercices, animation dans la séance). Avant : v3.221.0, commit `a820f14`, le 23/12/2026 à 19 h 15 (refonte, vague 2 : Bord, Nutrition,
   Corps et analyses refaits, séance un exercice à la fois). Avant : v3.220.0, commit `7e60a87`, le 23/12/2026 à 18 h 47 (refonte, vague 1 : quatre onglets,
   faces Agir / Analyser, carnet découpé, Réglages nettoyés ; plan dans `docs/refonte-ihm/plan-piste-b.md`). Avant : v3.219.0, commit `1f71d27`, le 23/12/2026 à 18 h 04 (douleurs du matin : dos,
@@ -65,20 +66,20 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.222.0 commitée et poussée sur `dev` (`063cbac`) le 24/12/2026 et installée. `main` aligné
+- **Git** : v3.223.0 commitée et poussée sur `dev` (`da20d82`) le 24/12/2026 et installée. `main` aligné
   sur `dev` le 20/12/2026 (`18f9860`, v3.217.0), à la demande de Yoann ; il ne déclenche plus rien et n'est mis à
   jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`,
   `avant-piste-b` (v3.219.0) ; locale, pas poussée : `avant-vague-2` (v3.220.0). APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 614 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 615 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
-- **Chantier en cours : démonstrations 3D** : corps massif et animation dans la séance en v3.222.0 (section du 24/12/2026
-  de `docs/journal/2026-12.md`) ; sources des gestes dans `docs/demos-3d/`. Tous les exercices de l'app en ont une. Reste :
-  l'avis de Yoann, et mesurer batterie et fluidité sur le S25 avec son accord.
+- **Chantier en cours : démonstrations 3D** : corps massif et animation dans la séance en v3.222.0, première animation
+  sans blocage en v3.223.0 (sections du 24/12/2026 de `docs/journal/2026-12.md`) ; sources des gestes dans `docs/demos-3d/`. Tous les exercices de l'app en ont une. Reste :
+  l'avis de Yoann après une vraie séance, et mesurer la batterie sur le S25 avec son accord (fluidité mesurée, bonne).
 - **Chantier en cours : montre** (sections du 17/11/2026 de `docs/journal/2026-11.md`) : Bord, Journal et
   Dépense en lecture seule sur la Galaxy Watch 7 (module `android/wear`), en appli et en trois cartes
   à côté du cadran. Installé et vérifié par captures. Reste : l'avis de Yoann au poignet, et la
