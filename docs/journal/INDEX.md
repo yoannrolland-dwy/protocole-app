@@ -202,4 +202,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Refonte de l'interface, vague 2 : Bord, Nutrition, Corps et analyses refaits, séance un exercice à la fois (23/12/2026, apps/perso v3.221.0)
 - Démonstrations 3D : corps massif, haltères plus gros, tous les exercices, animation dans la séance (24/12/2026, apps/perso v3.222.0)
 - Démonstrations 3D : plus de blocage à la première animation (24/12/2026, apps/perso v3.223.0)
-- Douleurs notées sur 10, soins de fin de séance, Mobilité refaite (24/12/2026, version à fixer à l'installation)
+- Douleurs notées sur 10, soins de fin de séance, Mobilité refaite (24/12/2026, apps/perso v3.224.0)
