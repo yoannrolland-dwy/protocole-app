@@ -3,7 +3,7 @@
 Demande de Yoann : « tout comme le genou je dois pouvoir lui dire à la voix ou bien qu'il lise directement sur
 protocole. en gros les autres douleur doivent etre traité par jeffrey comme le genou ».
 
-**État** : contrat validé par Yoann le 24/12/2026 (règle du brief et seuil d'alerte, par formulaire), puis codé côté PROTOCOLE le même jour (branche de travail, ni commité ni installé). JEFFREY : à coder (§7).
+**État** : contrat validé par Yoann le 24/12/2026 (règle du brief et seuil d'alerte, par formulaire), puis codé côté PROTOCOLE et installé le même jour (v3.226.0, commit `d73a8ec`). JEFFREY : à coder (§7).
 **Exemples** : `exemples-pont-quatre-douleurs.json`, les réponses réelles du code de PROTOCOLE, à prendre comme données de test
 (`apps/perso/test/snapshots/`, vérifiées par `apps/perso/test/pontDouleurs.test.mjs`).
 **Précisé en codant** : §2 (`reste: "rien"` seul, phrases de relecture), §3 (`signes_a_surveiller`), §4 (`resume` à `null`), §6 (jours concernés, `a_eviter` vide).
