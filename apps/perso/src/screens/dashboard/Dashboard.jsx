@@ -1,8 +1,9 @@
 // Extrait d'App.jsx le 25/10/2026 (chantier U, étape U0) ; refait en design system v2 à
 // l'étape 4 d'U3 (25/10/2026), onglet « Bord » / écran « Tableau de bord » : Énergie et Poids en tête (ordre gardé, choix de Yoann),
 // puis Calories · Pas · Eau, Prochaine séance, Constats repliés, Palier seulement s'il y a une
-// proposition. Forme refaite le 23/12/2026 (piste B, lot 3) : une bande pour les cinq mesures, puis la
-// séance du jour en grand, qui porte le bilan du matin.
+// proposition. Forme refaite le 23/12/2026 (piste B, lot 3) : la séance du jour en grand, qui porte le
+// bilan du matin. Les grosses tuiles, un temps remplacées par une bande, sont revenues le 24/12/2026
+// (demande de Yoann).
 import { useState, useEffect, useMemo } from "react";
 import { AlertTriangle, Play } from "lucide-react";
 import { getSync } from "../../store.js";
@@ -14,13 +15,12 @@ import { PHASES, targetsForDate, kcalFromMacros, kcalOfEntry, tdeeNow, waterTarg
 import { nextSessions } from "@rawcare/core/nextSession";
 import { buildSession } from "@rawcare/core/session/adaptation";
 import { today, fmt } from "../../ui.jsx";
-import { T } from "../../design/tokens.js";
+import { T, COLORS } from "../../design/tokens.js";
 import { progressColor } from "../../lib/progress.js";
 import { Panel, Button } from "../../design/primitives.jsx";
 import { scoreColor, STEPS_TARGET } from "../../lib/helpers.js";
 import { weightView, nightNote as nightNoteOf } from "../../lib/bordView.js";
 import { MorningCheck, morningDone } from "./MorningCheck.jsx";
-import { MeasureStrip } from "./MeasureStrip.jsx";
 import { AdaptSummary, ConsultAdvice } from "../douleurs/Adaptation.jsx";
 import { WhyNot } from "./WhyNot.jsx";
 import { InsightsCard } from "./InsightsCard.jsx";
@@ -29,6 +29,35 @@ import { PalierCard } from "./PalierCard.jsx";
 const mono = { fontFamily: T.f.num, fontVariantNumeric: "tabular-nums" };
 const n0 = (v) => v.toLocaleString("fr-FR");
 const PLAN_MAX = 7;
+const comma = (v) => String(v).replace(/(\d)\.(\d)/g, "$1,$2");
+const plain = (c) => (c === COLORS.accent ? T.c.text : c);
+
+function Bar({ pct, color = T.c.accent }) {
+  return (
+    <span aria-hidden="true" style={{ display: "block", background: T.c.raised, borderRadius: 99, height: 6, overflow: "hidden" }}>
+      <span style={{ display: "block", background: color, width: `${Math.max(0, Math.min(100, pct))}%`, height: "100%", borderRadius: 99 }} />
+    </span>
+  );
+}
+
+/** Tuile vers l'écran de détail. `big` : les deux de tête (Énergie, Poids). `extra` : ligne colorée. */
+function Tile({ label, value, unit, note, extra, bar, barColor, onClick, big = false, valueColor = T.c.text }) {
+  return (
+    <button type="button" className="p-tap p-card" onClick={onClick} style={{
+      display: "grid", gap: 4, alignContent: "start", minWidth: 0, textAlign: "left",
+      padding: big ? 14 : 12, color: T.c.text, fontFamily: T.f.body,
+    }}>
+      <span className="p-label" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
+      <span style={{ display: "flex", alignItems: "baseline", gap: 4, flexWrap: "wrap" }}>
+        <span style={{ ...mono, fontSize: big ? 34 : 22, fontWeight: 700, lineHeight: 1.05, color: valueColor }}>{value}</span>
+        {unit && <span style={{ fontSize: 13, color: T.c.text2, fontWeight: 600 }}>{unit}</span>}
+      </span>
+      {extra && <span style={{ fontSize: 14, fontWeight: 700, color: extra.col }}>{extra.txt}</span>}
+      {note && <span style={{ fontSize: 13, color: T.c.text2, lineHeight: 1.3 }}>{note}</span>}
+      {bar != null && <Bar pct={bar} color={barColor} />}
+    </button>
+  );
+}
 
 /** Les exercices de la séance proposée, tels que le carnet les ouvrira (`buildSession`). Un exercice
  *  retiré par une douleur reste écrit, barré. */
@@ -104,8 +133,6 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
 
   // Poids : delta à la cible (sèche/prise) ou tendance hebdo (recomposition), voir weightView.
   const nightNote = nightNoteOf(sleep, today());
-  const lastWeigh = weight.reduce((a, w) => (!a || w.date > a.date ? w : a), null);
-  const weightDay = !lastWeigh ? "à noter" : lastWeigh.date === today() ? null : `le ${fmt(lastWeigh.date)}`;
   const top = suggestions[0];
   // Carte de la séance : citron seulement quand le bilan est fait, que rien ne change la séance et
   // qu'elle peut démarrer. Sinon elle reste sombre, pour laisser voir le bilan ou l'alerte.
@@ -118,14 +145,6 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
   const dayName = cap(new Date(next.tomorrow.date + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
   const kc = progressColor(kcalToday, kcalTgt, "limit"), st = progressColor(stepsToday, STEPS_TARGET, "goal"), wa = progressColor(waterToday, waterTgt, "goal");
   const ok = energy.status === "ok";
-  const measures = [
-    { key: "sleep", label: "énergie", value: ok ? energy.total : "—", sub: ok ? scoreLabel(energy.total) : "incomplet", subColor: ok ? scoreColor(energy.total) : undefined, name: `Énergie ${ok ? `${energy.total} sur 100, ${scoreLabel(energy.total)}` : "inconnue"}` },
-    // La pesée reste la valeur principale, la moyenne 7 j passe dans la ligne du dessous (25/10/2026).
-    { key: "weight", label: "kg", value: String(wv.value).replace(".", ","), sub: weightDay ?? "ce matin", name: `Poids ${wv.value} kg` },
-    { key: "macro", label: `/ ${n0(kcalTgt)} kcal`, value: kcalToday != null ? n0(kcalToday) : "—", color: kc, pct: kcalToday != null ? (kcalToday / kcalTgt) * 100 : 0, name: `Calories ${kcalToday ?? 0} sur ${kcalTgt}` },
-    { key: "steps", label: "pas", value: n0(stepsToday), color: st, pct: (stepsToday / STEPS_TARGET) * 100, name: `Pas ${stepsToday} sur ${STEPS_TARGET}` },
-    { key: "water", go: "macro", label: `/ ${(waterTgt / 1000).toFixed(1).replace(".", ",")} L`, value: (waterToday / 1000).toFixed(2).replace(".", ","), color: wa, pct: (waterToday / waterTgt) * 100, name: `Eau ${waterToday} sur ${waterTgt} ml${basketToday ? ", jour de basket" : ""}` },
-  ].map((m) => ({ ...m, onClick: () => setTab(m.go ?? m.key) }));
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, fontFamily: T.f.body, color: T.c.text }}>
@@ -144,8 +163,23 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
         </button>
       )}
 
-      <MeasureStrip items={measures}
-        note={<>{cap(nightNote)} · {wv.note}{wv.extra && <> · <span style={{ color: wv.extra.col, fontWeight: 600 }}>{wv.extra.txt}</span></>}{basketToday ? " · eau : bonus basket" : ""}</>} />
+      {/* Énergie et Poids en grand : ce que Yoann regarde en premier le matin. La couleur est portée par
+          le libellé, la même que dans Corps ; la pesée reste la valeur principale, la moyenne 7 j en note. */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+        <Tile big label="Énergie" onClick={() => setTab("sleep")} value={ok ? energy.total : "—"} unit={ok ? "/100" : ""}
+          extra={ok ? { txt: scoreLabel(energy.total), col: scoreColor(energy.total) } : null}
+          note={ok ? nightNote : `pas assez de données, ${nightNote}`} />
+        <Tile big label={wv.label} onClick={() => setTab("weight")} value={comma(wv.value)} unit="kg" extra={wv.extra && { ...wv.extra, txt: comma(wv.extra.txt) }}
+          note={weight.length ? comma(wv.note) : "à noter"} />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+        <Tile label="Kcal" onClick={() => setTab("macro")} value={kcalToday != null ? n0(kcalToday) : "—"} note={`/ ${n0(kcalTgt)}`}
+          bar={kcalToday != null ? (kcalToday / kcalTgt) * 100 : 0} barColor={kc} valueColor={plain(kc)} />
+        <Tile label="Pas" onClick={() => setTab("steps")} value={n0(stepsToday)} note={`/ ${n0(STEPS_TARGET)}`}
+          bar={(stepsToday / STEPS_TARGET) * 100} barColor={st} valueColor={plain(st)} />
+        <Tile label="Eau" onClick={() => setTab("macro")} value={(waterToday / 1000).toFixed(2).replace(".", ",")} unit="L"
+          note={`/ ${comma((waterTgt / 1000).toFixed(1))} L${basketToday ? " ·\u00a0basket" : ""}`} bar={(waterToday / waterTgt) * 100} barColor={wa} valueColor={plain(wa)} />
+      </div>
 
       {/* La séance du jour : le bilan d'abord, puis la séance en grand (lot 3). */}
       <Panel tone={bright ? "accent" : undefined} aria-label="Séance du jour" style={{ gap: 14 }}>

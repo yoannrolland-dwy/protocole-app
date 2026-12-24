@@ -38,7 +38,7 @@ test("chaque page de détail est ouverte par une ligne de sa première page", ()
   const pages = (list) => list.slice(1).map((s) => s.key).sort();
   assert.deepEqual(opens("../src/screens/train/TrainReview.jsx", /onOpen\("(\w+)"\)/g).sort(), pages(TRAIN_SUBS.analyser));
   assert.deepEqual(opens("../src/nutrition/BalanceView.jsx", /onOpen\("(\w+)"\)/g).sort(), pages(NUTRITION_SUBS.analyser));
-  assert.deepEqual([...new Set(opens("../src/nutrition/NutritionTab.jsx", /setSub\("(\w+)"\)/g))].filter((k) => k !== "journal").sort(), pages(NUTRITION_SUBS.agir));
+  assert.deepEqual([...new Set(opens("../src/nutrition/NutritionTab.jsx", /goTo\("(\w+)"\)/g))].sort(), pages(NUTRITION_SUBS.agir));
 });
 
 test("Corps : chaque mesure a son écran, et les tuiles ouvrent la face Analyser", () => {

@@ -52,7 +52,7 @@ protocole-app/                    (racine = workspaces npm uniquement)
         App.jsx                    # composant racine seul : état, synchro, navigation (U0)
         version.js                 # APP_VERSION (à bumper à chaque livraison)
         lib/navigation.js          # onglets, faces Agir / Analyser, anciennes clés d'écran
-        lib/mealNow.js, lib/focus.js # repas ouvert d'office ; exercice montré dans la séance
+        lib/focus.js               # exercice montré dans la séance
         demo/                      # démonstrations 3D ; stills.js : images fixes (public/demo/)
         lib/helpers.js, lib/plan.js # utilitaires partagés, planning idéal / semaine de match
         lib/jeffrey*.js, brief.js, # Jeffrey : phrases fixes, tour de conversation, brief,
@@ -63,7 +63,7 @@ protocole-app/                    (racine = workspaces npm uniquement)
                                     # SubTabs, SessionBar...)
         screens/                   # un fichier par écran (U0, 25/10/2026) :
                                     # dashboard/ (Dashboard, PalierCard, WhyNot,
-                                    # MorningCheck, BodyMap, MeasureStrip, InsightsCard),
+                                    # MorningCheck, BodyMap, InsightsCard),
                                     # CorpsToday, WeightTab, SleepTab,
                                     # StepsTab, PainTab, train/ (TrainTab, MuscuLogger,
                                     # TrainReview, ProgressScreen, GeneField, VolumeCard ; carnet/ :
