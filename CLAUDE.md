@@ -6,8 +6,9 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.226.0, commit `d73a8ec`, le 24/12/2026 à 12 h 41 (les quatre douleurs avec JEFFREY : noter,
-  corriger, lire, alerter ; partie JEFFREY à coder, contrat `docs/suivi-jeffrey/2026-12-24-quatre-douleurs-voix.md`).
+- **Installé sur le S25** : v3.227.0, commit `f6406b6`, le 24/12/2026 à 13 h 26 (médecin, urgences et 15 seulement à 9 ou 10
+  sur 10, genou compris). Avant : v3.226.0, commit `d73a8ec`, le 24/12/2026 à 12 h 41 (les quatre douleurs avec JEFFREY : noter,
+  corriger, lire, alerter ; partie JEFFREY installée le 24/12/2026 à 13 h 13, contrat `docs/suivi-jeffrey/2026-12-24-quatre-douleurs-voix.md`).
   Avant : v3.225.0, commit `55086e3`, le 24/12/2026 à 12 h 04 (grosses tuiles de retour sur le Bord,
   tous les repas sur une page, soins nommés sur le Bord). Avant : v3.224.0, commit `0ee05f0`, le 24/12/2026 à 11 h 53 (douleurs notées de 0 à 10, environ
   10 minutes de soin en fin de séance, Mobilité refaite). Avant : v3.223.0, commit `da20d82`, le 24/12/2026 à 11 h 41 (démonstrations 3D : plus de blocage à la
@@ -70,14 +71,14 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.226.0 commitée et poussée sur `dev` (`d73a8ec`) le 24/12/2026 et installée. `main` aligné
+- **Git** : v3.227.0 commitée et poussée sur `dev` (`f6406b6`) le 24/12/2026 et installée. `main` aligné
   sur `dev` le 20/12/2026 (`18f9860`, v3.217.0), à la demande de Yoann ; il ne déclenche plus rien et n'est mis à
   jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`,
   `avant-piste-b` (v3.219.0) ; locale, pas poussée : `avant-vague-2` (v3.220.0). APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 650 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 651 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
@@ -97,7 +98,7 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   sections de `docs/journal/2026-11.md` (restauration réelle, gestes avec jeton, vraie photo de plat avec
   son détail, record coché casque branché, une vraie séance Mobilité refaite,
   une vraie séance avec soins, un vrai bilan des douleurs noté sur 10 suivi du brief,
-  les quatre douleurs à la voix et leur alerte).
+  l'alarme à 9 ou 10 dite par JEFFREY).
 - **Plusieurs sessions peuvent travailler dans ce dossier en même temps** (celle du pont JEFFREY
   surtout) : relancer `git status` avant de toucher à la version, à ce fichier, et avant chaque
   commit ; commiter par chemins explicites, jamais tout le dossier.
