@@ -46,9 +46,11 @@ export function DemoLive({ nom, paused = false, off = false, opacity = 1 }) {
     live.current?.scene.setPlaying(false);
     let dead = false;
     const wait = setTimeout(() => {
-      import("./scene.js").then(({ createDemoScene }) => {
+      import("./scene.js").then(async ({ createDemoScene, prepareBody }) => {
+        await prepareBody(); // hors du fil de l'écran
         if (dead || !box.current) return;
-        if (!live.current) {
+        const first = !live.current;
+        if (first) {
           const canvas = document.createElement("canvas");
           Object.assign(canvas.style, { width: "100%", height: "100%", display: "block" });
           canvas.addEventListener("webglcontextlost", () => { if (live.current?.canvas === canvas) setBroken(true); });
@@ -60,10 +62,9 @@ export function DemoLive({ nom, paused = false, off = false, opacity = 1 }) {
           live.current = { canvas, scene, ro };
         }
         const { scene } = live.current;
-        scene.setDemo(DEMOS[nom], { from: 1 }); // la position de l'image fixe : pas de saut
         scene.setPlaying(true);
-        scene.draw();
-        setShown(nom);
+        // `from` : la position de l'image fixe, pas de saut.
+        if (await scene.start(DEMOS[nom], { from: 1, wait: first ? undefined : 0 }) && !dead) setShown(nom);
       }).catch(() => { if (!dead) setBroken(true); });
     }, WAIT);
     return () => { dead = true; clearTimeout(wait); };

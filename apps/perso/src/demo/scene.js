@@ -10,6 +10,7 @@ import { createRig, applyPose, snapshot, RADIUS } from "./rig.js";
 import { buildTimeline, poseAt } from "./timeline.js";
 import { buildBody, createBones } from "./body.js";
 import { buildEquipment } from "./equipment.js";
+export { prepareBody } from "./bodyAsync.js";
 import { COLORS } from "../design/tokens.js";
 
 const SKIN = "#c9c9bf", SHORTS = "#5d5d56", HAIR = "#3a3a35", SECOND = "#8c9a4e";
@@ -194,7 +195,7 @@ export function createDemoScene(canvas, { onTick, clear = false, maxFps = 0, top
   scene.add(rig.root);
   const man = createMannequin(rig, scene);
 
-  let demo = null, tl = null, t = 0, playing = true, speed = 1, raf = 0, last = 0, dirty = true, disposed = false;
+  let demo = null, tl = null, t = 0, playing = true, speed = 1, raf = 0, last = 0, dirty = true, disposed = false, held = false;
   let gear = null, lastTick = 0, box = null, pose = {};
   const stats = { images: 0, dessinMs: 0, pireMs: 0, lentes: 0, dureeS: 0 }; // mesure (`stats()`), docs/demos-3d
   const cam = { az: 90, el: 8, zoom: 1, base: 4, target: new Vector3(0, 0.8, 0) };
@@ -265,12 +266,12 @@ export function createDemoScene(canvas, { onTick, clear = false, maxFps = 0, top
   /** Demande une image. La boucle ne tourne que pendant la lecture : en pause, plus aucun calcul. */
   function wake() {
     dirty = true;
-    if (!raf && !disposed) { last = 0; raf = requestAnimationFrame(frame); }
+    if (!raf && !disposed && !held) { last = 0; raf = requestAnimationFrame(frame); }
   }
 
   function frame(now) {
     raf = 0;
-    if (disposed || !demo) return;
+    if (disposed || held || !demo) return;
     if (playing) raf = requestAnimationFrame(frame);
     if (maxFps && last && now - last < 1000 / maxFps - 4) { if (!raf) raf = requestAnimationFrame(frame); return; }
     const gap = last ? (now - last) / 1000 : 0;
@@ -345,6 +346,31 @@ export function createDemoScene(canvas, { onTick, clear = false, maxFps = 0, top
       if (!keepView) { const v = typeof d.view === "object" ? d.view : VIEWS[d.view] || VIEWS.profilG; cam.az = v.az; cam.el = v.el; cam.zoom = 1; }
       fit();
       return tl.total;
+    },
+    /** Première démonstration, en petits morceaux pour ne pas bloquer l'écran : la scène, puis les programmes de
+     *  la carte graphique (compilés à côté, `wait` ms au plus), puis le dessin. Rend faux si fermé entre-temps. */
+    async start(d, { wait = 1500, ...opts } = {}) {
+      const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+      held = true;
+      await pause(0);
+      if (disposed) return false;
+      api.setDemo(d, opts);
+      if (wait) {
+        await pause(0);
+        if (disposed) return false;
+        renderer.compile(scene, camera);
+        // Sans cette extension (WebView du S25), `isReady` répond toujours oui : on laisse alors un temps fixe.
+        const blind = !renderer.extensions.has("KHR_parallel_shader_compile");
+        const end = performance.now() + wait;
+        do {
+          await pause(blind ? 250 : 10);
+          if (disposed) return false;
+        } while (performance.now() < end && !renderer.info.programs.every((p) => p.isReady()));
+      }
+      held = false;
+      api.draw();
+      wake();
+      return true;
     },
     setPlaying(on) { if (on === playing) return; playing = on; wake(); },
     /** Dessine tout de suite, sans attendre la prochaine image. */

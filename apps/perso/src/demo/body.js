@@ -290,25 +290,37 @@ function skin(rig, prims, step) {
 }
 
 let cache = null;
-/** Toutes les pièces du mannequin, calculées une seule fois par ouverture de l'app. */
-export function buildBody() {
-  if (cache) return cache;
+/** La partie longue : tout ce qui se sculpte. Que des nombres et des noms, pour passer d'un fil à l'autre. */
+export function sculptParts() {
   const rig = createRig();
   applyPose(rig, BIND);
   const both = (list) => list.flatMap((x) => [place(rig, x, 1), place(rig, x, -1)]);
-  const body = skin(rig, [...CENTER.map((x) => place(rig, x, 1)), ...both(SIDE)], 0.011);
-  const head = skin(rig, HEAD.flatMap((x) => (x.both ? [place(rig, x, 1), place(rig, x, -1)] : [place(rig, x, 1)])), 0.0075);
+  const local = (list, step, clip) => sculpt(list.map((x) => place(null, x, 1)), step, clip);
+  const plain = ({ near: _, ...m }) => m; // `near` : une fonction, utile à la sculpture seulement
+  return {
+    body: plain(skin(rig, [...CENTER.map((x) => place(rig, x, 1)), ...both(SIDE)], 0.011)),
+    head: plain(skin(rig, HEAD.flatMap((x) => (x.both ? [place(rig, x, 1), place(rig, x, -1)] : [place(rig, x, 1)])), 0.0075)),
+    hands: Object.fromEntries(Object.entries(HANDS).map(([k, l]) => [k, plain(local(l, 0.0045))])),
+    shoe: plain(local(SHOE, 0.0075, -0.085)),
+  };
+}
+/** Tampons des tableaux, à transférer sans copie. */
+export const buffersOf = ({ body, head, hands, shoe }) =>
+  [body, head, ...Object.values(hands), shoe].flatMap((m) => Object.values(m).filter(ArrayBuffer.isView).map((a) => a.buffer));
+
+/** Complète le corps sculpté (squelette de repos, repères du short) et le garde en mémoire. */
+export function adoptBody(parts) {
+  if (cache) return cache;
+  const rig = createRig();
+  applyPose(rig, BIND);
   const { bones, update } = createBones(rig);
   update();
   const inverses = bones.map((b) => new Matrix4().copy(b.matrixWorld).invert());
-  const local = (list, step, clip) => {
-    const prims = list.map((x) => place(null, x, 1));
-    return sculpt(prims, step, clip);
-  };
-  const hands = Object.fromEntries(Object.entries(HANDS).map(([k, l]) => [k, local(l, 0.0045)]));
-  const shoe = local(SHOE, 0.0075, -0.085);
   const P = (n) => rig.j[n].getWorldPosition(new Vector3());
   const marks = { waist: P("pelvis").y + 0.055, hip: P("hipL"), leg: P("anL").sub(P("hipL")).normalize(), neck: P("neck").y };
-  cache = { body, head, hands, shoe, inverses, marks };
+  cache = { ...parts, inverses, marks };
   return cache;
 }
+export const bodyReady = () => !!cache;
+/** Toutes les pièces du mannequin, calculées une seule fois par ouverture de l'app. */
+export const buildBody = () => cache || adoptBody(sculptParts());

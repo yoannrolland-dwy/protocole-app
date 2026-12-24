@@ -10,6 +10,7 @@ import { DEMOS, hasDemo } from "../src/demo/demos.js";
 import { createRig, applyPose, snapshot, RADIUS, BAR, SAFETY_R, barLine } from "../src/demo/rig.js";
 import { MUSCLES } from "../src/demo/muscles.js";
 import { buildTimeline, poseAt, mirrorPose, mirrorDemo } from "../src/demo/timeline.js";
+import { sculptParts, buffersOf, adoptBody, buildBody, bodyReady, BONES } from "../src/demo/body.js";
 
 const rig = createRig();
 const eachVersion = (fn) => {
@@ -236,4 +237,19 @@ test("genou de Yoann : le squat ne dépasse pas 60°, et son arrêt est sur les 
   let hi = 0;
   along(DEMOS["Squat sur sécurités"], (s) => { hi = Math.max(hi, knee(s, "L"), knee(s, "R")); });
   assert.ok(hi > 55 && hi < 62, `squat jusqu'à ${hi.toFixed(1)}°`);
+});
+
+test("mannequin sculpté à part : les données passent d'un fil à l'autre sans perte", () => {
+  const parts = sculptParts();
+  const copy = structuredClone(parts); // ce que fait postMessage : échoue s'il reste une fonction
+  assert.deepEqual(copy, parts);
+  const buffers = buffersOf(parts);
+  assert.equal(new Set(buffers).size, buffers.length, "un tampon ne se transfère qu'une fois");
+  const sent = structuredClone(parts, { transfer: buffers });
+  assert.deepEqual(sent, copy);
+  assert.equal(bodyReady(), false);
+  const body = adoptBody(sent);
+  assert.equal(buildBody(), body, "le corps reçu sert ensuite partout, sans être resculpté");
+  assert.equal(body.inverses.length, BONES.length);
+  assert.ok(body.inverses[0].isMatrix4 && body.marks.hip.isVector3);
 });
