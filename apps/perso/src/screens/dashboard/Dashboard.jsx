@@ -66,8 +66,12 @@ function Plan({ type, training, hsrWeek, painLog, knee, basketSchedule, dark }) 
     [type, training, hsrWeek, painLog, knee, basketSchedule]);
   const out = adaptation?.retires ?? [];
   if (!exos.length && !out.length) return null;
+  // Soins de fin de séance : nommés sur leur propre ligne, sinon ils se perdent dans « et N autres ».
+  // En Mobilité ils ouvrent la séance : ils restent dans la liste.
+  const care = exos[0]?.soin ? [] : exos.filter((e) => e.soin);
+  const main = care.length ? exos.filter((e) => !e.soin) : exos;
   const room = Math.max(3, PLAN_MAX - out.length);
-  const shown = exos.slice(0, exos.length > room + 1 ? room : exos.length);
+  const shown = main.slice(0, main.length > room + 1 ? room : main.length);
   return (
     <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 6, fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>
       {out.map((r) => <li key={r.nom} style={{ color: T.c.muted }}><s>{r.nom}</s><span style={{ fontSize: 13, fontWeight: 500 }}> · retiré</span></li>)}
@@ -77,7 +81,8 @@ function Plan({ type, training, hsrWeek, painLog, knee, basketSchedule, dark }) 
             : e.opt ? <span style={{ fontSize: 13, fontWeight: 500, color: dark ? T.c.muted : "inherit" }}> · en option</span> : null}
         </li>
       ))}
-      {exos.length > shown.length && <li style={{ fontWeight: 500, color: dark ? T.c.text2 : "inherit" }}>et {exos.length - shown.length} autres</li>}
+      {main.length > shown.length && <li style={{ fontWeight: 500, color: dark ? T.c.text2 : "inherit" }}>et {main.length - shown.length} autres</li>}
+      {care.length > 0 && <li style={{ fontSize: 14, fontWeight: 500, color: dark ? T.c.text2 : "inherit" }}><b style={{ color: dark ? T.c.warn : "inherit" }}>Soins</b> : {care.map((e) => e.nom).join(", ")}</li>}
     </ul>
   );
 }
