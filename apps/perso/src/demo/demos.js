@@ -77,6 +77,18 @@ const PRESS_BASE = { root: [-55, 0, 0], neck: [14, 0, 0], ...both("hand", [0.31,
 const pressPose = (foot) => ({ ...PRESS_BASE, ...both("foot", foot), ...both("kneePole", [0.15, 1, 0.3]), sole: -135 });
 const CALF_PRESS = { ...PRESS_BASE, ...LR("hip", [84, 3, 0]), ...LR("knee", 8) };
 
+// Curl marteau : bras pendants, puis coudes pliés à 120°.
+const CURL_LOW = stand(0.975, 0, 0, { ...LR("sh", [0, 13, 0]), ...LR("el", 6), ...LR("grip", [0, 0, 1]) });
+const CURL_HIGH = stand(0.975, 0, 0, { ...LR("sh", [2, 13, 0]), ...LR("el", 120), ...LR("grip", [0, 0.72, -0.7]) });
+/** Debout sur la jambe gauche, tendue : l'appui sur l'avant-pied en `h` (haut de la cale), talon levé de
+ *  `tip` degrés (négatif : sous la cale). Le bassin se place au-dessus de l'appui. */
+const oneLeg = (tip, h, pitch, extra = {}) => {
+  const c = Math.cos(rad(tip)), s = Math.sin(rad(tip)), X = 0.035, Z = 0;
+  const ay = h + 0.085 * c + 0.105 * s, az = Z + 0.085 * s - 0.105 * c + 0.105, hz = Z + (h ? 0.085 : 0.045);
+  const y = ay + Math.sqrt(0.8495 ** 2 - (0.095 - X) ** 2 - (hz - az) ** 2) + 0.04 * Math.cos(rad(pitch));
+  return { pos: [0, y, hz + 0.04 * Math.sin(rad(pitch))], root: [pitch, 0, 0], footL: [X, h + 0.085, Z], yawL: 4, tipL: tip, kneePoleL: [0.05, 0, 1], ...extra };
+};
+
 export const DEMOS = {
   // Repères (fiche mobilité, § 1) : bras verticaux et tendus, bassin au-dessus des genoux ; le dos seul bouge.
   "Chat-vache": {
@@ -318,6 +330,43 @@ export const DEMOS = {
     };
   })(),
 
+  // Repères (23/12/2026, docs/demos-3d, § 18) : bras et jambe opposés dans l'axe du dos, à l'horizontale, tenue
+  // de 3 s, puis l'autre diagonale ; bassin et dos immobiles (bassin posé à la main, jamais recalé).
+  "Bird dog": (() => {
+    const four = quad(83, 90, { pos: [0, 0.49, 0.04], spine: [-2, 0, 0], chest: [4, 0, 0], neck: [-6, 0, 0] });
+    const out = { ...four, handL: [0.19, 0.57, 1.086], palmL: [0, 0.05, 1], palmNL: [-1, 0, 0], elbowL: [0.4, -1, 0], hipR: [-6, 0, 0], kneeR: 2, ankleR: -8, neck: [-10, 0, 0] };
+    const back = { ...four, palmNL: [0, -1, 0], palmNR: [0, -1, 0] };
+    return {
+      view: { az: 66, el: 12 }, muscles: { main: ["lombaires", "fessiers"], second: ["abdos", "obliques", "deltAnt", "ischios"] }, props: { mat: true },
+      frames: [
+        { d: 1.8, hold: 0.5, cue: "À quatre pattes, mains sous les épaules, genoux sous les hanches, dos plat", pose: back },
+        { d: 1.8, hold: 3, cue: "Tendre un bras devant et la jambe opposée derrière, tenir 3 secondes, le bassin ne tourne pas", pose: { ...back, ...out } },
+        { d: 1.8, hold: 0.5, cue: "Revenir sans se laisser tomber", pose: back },
+        { d: 1.8, hold: 3, cue: "Changer de côté : l'autre bras, l'autre jambe, le dos ne bouge pas", pose: mirrorPose({ ...back, ...out }) },
+      ],
+      sentir: "Le bas du dos et le fessier de la jambe tendue, qui empêchent le bassin de tourner.",
+      eviter: "Cambrer ou lever la jambe plus haut que le dos.",
+    };
+  })(),
+
+  // Repères (§ 19) : coude juste sous l'épaule, corps droit de la tête aux pieds (roulis calculé pour que
+  // l'avant-bras et le bord du pied touchent le sol), pieds l'un sur l'autre.
+  "Gainage latéral": (() => {
+    const base = { elL: 90, hipR: [0, -10, 0], ...LR("ankle", 5), shR: [-4, 10, 0], elR: 8, gripL: [0, 1, 0] };
+    const up = { ...base, root: [0, 0, -74.5], shL: [0, 74.5, 0], neck: [0, 0, 2] };
+    return {
+      view: { az: 22, el: 12 }, muscles: { main: ["obliquesL", "moyenFessierL"], second: ["abdos", "lombaires", "deltLatL"] },
+      pin: { p: "elL", z: 0, x: 0.5 }, touch: ["elL"], sides: true, side: "L", props: { mat: { across: true } },
+      frames: [
+        { d: 1.6, hold: 0.6, cue: "Sur le côté, avant-bras au sol, coude sous l'épaule, pieds l'un sur l'autre",
+          pose: { ...base, root: [0, 0, -84.5], spine: [0, 0, 24], chest: [0, 0, 14.4], shL: [0, 46.1, 0], shR: [-6, 34, 0], elR: 20, neck: [0, 0, -10], hipL: [20, 0, 0], hipR: [20, -10, 0], ...LR("knee", 40) } },
+        { d: 1.6, hold: 4, cue: "Monter le bassin : une ligne droite de la tête aux pieds, et respirer", pose: up },
+      ],
+      sentir: "Le côté de la taille et de la hanche, près du sol.",
+      eviter: "Laisser le bassin descendre ou l'épaule remonter vers l'oreille. Trop dur : genoux pliés au sol.",
+    };
+  })(),
+
   "Core — Planche": (() => {
     const base = { ...LR("el", 90), neck: [-8, 0, 0], ...LR("ankle", 22), toes: 1, ...LR("grip", [0, 1, 0]) };
     return {
@@ -338,7 +387,7 @@ export const DEMOS = {
   // au-dessus des épaules, haltères qui ne se touchent pas. Positions des mains calculées.
   "Développé couché haltères": (() => {
     const base = { root: [-90, 0, 0], neck: [4, 0, 0], ...both("foot", [0.3, 0.085, 0.4]), ...LR("yaw", 15), ...both("kneePole", [0.4, 1, 0.3]), ...both("elbow", [0.23, -0.07, 0.16]), ...PRONE, ...LR("scap", [-0.005, -0.015]) };
-    const top = { ...base, ...both("hand", [0.17, 1.135, -0.455]) };
+    const top = { ...base, ...both("hand", [0.205, 1.135, -0.455]) };
     const low = { ...base, ...both("hand", [0.41, 0.82, -0.314]) };
     return {
       view: { az: 52, el: 20 }, muscles: { main: ["pecs"], second: ["deltAnt", "triceps"] },
@@ -359,7 +408,7 @@ export const DEMOS = {
   // plat, trajectoire verticale au-dessus du haut de la poitrine.
   "Développé incliné haltères": (() => {
     const base = { root: [-60, 0, 0], neck: [10, 0, 0], ...SEATED_FEET, ...both("elbow", [0.22, -0.13, 0.13]), ...PRONE, ...LR("scap", [-0.005, -0.015]) };
-    const top = { ...base, ...both("hand", [0.17, 1.374, -0.41]) };
+    const top = { ...base, ...both("hand", [0.205, 1.374, -0.41]) };
     const low = { ...base, ...both("hand", [0.41, 0.97, -0.296]) };
     return {
       view: { az: 62, el: 14 }, muscles: { main: ["pecsHaut", "pecs"], second: ["deltAnt", "triceps"] },
@@ -380,7 +429,7 @@ export const DEMOS = {
   "Développé militaire haltères": (() => {
     const base = { root: [-12, 0, 0], neck: [6, 0, 0], ...SEATED_FEET, ...both("elbow", [0.24, -0.06, 0.14]), ...PRONE };
     const low = { ...base, ...both("hand", [0.432, 1.275, 0.04]) };
-    const top = { ...base, ...both("hand", [0.16, 1.648, -0.05]) };
+    const top = { ...base, ...both("hand", [0.2, 1.648, -0.05]) };
     return {
       view: { az: 28, el: 8 }, muscles: { main: ["deltAnt", "deltLat"], second: ["triceps", "trapezes"] },
       rest: SEATED, pin: { p: "pelvis", z: 0 }, touch: FEET4, props: { dumbbells: true, bench: { back: 78 } },
@@ -413,20 +462,44 @@ export const DEMOS = {
     };
   })(),
 
-  // Repères (ACE) : coude de ~0 à 130-140° de flexion, bras vertical collé au flanc et immobile,
+  // Repères (ACE) : coude de ~0 à 130-140° de flexion (montré jusqu'à 120° : au-delà, l'haltère entrerait
+  // dans l'épaule du mannequin, très musclé), bras vertical collé au flanc et immobile,
   // prise neutre (celle à privilégier pour le tendon distal du biceps).
   "Curl marteau (prise neutre)": (() => {
-    const low = stand(0.975, 0, 0, { ...LR("sh", [0, 9, 0]), ...LR("el", 6), ...LR("grip", [0, 0, 1]) });
-    const high = stand(0.975, 0, 0, { ...LR("sh", [2, 9, 0]), ...LR("el", 132), ...LR("grip", [0, 0.72, -0.7]) });
-    return {
+        return {
       view: { az: 48, el: 8 }, muscles: { main: ["biceps", "avantBras"], second: [] }, touch: FEET4, props: { dumbbells: true },
       frames: [
-        { d: 1.2, hold: 0.3, cue: "Debout, bras le long du corps, pouces vers l'avant", pose: low },
-        { d: 1.2, hold: 0.5, cue: "Plier les coudes, pouces vers le haut ; le bras ne bouge pas", pose: high },
-        { d: 2, hold: 0.2, cue: "Redescendre en freinant jusqu'aux bras presque tendus", pose: low },
+        { d: 1.2, hold: 0.3, cue: "Debout, bras le long du corps, pouces vers l'avant", pose: CURL_LOW },
+        { d: 1.2, hold: 0.5, cue: "Plier les coudes, pouces vers le haut ; le bras ne bouge pas", pose: CURL_HIGH },
+        { d: 2, hold: 0.2, cue: "Redescendre en freinant jusqu'aux bras presque tendus", pose: CURL_LOW },
       ],
       sentir: "L'avant du bras et le dessus de l'avant-bras.",
       eviter: "Balancer le buste ou avancer les coudes pour lever plus lourd.",
+    };
+  })(),
+
+  // Repères (fiche haltères, § 10) : assis, avant-bras posés sur les cuisses, poignets juste au-delà des
+  // genoux ; seul le poignet bouge (~±45°). Haltères légers. Hors séances depuis le 13/11/2026 (douleurs).
+  ...(() => {
+    const base = { root: [42, 0, 0], neck: [-22, 0, 0], ...both("foot", [0.22, 0.085, 0.45]), ...LR("yaw", 8), ...both("kneePole", [0.2, 1, 0.5]),
+      ...both("hand", [0.225, 0.61, 0.505]), ...both("elbow", [0.1, -0.6, -1]), fist: 1 };
+    // Main pliée de `deg` au-dessus (ou au-dessous) de l'avant-bras ; `up` : 1 paume au ciel, -1 paume au sol.
+    const wrist = (deg, up) => ({ ...base, ...LR("palm", [0, Math.sin(rad(deg - 7)), Math.cos(rad(deg - 7))]), ...LR("palmN", [0, up * Math.cos(rad(deg - 7)), -up * Math.sin(rad(deg - 7))]) });
+    const curl = (up, frames, sentir) => ({
+      view: { az: 58, el: 14 }, muscles: { main: ["avantBras"], second: [] },
+      rest: SEATED, pin: { p: "pelvis", z: 0 }, touch: FEET4, props: { dumbbells: "legers", bench: { back: 0 } },
+      frames: frames.map(([deg, d, hold, cue]) => ({ d, hold, cue, pose: wrist(deg, up) })),
+      sentir, eviter: "Décoller les avant-bras des cuisses ou prendre lourd. Stop si le poignet fait mal.",
+    });
+    return {
+      "Curl poignets pronation": curl(-1, [
+        [-42, 1.8, 0.4, "Avant-bras posés sur les cuisses, paumes vers le sol, laisser descendre les mains"],
+        [40, 1.4, 0.7, "Relever le dos des mains vers le plafond, seuls les poignets bougent"],
+      ], "Le dessus de l'avant-bras."),
+      "Curl poignets supination": curl(1, [
+        [-45, 1.8, 0.4, "Avant-bras posés sur les cuisses, paumes vers le plafond, laisser descendre les mains"],
+        [45, 1.4, 0.7, "Enrouler les poignets vers le haut, les avant-bras restent posés"],
+      ], "Le dessous de l'avant-bras."),
     };
   })(),
 
@@ -481,6 +554,102 @@ export const DEMOS = {
       eviter: "Plier les genoux pour aider ou rebondir en bas.",
     };
   })(),
+
+  // Repères (§ 20) : talons à mi-hauteur (~22° sur les ~45° possibles), genoux tendus, tenue ; les mains au
+  // mur, pour l'équilibre seulement.
+  "Iso mollets debout": (() => {
+    const F = { ...both("foot", [0.1, 0.085, 0]), ...LR("yaw", 3), ...both("hand", [0.24, 1.3, 0.365]), ...both("palm", [0, 1, 0]), ...LR("palmN", [0, 0, 1]), ...both("elbow", [0.5, -1, -0.2]) };
+    return {
+      view: { az: 112, el: 8 }, muscles: { main: ["mollets"], second: [] }, touch: ["toeL", "toeR"], props: { wall: { z: 0.4, side: "front" } },
+      frames: [
+        { d: 1.6, hold: 0.8, cue: "Debout, genoux tendus, les mains au mur juste pour l'équilibre", pose: { ...F, pos: [0, 0.973, 0], root: [2, 0, 0] } },
+        { d: 1.6, hold: 5, cue: "Monter les talons à mi-hauteur et tenir sans bouger, genoux tendus", pose: { ...F, pos: [0, 1.006, 0.045], root: [2, 0, 0], ...LR("tip", 22) } },
+      ],
+      sentir: "Une tension forte et régulière dans les mollets, sans douleur vive au tendon.",
+      eviter: "Plier les genoux, rebondir, ou s'appuyer sur le mur.",
+    };
+  })(),
+
+  // Soins (24/12/2026, demandés par Yoann ; consignes de docs/douleurs/, repères dans docs/demos-3d, § 21).
+  "Mollets debout sur une jambe": (() => {
+    const base = { hipR: [14, 0, 0], kneeR: 58, ankleR: -10, handR: [-0.2, 1.42, 0.505], palmR: [0, 1, 0], palmNR: [0, 0, 1], elbowR: [-0.5, -1, -0.2], shL: [0, 9, 0], elL: 10 };
+    return {
+      view: { az: 118, el: 6 }, muscles: { main: ["molletsL"], second: [] }, sides: true, side: "L",
+      props: { step: { z: 0.14, d: 0.2, h: 0.1, w: 0.7 }, wall: { z: 0.54, side: "front" } },
+      frames: [
+        { d: 3, hold: 0.5, cue: "Descendre en 3 secondes, talon sous la marche, sans rebond", pose: oneLeg(-18, 0.1, 2, base) },
+        { d: 3, hold: 0.5, cue: "Monter en 3 secondes sur la pointe du pied, genou tendu, une main sur l'appui", pose: oneLeg(32, 0.1, 2, base) },
+      ],
+      sentir: "Le mollet de la jambe d'appui, étiré en bas, serré en haut.",
+      eviter: "Plier le genou, rebondir en bas ou tirer sur l'appui.",
+    };
+  })(),
+
+  "Mollets assis (machine)": (() => {
+    const at = (tip, hy) => ({ root: [4, 0, 0], ...both("foot", [0.11, 0.205, 0.42]), ...LR("yaw", 3), ...LR("tip", tip), ...both("kneePole", [0.02, 1, 0.3]), ...both("hand", [0.15, hy, 0.47]), ...both("elbow", [0.5, -1, -0.4]), ...PRONE });
+    return {
+      view: { az: 62, el: 10 }, muscles: { main: ["mollets"], second: [] }, rest: { points: ["pelvis"], y: 0.52 }, pin: { p: "pelvis", z: 0 },
+      props: { station: "molletsAssis" },
+      frames: [
+        { d: 3, hold: 0.5, cue: "Descendre en 3 secondes, talons sous la cale, sans rebond", pose: at(-16, 0.8) },
+        { d: 3, hold: 0.5, cue: "Monter les talons en 3 secondes, genoux sous le boudin", pose: at(26, 0.86) },
+      ],
+      sentir: "Le bas du mollet, plus profond que genou tendu.",
+      eviter: "Rebondir en bas ou tirer sur les poignées.",
+    };
+  })(),
+
+  // Jambes fixes à 45° ; tout le mouvement est à la hanche (de 0 à 65°), dos droit, sans dépasser la ligne.
+  "Extension au banc à lombaires": (() => {
+    const at = (flex) => { const p = 45 + flex; return { pos: [0, 0.86 + 0.04 * Math.cos(rad(p)), 0.04 * Math.sin(rad(p))], root: [p, 0, 0], ...LR("hip", [flex, 2, 0]), ...LR("knee", 2), ...LR("ankle", 0),
+      handFrame: "chest", handL: [-0.09, 0.09, 0.165], handR: [0.09, 0.05, 0.2], ...both("elbow", [1, -0.6 * Math.cos(rad(p)) - 0.46 * Math.sin(rad(p)), -0.6 * Math.sin(rad(p)) + 0.46 * Math.cos(rad(p))]) }; };
+    return {
+      view: { az: 74, el: 8 }, muscles: { main: ["lombaires", "fessiers"], second: ["ischios"] }, props: { station: "lombaires" },
+      frames: [
+        { d: 2, hold: 0.6, cue: "Pieds bloqués, bassin sur le coussin, corps aligné, bras croisés sur la poitrine", pose: at(0) },
+        { d: 2.4, hold: 0.4, cue: "Descendre le buste en pliant aux hanches, dos droit", pose: at(65) },
+        { d: 2, hold: 0.6, cue: "Remonter jusqu'à l'alignement avec les jambes, sans cambrer", pose: at(0) },
+      ], cut: true,
+      sentir: "Le bas du dos, les fessiers et l'arrière des cuisses.",
+      eviter: "Monter plus haut que la ligne des jambes ou arrondir le dos.",
+    };
+  })(),
+
+  "Repos jambes sur un banc": (() => {
+    const at = (c) => ({ root: [-90, 0, 0], chest: [c, 0, 0], neck: [5, 0, 0], ...LR("hip", [90, 3, 0]), ...LR("knee", 90), ...LR("ankle", -8), ...ARMS_FLOOR });
+    return {
+      view: { az: 70, el: 16 }, muscles: { main: ["lombaires"], second: [] }, pin: { p: "pelvis", z: 0 }, touch: ["pelvis"], props: { mat: true, cross: { z: 0.31, d: 0.3, w: 1.1, h: 0.465 } },
+      frames: [
+        { d: 4, hold: 0.5, cue: "Sur le dos, mollets posés sur le banc, hanches et genoux à 90°, inspirer lentement", pose: at(0) },
+        { d: 4, hold: 0.5, cue: "Expirer longtemps, laisser le bas du dos se poser, sans rien forcer", pose: at(2.5) },
+      ],
+      sentir: "Le bas du dos qui se relâche contre le sol.",
+      eviter: "Pousser avec les jambes ou retenir sa respiration.",
+    };
+  })(),
+
+  "Équilibre sur une jambe": (() => {
+    const base = { ...LR("sh", [6, 16, 0]), ...LR("el", 22) };
+    return {
+      view: { az: 40, el: 8 }, muscles: { main: ["moyenFessierL"], second: ["molletsL", "tibialL", "fessiersL"] }, touch: ["toeL", "heelL"], sides: true, side: "L", props: { post: { z: 0.62 } },
+      frames: [
+        { d: 1.6, hold: 0.5, cue: "Debout, un appui à portée de main, passer le poids sur un pied", pose: oneLeg(0, 0, 1, { ...base, hipR: [20, 0, 0], kneeR: 46, ankleR: 6 }) },
+        { d: 1.6, hold: 5, cue: "Lever un peu l'autre genou et tenir, bassin droit, regard devant", pose: oneLeg(0, 0, 1, { ...base, hipR: [42, 0, 0], kneeR: 66, ankleR: -4 }) },
+      ],
+      sentir: "Le côté de la hanche d'appui et le pied qui corrige sans arrêt.",
+      eviter: "Laisser le bassin tomber du côté levé ou le genou rentrer.",
+    };
+  })(),
+
+  "Curl marteau, descente lente": {
+    view: { az: 48, el: 8 }, muscles: { main: ["biceps", "avantBras"], second: [] }, touch: FEET4, props: { dumbbells: true },
+    frames: [
+      { d: 3, hold: 0.4, cue: "Descendre en 3 secondes, en freinant jusqu'en bas, coudes contre le corps", pose: CURL_LOW },
+      { d: 1.2, hold: 0.4, cue: "Monter normalement, pouces vers le haut, le bras ne bouge pas", pose: CURL_HIGH },
+    ],
+    sentir: "L'avant du bras et le dessus de l'avant-bras qui freinent la descente.",
+    eviter: "Lâcher la descente ou balancer le buste. Stop si le coude dépasse 5/10.",
+  },
 
   // Repères : genou à ~15-18°, fixe ; bras tendus, la barre reste contre les cuisses puis au-dessus du
   // milieu du pied ; buste penché de ~70°.

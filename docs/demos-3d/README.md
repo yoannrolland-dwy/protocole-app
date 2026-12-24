@@ -32,3 +32,24 @@ changer la technique standard.
 - Développés : haltères sur banc réglable (à plat, incliné, droit) ; poulie et disque sur machine
   assise (réponse de Yoann, 23/12/2026).
 - `apps/perso/test/demo.test.mjs` mesure les articulations sur tout le trajet (coude, genou, cheville).
+
+## Ajouts du 24/12/2026 (demandes de Yoann)
+
+- **Corps « massif »** (choisi par Yoann sur planche) : épaules, dos et bras plus gros, taille fine, petite tête sans
+  visage. Le squelette et les longueurs n'ont pas changé, donc les gestes non plus.
+- **Haltères** : 35 cm de long, têtes de 17,5 cm ; deux disques de 45 cm de chaque côté de la barre. Le curl marteau
+  s'arrête à 120° de flexion : plus haut, l'haltère entrerait dans l'épaule de ce mannequin.
+- **Tous les exercices ont leur démonstration** (test dans `demo.test.mjs`). Les curls poignets restent hors séances et
+  gardent leur mise en garde ; leurs haltères sont plus petits.
+- **Animation dans la séance** (`DemoLive.jsx`) : elle démarre seule sur l'exercice affiché, à 30 images par seconde.
+  Une seule scène vit à la fois. Elle s'arrête pendant le repos, sous une feuille ouverte, écran éteint ou appli en
+  arrière-plan ; elle est libérée quand le lecteur plein écran s'ouvre. Si Android demande de réduire les
+  animations, ou si le dessin échoue, l'image fixe reste.
+
+### Mesurer sur le téléphone (à faire avec l'accord de Yoann)
+
+1. Fluidité : séance ouverte sur le S25 branché, appeler `window.demo3dStats()` dans la page. `parSeconde` doit
+   approcher 30, `lentes` (plus de 50 ms entre deux images) rester près de 0, `dessinMs` rester sous 10.
+2. Batterie : câble débranché, même luminosité, 20 minutes sur un exercice avec l'animation, puis 20 minutes avec
+   les animations réduites dans les réglages d'Android. Vérifier d'abord que l'image reste bien fixe (pas encore vu sur
+   le S25). Comparer la baisse de charge (`adb shell dumpsys batterystats` avant et après).

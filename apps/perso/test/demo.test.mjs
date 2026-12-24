@@ -22,15 +22,16 @@ const lowest = (s) => Math.min(...Object.entries(s).map(([n, p]) => p[1] - RADIU
 const beyondWall = (s, w) => Math.max(...Object.entries(s).map(([n, p]) => (w.side === "back" ? w.z - (p[2] - RADIUS[n]) : p[2] + RADIUS[n] - w.z)));
 
 test("chaque exercice de la séance Mobilité a sa démonstration, et chaque démonstration est un exercice de l'app", () => {
-  // Ajoutés le 23/12/2026 (prévention du dos) : démonstration à dessiner. À retirer d'ici ensuite.
-  const aDessiner = new Set(["Bird dog", "Gainage latéral"]);
-  for (const e of TEMPLATES["Mobilité"].exos) if (!aDessiner.has(e.n)) assert.ok(hasDemo(e.n), `pas de démonstration : ${e.n}`);
+  for (const e of TEMPLATES["Mobilité"].exos) assert.ok(hasDemo(e.n), `pas de démonstration : ${e.n}`);
   // Le catalogue « Ajouter un exercice » laisse de côté l'échauffement Basket : ses noms viennent du gabarit.
   const noms = new Set([...EXERCISE_CATALOG.map((c) => c.ex.n), ...TEMPLATES.Basket.exos.map((e) => e.n)]);
   for (const e of TEMPLATES.Basket.exos) assert.ok(hasDemo(e.n), `pas de démonstration : ${e.n}`);
-  for (const nom of Object.keys(DEMOS)) assert.ok(noms.has(nom), `démonstration sans exercice : ${nom}`);
-  // Étape 2 : haltères, barre et bancs. Le hip thrust et le rowing (machines) viendront à l'étape 3 ;
-  // les curls poignets restent sans démonstration (retirés des séances : douleurs aux poignets).
+  // Soins dessinés avant que la session Douleurs les ajoute au cœur (24/12/2026). À retirer d'ici ensuite.
+  const aVenir = new Set(["Mollets debout sur une jambe", "Mollets assis (machine)", "Extension au banc à lombaires",
+    "Repos jambes sur un banc", "Équilibre sur une jambe", "Curl marteau, descente lente"]);
+  for (const nom of Object.keys(DEMOS)) assert.ok(noms.has(nom) || aVenir.has(nom), `démonstration sans exercice : ${nom}`);
+  // Depuis le 24/12/2026 (demande de Yoann), tout exercice que l'app propose a sa démonstration.
+  for (const nom of noms) assert.ok(hasDemo(nom), `pas de démonstration : ${nom}`);
   for (const nom of ["Développé couché haltères", "Développé incliné haltères", "Développé militaire haltères",
     "Élévations latérales haltères", "Curl marteau (prise neutre)", "Oiseau haltères",
     "Squat sur sécurités", "Mollets debout à la barre", "Soulevé de terre roumain"]) assert.ok(hasDemo(nom), `pas de démonstration : ${nom}`);
@@ -41,9 +42,6 @@ test("chaque exercice de la séance Mobilité a sa démonstration, et chaque dé
     "Presse à cuisses", "Presse à cuisses (HSR)", "Mollets à la presse", "Développé couché (disque)", "Leg extension unilatérale (poulie)",
     "Machine à abducteurs (poulie)", "Machine à abducteurs (disque)", "Rowing machine à disques",
     "Dips assis machine (poulie)", "Dips assis machine (disque)", "Hip thrust (poulie)", "Hip thrust (disque)"]) assert.ok(hasDemo(nom), `pas de démonstration : ${nom}`);
-  // Restent sans démonstration : les curls poignets (retirés des séances, douleurs aux poignets). Le rowing machine à
-  // disques a la sienne depuis le 27/11/2026 (machine à plastron, choisie par Yoann).
-  for (const nom of ["Curl poignets pronation", "Curl poignets supination"]) assert.equal(hasDemo(nom), false, nom);
 });
 
 test("barre : les disques ne touchent jamais le sol ; au squat, la barre se pose sur les sécurités sans passer dessous", () => {

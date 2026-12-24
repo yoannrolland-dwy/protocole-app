@@ -6,7 +6,7 @@ const isNum = (v) => typeof v === "number";
 
 /** Mélange deux poses. Une clé absente d'un côté vaut 0 (angles), sauf les cibles et les
  *  directions, reprises telles quelles de l'autre pose. */
-const TARGET_KEY = /^(pos|hand[LR]|foot[LR]|elbow[LR]|kneePole[LR]|grip[LR]|palm[LR]|palmN[LR]|handFrame|frame[LR]|bend|toes|cup|ball)$/;
+const TARGET_KEY = /^(pos|hand[LR]|foot[LR]|elbow[LR]|kneePole[LR]|grip[LR]|palm[LR]|palmN[LR]|handFrame|frame[LR]|bend|toes|cup|fist|ball)$/;
 export function lerpPose(a, b, k) {
   const out = {};
   for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {

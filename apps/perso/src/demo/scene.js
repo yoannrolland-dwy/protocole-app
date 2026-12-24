@@ -1,6 +1,6 @@
 // Dessin des démonstrations 3D (13/11/2026, refait le 23/12/2026) : le mannequin, son matériel, la
-// lumière, la caméra. Chargé seulement à l'ouverture d'une démonstration (import dynamique depuis
-// DemoViewer.jsx), pour que three.js ne pèse pas sur le démarrage de l'app.
+// lumière, la caméra. Chargé à la première démonstration montrée (import dynamique depuis
+// DemoLive.jsx et DemoViewer.jsx), pour que three.js ne pèse pas sur le démarrage de l'app.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, HemisphereLight, DirectionalLight, Mesh, SkinnedMesh, Skeleton,
   MeshStandardMaterial, MeshBasicMaterial, ShadowMaterial, PlaneGeometry, CanvasTexture, SRGBColorSpace,
@@ -30,10 +30,10 @@ function bodyMaterial(marks) {
   };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
-    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aPaint; varying vec2 vPaint; varying vec3 vCast;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPaint = aPaint; vCast = position;");
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 aPaint; attribute float aRelief; varying float vRelief; varying vec2 vPaint; varying vec3 vCast;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvPaint = aPaint; vRelief = aRelief; vCast = position;");
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec2 vPaint; varying vec3 vCast;
+      varying vec2 vPaint; varying float vRelief; varying vec3 vCast;
       uniform vec3 uShorts, uHair, uSecond, uMain, uHip, uLeg; uniform float uWaist;`)
       .replace("#include <color_fragment>", `#include <color_fragment>
       vec3 q = vec3(abs(vCast.x), vCast.yz);
@@ -43,7 +43,8 @@ function bodyMaterial(marks) {
       diffuseColor.rgb = mix(diffuseColor.rgb, uShorts * (1.0 - 0.3 * hem), cloth);
       diffuseColor.rgb = mix(diffuseColor.rgb, uHair, smoothstep(0.45, 0.55, vPaint.y));
       float second = smoothstep(0.2, 0.34, vPaint.x), main = smoothstep(0.62, 0.78, vPaint.x);
-      diffuseColor.rgb = mix(mix(diffuseColor.rgb, uSecond, second), uMain, main);`)
+      diffuseColor.rgb = mix(mix(diffuseColor.rgb, uSecond, second), uMain, main);
+      diffuseColor.rgb *= 1.0 + 0.5 * min(vRelief, 0.0) + 0.12 * max(vRelief, 0.0);`)
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += uMain * main * 0.1;");
   };
   return m;
@@ -72,6 +73,7 @@ function createMannequin(rig, scene) {
     g.setAttribute("skinIndex", new BufferAttribute(p.skinIndex, 4));
     g.setAttribute("skinWeight", new BufferAttribute(p.skinWeight, 4));
     g.setAttribute("aPaint", new BufferAttribute(new Float32Array(p.count * 2), 2));
+    g.setAttribute("aRelief", new BufferAttribute(p.relief, 1));
     const m = add(new SkinnedMesh(g, mat));
     m.bind(skeleton, new Matrix4());
     return { m, p };
@@ -166,8 +168,9 @@ function framePoints(rig, demo, tl) {
   return { pts, center: lo.clone().add(hi).multiplyScalar(0.5), size: hi.clone().sub(lo) };
 }
 
-/** `clear` : fond transparent, sans sol (images fixes du corps, scripts/demo-images.mjs). */
-export function createDemoScene(canvas, { onTick, clear = false } = {}) {
+/** `clear` : fond transparent, sans sol (images fixes du corps, scripts/demo-images.mjs). `maxFps` : images
+ *  par seconde au plus (animation dans la séance). `top` : bande gardée libre en haut, en pixels. */
+export function createDemoScene(canvas, { onTick, clear = false, maxFps = 0, top = 0 } = {}) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: clear });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
@@ -193,6 +196,7 @@ export function createDemoScene(canvas, { onTick, clear = false } = {}) {
 
   let demo = null, tl = null, t = 0, playing = true, speed = 1, raf = 0, last = 0, dirty = true, disposed = false;
   let gear = null, lastTick = 0, box = null, pose = {};
+  const stats = { images: 0, dessinMs: 0, pireMs: 0, lentes: 0, dureeS: 0 }; // mesure (`stats()`), docs/demos-3d
   const cam = { az: 90, el: 8, zoom: 1, base: 4, target: new Vector3(0, 0.8, 0) };
   const dirOf = (az, el, out = new Vector3()) => { const a = MathUtils.degToRad(az), e = MathUtils.degToRad(el); return out.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)); };
 
@@ -202,7 +206,7 @@ export function createDemoScene(canvas, { onTick, clear = false } = {}) {
     fill.position.copy(cam.target).addScaledVector(dirOf(cam.az - 40, 20), 5); fill.target.position.copy(cam.target);
     rim.position.copy(cam.target).addScaledVector(dirOf(cam.az + 150, 35), 5); rim.target.position.copy(cam.target);
     fadeGear();
-    dirty = true;
+    wake();
   }
 
   /** Efface un montant ou un disque qui masque le corps. */
@@ -258,16 +262,27 @@ export function createDemoScene(canvas, { onTick, clear = false } = {}) {
     return cur;
   }
 
+  /** Demande une image. La boucle ne tourne que pendant la lecture : en pause, plus aucun calcul. */
+  function wake() {
+    dirty = true;
+    if (!raf && !disposed) { last = 0; raf = requestAnimationFrame(frame); }
+  }
+
   function frame(now) {
-    if (disposed) return;
-    raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.1, (now - last) / 1000 || 0);
+    raf = 0;
+    if (disposed || !demo) return;
+    if (playing) raf = requestAnimationFrame(frame);
+    if (maxFps && last && now - last < 1000 / maxFps - 4) { if (!raf) raf = requestAnimationFrame(frame); return; }
+    const gap = last ? (now - last) / 1000 : 0;
     last = now;
-    if (playing && demo) { t = (t + dt * speed) % tl.total; dirty = true; }
-    if (!dirty || !demo) return;
+    if (playing) { t = (t + Math.min(0.1, gap) * speed) % tl.total; dirty = true; }
+    if (!dirty) return;
     dirty = false;
-    const cur = applyAt(t);
+    const t0 = performance.now(), cur = applyAt(t);
     renderer.render(scene, camera);
+    const ms = performance.now() - t0;
+    stats.images++; stats.dessinMs += ms; stats.pireMs = Math.max(stats.pireMs, ms); stats.dureeS += gap;
+    if (gap > 0.05) stats.lentes++; // plus de 50 ms depuis l'image d'avant : un à-coup visible
     if (onTick && (now - lastTick > 90 || !playing)) { lastTick = now; onTick({ t, total: tl.total, cue: cur.cue }); }
   }
 
@@ -303,18 +318,20 @@ export function createDemoScene(canvas, { onTick, clear = false } = {}) {
   function resize() {
     const w = canvas.clientWidth || 300, h = canvas.clientHeight || 300;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    const pad = Math.min(top, h * 0.2);
+    camera.aspect = w / (h - pad);
+    if (pad) camera.setViewOffset(w, h - pad, 0, -pad, w, h); else camera.updateProjectionMatrix();
     fit();
-    dirty = true;
+    wake();
   }
   const clearGear = () => { if (!gear) return; scene.remove(gear.group); gear.dispose(); gear = null; };
 
   const api = {
-    setDemo(d, { keepView = false } = {}) {
+    /** `from` : position clé de départ. */
+    setDemo(d, { keepView = false, from = 0 } = {}) {
       demo = d;
       tl = buildTimeline(d.frames, { cut: d.cut });
-      t = 0;
+      t = tl.segs.find((x) => x.a === d.frames[from]?.pose)?.t0 ?? 0;
       man.paint(d.muscles?.main, d.muscles?.second);
       box = framePoints(rig, d, tl);
       applyPose(rig, d.frames[0].pose, { pin: d.pin, rest: d.rest });
@@ -329,10 +346,14 @@ export function createDemoScene(canvas, { onTick, clear = false } = {}) {
       fit();
       return tl.total;
     },
-    setPlaying(on) { playing = on; dirty = true; },
+    setPlaying(on) { if (on === playing) return; playing = on; wake(); },
+    /** Dessine tout de suite, sans attendre la prochaine image. */
+    draw() { applyAt(t); renderer.render(scene, camera); },
+    /** Images dessinées, temps de calcul moyen et pire (ms), à-coups, images par seconde. */
+    stats: () => ({ images: stats.images, dessinMs: +(stats.dessinMs / Math.max(1, stats.images)).toFixed(2), pireMs: +stats.pireMs.toFixed(1), lentes: stats.lentes, parSeconde: +(stats.images / Math.max(0.001, stats.dureeS)).toFixed(1) }),
     setSpeed(x) { speed = x; },
     setView(name) { const v = VIEWS[name]; if (!v) return; cam.az = v.az; cam.el = v.el; cam.zoom = 1; fit(); },
-    seek(time) { t = Math.max(0, Math.min(time, tl ? tl.total - 0.001 : 0)); dirty = true; },
+    seek(time) { t = Math.max(0, Math.min(time, tl ? tl.total - 0.001 : 0)); wake(); },
     resize,
     /** Image fixe de la position clé `n` (WebP en base64), et place à l'image des points demandés, de
      *  0 à 1. Sert à scripts/demo-images.mjs. */
@@ -357,9 +378,9 @@ export function createDemoScene(canvas, { onTick, clear = false } = {}) {
       canvas.removeEventListener("wheel", onWheel);
       clearGear(); man.dispose(); floor.dispose(); sun.shadow.map?.dispose();
       renderer.dispose();
+      renderer.forceContextLoss(); // rend la mémoire graphique tout de suite
     },
   };
   resize();
-  raf = requestAnimationFrame(frame);
   return api;
 }
