@@ -19,6 +19,8 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   séance neuve ; la liste entière est à une touche (même état, `useCarnet`) et reste l'écran d'une séance rouverte.
   Superset : une série de l'un, une série de l'autre, sans réordonner. Pas de − et + : 2,5 kg (1 kg en haltères), 1 rep,
   5 s ; le nombre se tape aussi. Images fixes : `public/demo/`, écrites par `scripts/demo-images.mjs` (testé).
+  Depuis la v3.222.0, le geste s'anime seul (`demo/DemoLive.jsx`) : en pause pendant le repos, sous une feuille et en
+  arrière-plan ; jamais deux dessins 3D à la fois.
 - **Carnet de musculation série par série** (`MuscuLogger`, découpé dans `screens/train/carnet/`) : grille
   kg × reps (ou secondes pour les exos en mode "temps"), mémoire de la
   dernière perf **par série** (pas juste par exercice — si la 3e série était

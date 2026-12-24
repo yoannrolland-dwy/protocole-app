@@ -13,6 +13,7 @@ import { restTimer } from "../../../lib/restTimer.js";
 import { holdAnnouncement, restAnnouncement } from "../../../lib/restSpeech.js";
 import { notePreview } from "../../../lib/exoNotes.js";
 import { stillOf } from "../../../demo/stills.js";
+import { DemoLive } from "../../../demo/DemoLive.jsx";
 import { afterSet, bump, doneCount, focusStart, isComplete, nextExo, partnerOf, stepOf } from "../../../lib/focus.js";
 import { AdaptBadge, AdaptBanner, AdaptReason } from "../../douleurs/Adaptation.jsx";
 import { ExoNote } from "../ExoNote.jsx";
@@ -161,7 +162,7 @@ export function SessionFocus({ s, onList, onLeave }) {
             {still && (
               <button type="button" aria-label={`Voir le geste en 3D · ${e.nom}`} onClick={() => s.setDemo({ nom: e.nom, consigne: e.consigne, alerte: e.alerte })}
                 style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "radial-gradient(90% 70% at 50% 55%, var(--c-raised), var(--c-bg) 75%)" }}>
-                <img src={still} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%", opacity: timer.running ? 0.35 : 1 }} />
+                <DemoLive nom={e.nom} paused={timer.running || !!sheet} off={!!s.demo} opacity={timer.running ? 0.35 : 1} />
                 {!timer.running && <span style={{ position: "absolute", right: 12, bottom: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: T.c.text }}><Rotate3d size={18} aria-hidden="true" />3D</span>}
               </button>
             )}
@@ -226,7 +227,7 @@ export function SessionFocus({ s, onList, onLeave }) {
             )}
           </div>
 
-          <div style={{ padding: "10px 16px 8px", display: "grid", gap: 4 }}>
+          <div style={{ padding: "10px 16px 8px", display: "grid", gap: 4, gridTemplateColumns: "minmax(0, 1fr)" }}>
             <div style={{ display: "flex", gap: 8 }}>
               {time && cur && !cur.fait && <Button variant="plain" style={{ minHeight: 60 }} onClick={hold}><Timer size={20} aria-hidden="true" />{parseSecs(e.target)} s</Button>}
               {cur

@@ -26,6 +26,7 @@ export function DemoViewer({ nom, consigne, alerte, onClose }) {
   const base = DEMOS[nom];
   const canvasRef = useRef(null);
   const sceneRef = useRef(null);
+  const sideRef = useRef(base?.side || "L"); // le côté choisi, même pendant le chargement
   const [state, setState] = useState("loading"); // loading | ready | error
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
@@ -38,11 +39,12 @@ export function DemoViewer({ nom, consigne, alerte, onClose }) {
   useEffect(() => {
     if (!base) return undefined;
     let dead = false, ro = null;
-    import("./scene.js").then(({ createDemoScene }) => {
+    import("./scene.js").then(async ({ createDemoScene, prepareBody }) => {
+      await prepareBody();
       if (dead || !canvasRef.current) return;
       const sc = createDemoScene(canvasRef.current, { onTick: (x) => setTick(x) });
       sceneRef.current = sc;
-      sc.setDemo(demoFor(side));
+      if (!(await sc.start(demoFor(sideRef.current))) || dead) return;
       ro = new ResizeObserver(() => sc.resize());
       ro.observe(canvasRef.current);
       setState("ready");
@@ -58,7 +60,7 @@ export function DemoViewer({ nom, consigne, alerte, onClose }) {
   // La caméra passe du même côté que le membre qui travaille, sauf si un autre angle a été choisi.
   const pickSide = (s) => {
     const d = demoFor(s), keepView = view !== viewOf(demoFor(side));
-    setSide(s); if (!keepView) setView(viewOf(d));
+    setSide(s); sideRef.current = s; if (!keepView) setView(viewOf(d));
     sc?.setDemo(d, { keepView }); sc?.setPlaying(playing);
   };
   const pickView = (v) => { setView(v); sc?.setView(v); };

@@ -807,6 +807,50 @@ Attention, deux exercices portent ce nom :
 
 ---
 
+## 18. Bird dog (ajouté le 24/12/2026)
+
+- **Départ** : à quatre pattes, mains sous les épaules, genoux sous les hanches, dos neutre.
+- **Geste** : un bras devant et la jambe opposée derrière, dans l'axe du dos, à l'horizontale ; tenue, retour,
+  puis l'autre diagonale. Le bassin et le dos ne bougent pas.
+- **Tenue** : 3 s, comme la consigne de l'app. Les sources ne sont pas d'accord : 8 à 10 s pour McGill, 2 à 3 s pour
+  d'autres.
+- **Erreurs** : jambe plus haute que le dos (cambrure), bassin qui tourne.
+- **Sources** (de second rang, lues en résumé) : https://www.bodyspec.com/blog/post/mcgill_big_3_10min_core_routine_and_4week_plan ,
+  https://petersenpt.com/mcgill-big-3-exercises-chronic-back-pain-relief ,
+  https://unitylife.ca/fitness/workouts/bird-dog-exercise-how-to-do-it-why-it-s-in-every-physio-plan
+
+## 19. Gainage latéral (ajouté le 24/12/2026)
+
+- **Départ** : sur le côté, avant-bras au sol, coude juste sous l'épaule plié à 90°, pieds l'un sur l'autre.
+- **Geste** : monter le bassin jusqu'à la ligne droite tête, bassin, pieds ; tenir en respirant. Roulis du corps
+  de 74,5° : calculé pour que l'avant-bras et le bord du pied touchent le sol.
+- **Écart entre sources** : McGill pose le pied du dessus devant l'autre ; pieds superposés dans d'autres fiches
+  (montré ici).
+- **Erreurs** : bassin qui descend, épaule qui remonte vers l'oreille.
+- **Sources** : BodySpec et Petersen PT, comme au § 18.
+
+## 20. Isométrie des mollets debout (ajoutée le 24/12/2026)
+
+- **Geste** : debout, genoux tendus, talons à mi-hauteur, tenue 30 s ; mains au mur pour l'équilibre seulement. C'est la
+  consigne de l'app, choisie dans `docs/douleurs/`.
+- **Angle montré** : 22° de talon levé, la moitié d'une montée complète d'environ 45° (estimation pour l'animation).
+
+## 21. Exercices de soin (ajoutés le 24/12/2026)
+
+Consignes choisies dans `docs/douleurs/` (session Douleurs, validées par Yoann). Angles réglés à l'œil sur le modèle,
+sans source propre :
+
+- **Mollets debout sur une jambe** : 3 s pour monter, 3 s pour descendre, talon de 18° sous la marche à 32° au-dessus,
+  genou tendu, une main sur l'appui.
+- **Mollets assis (machine)** : même rythme, genoux à environ 90° sous le boudin.
+- **Extension au banc à lombaires** : jambes fixes à 45°, 65° de flexion de hanche, retour à la ligne sans la dépasser.
+- **Repos jambes sur un banc** : hanches et genoux à 90°, mollets posés. Le bas du dos est coloré parce que c'est lui
+  qu'on relâche, pas parce qu'il travaille.
+- **Équilibre sur une jambe** : bassin au-dessus du pied d'appui, l'autre genou levé, un appui à portée de main.
+- **Curl marteau, descente lente** : mêmes positions que le curl marteau, 3 s à la descente.
+
+---
+
 ## Limites de cette recherche
 
 - Plusieurs angles « d'animation » sont **indicatifs** : je ne les ai pas vérifiés dans une source

@@ -7,7 +7,7 @@ import { capsule, spindle, sculpt } from "./sculpt.js";
 import { createRig, applyPose, UPPER_ARM, WRIST, THIGH, SHIN } from "./rig.js";
 
 // Position de moulage : bras et jambes écartés, pour que rien ne se colle à ce qu'il ne touche pas.
-const BIND = { shL: [0, 48, 0], shR: [0, 48, 0], hipL: [0, 9, 0], hipR: [0, 9, 0] };
+const BIND = { shL: [0, 66, 0], shR: [0, 66, 0], hipL: [0, 9, 0], hipR: [0, 9, 0] };
 const F = [0, 0, 1], BACK = [0, 0, -1], OUT = [1, 0, 0];
 
 // Volumes. c(apsule) : [articulation, a, b, rayon a, rayon b]. m(uscle) : [articulation, a, b, largeur,
@@ -15,75 +15,74 @@ const F = [0, 0, 1], BACK = [0, 0, -1], OUT = [1, 0, 0];
 // L jambe). `k` : douceur du raccord. `to` : l'arrivée est dans le repère d'une autre articulation.
 const CENTER = [
   { c: ["pelvis", [0, 0.0, 0.002], [0, -0.055, 0.004], 0.094, 0.078], sx: 1.5, k: 0.03 },
-  { c: ["spine", [0, -0.06, 0.004], [0, 0.03, 0.002], 0.084, 0.082], sx: 1.42, k: 0.04 },
-  { c: ["spine", [0, 0.03, 0.002], [0, 0.17, 0], 0.082, 0.096], sx: 1.44, k: 0.04 },
-  { c: ["chest", [0, 0.0, 0], [0, 0.12, -0.004], 0.096, 0.1], sx: 1.5, k: 0.03 },
+  { c: ["spine", [0, -0.06, 0.004], [0, 0.03, 0.002], 0.084, 0.082], sx: 1.3, k: 0.04 },
+  { c: ["spine", [0, 0.03, 0.002], [0, 0.17, 0], 0.082, 0.098], sx: 1.42, k: 0.04 },
+  { c: ["chest", [0, 0.0, 0], [0, 0.12, 0.002], 0.098, 0.106], sx: 1.56, k: 0.03 },
   { c: ["chest", [0, 0.12, -0.008], [0, 0.185, -0.014], 0.094, 0.07], sx: 1.75, k: 0.045 },
-  { c: ["chest", [0, 0.18, -0.016], [0, 0.32, 0.004], 0.06, 0.053], k: 0.05 },
+  { c: ["chest", [0, 0.18, -0.016], [0, 0.32, 0.004], 0.068, 0.061], k: 0.05 },
 ];
 const SIDE = [
   // Tronc
-  { m: ["chest", [0.02, 0.082, 0.078], [0.155, 0.128, 0.056], 0.066, 0.034, F, "pecs"], k: 0.014 },
-  { m: ["chest", [0.022, 0.05, 0.08], [0.145, 0.09, 0.06], 0.042, 0.032, F, "pecs"], k: 0.022 },
-  { m: ["chest", [0.022, 0.16, 0.058], [0.155, 0.186, 0.034], 0.04, 0.026, [0, 0.4, 1], "pecsHaut"], k: 0.02 },
-  { m: ["chest", [0.115, 0.115, 0.055], [0, -0.065, 0.02], 0.032, 0.02, F, "pecs"], to: "sh", k: 0.024, g: { T: 0.6, A: 0.4 } },
-  { c: ["chest", [0.022, 0.212, 0.036], [0.165, 0.226, 0.002], 0.01, 0.012], k: 0.03 },
-  { m: ["spine", [0.031, 0.125, 0.078], [0.031, 0.19, 0.08], 0.032, 0.0165, F, "abdos"], k: 0.013 },
-  { m: ["spine", [0.031, 0.06, 0.075], [0.031, 0.122, 0.078], 0.032, 0.017, F, "abdos"], k: 0.013 },
-  { m: ["spine", [0.03, -0.005, 0.073], [0.031, 0.057, 0.075], 0.032, 0.017, F, "abdos"], k: 0.013 },
-  { m: ["spine", [0.024, -0.145, 0.066], [0.03, 0.0, 0.074], 0.033, 0.018, F, "abdos"], k: 0.016 },
-  { m: ["spine", [0.104, -0.1, 0.022], [0.112, 0.13, 0.03], 0.055, 0.022, [1, 0, 0.45], "obliques"], k: 0.026 },
+  { m: ["chest", [0.026, 0.082, 0.088], [0.172, 0.134, 0.064], 0.072, 0.046, F, "pecs"], k: 0.014 },
+  { m: ["chest", [0.028, 0.052, 0.088], [0.158, 0.094, 0.066], 0.043, 0.042, F, "pecs"], k: 0.022 },
+  { m: ["chest", [0.024, 0.16, 0.07], [0.17, 0.192, 0.046], 0.044, 0.036, [0, 0.4, 1], "pecsHaut"], k: 0.02 },
+  { m: ["chest", [0.125, 0.118, 0.066], [0.006, -0.07, 0.03], 0.04, 0.028, F, "pecs"], to: "sh", k: 0.024, g: { T: 0.6, A: 0.4 } },
+  { c: ["chest", [0.022, 0.214, 0.046], [0.17, 0.234, 0.01], 0.011, 0.013], k: 0.03 },
+  { m: ["spine", [0.031, 0.125, 0.078], [0.031, 0.188, 0.083], 0.032, 0.021, F, "abdos"], k: 0.013 },
+  { m: ["spine", [0.031, 0.06, 0.075], [0.031, 0.121, 0.08], 0.032, 0.022, F, "abdos"], k: 0.013 },
+  { m: ["spine", [0.03, -0.005, 0.073], [0.031, 0.056, 0.077], 0.032, 0.022, F, "abdos"], k: 0.013 },
+  { m: ["spine", [0.024, -0.145, 0.066], [0.03, 0.0, 0.075], 0.033, 0.02, F, "abdos"], k: 0.016 },
+  { m: ["spine", [0.099, -0.1, 0.022], [0.108, 0.14, 0.03], 0.052, 0.02, [1, 0, 0.45], "obliques"], k: 0.026 },
   { m: ["pelvis", [0.034, -0.02, -0.07], [0.032, 0.27, -0.074], 0.03, 0.024, BACK, "lombaires"], k: 0.016 },
-  { m: ["spine", [0.068, 0.02, -0.05], [0.14, 0.29, -0.042], 0.06, 0.034, [0.65, 0, -1], "dorsaux"], k: 0.02 },
-  { m: ["chest", [0.13, 0.06, -0.046], [-0.012, -0.075, -0.012], 0.036, 0.028, [0.5, 0, -1], "dorsaux"], to: "sh", k: 0.024, g: { T: 0.6, A: 0.4 } },
-  { m: ["chest", [0.028, 0.0, -0.084], [0.045, 0.2, -0.08], 0.034, 0.018, BACK, "milieuDos"], k: 0.016 },
-  { m: ["chest", [0.06, 0.08, -0.084], [0.152, 0.165, -0.056], 0.045, 0.022, [0.3, 0, -1], "coiffe"], k: 0.018 },
-  { c: ["chest", [0.025, 0.3, -0.022], [0.15, 0.208, -0.016], 0.038, 0.036], k: 0.035, name: "trapezes" },
-  { m: ["chest", [0.02, 0.12, -0.084], [0.11, 0.215, -0.05], 0.04, 0.022, [0.2, 0.3, -1], "trapezes"], k: 0.02 },
-  { m: ["chest", [0.014, 0.205, 0.036], [0.05, 0.345, -0.012], 0.012, 0.013, F, null], k: 0.02 },
+  { m: ["spine", [0.076, 0.02, -0.045], [0.166, 0.3, -0.034], 0.072, 0.046, [0.65, 0, -1], "dorsaux"], k: 0.02 },
+  { m: ["chest", [0.148, 0.07, -0.042], [-0.004, -0.085, -0.016], 0.046, 0.036, [0.5, 0, -1], "dorsaux"], to: "sh", k: 0.024, g: { T: 0.6, A: 0.4 } },
+  { m: ["chest", [0.032, -0.01, -0.083], [0.056, 0.21, -0.08], 0.042, 0.029, BACK, "milieuDos"], k: 0.016 },
+  { m: ["chest", [0.066, 0.08, -0.084], [0.166, 0.17, -0.056], 0.05, 0.026, [0.3, 0, -1], "coiffe"], k: 0.018 },
+  { c: ["chest", [0.03, 0.302, -0.022], [0.165, 0.224, -0.014], 0.05, 0.042], k: 0.035, name: "trapezes" },
+  { m: ["chest", [0.02, 0.12, -0.084], [0.125, 0.222, -0.05], 0.046, 0.026, [0.2, 0.3, -1], "trapezes"], k: 0.02 },
+  { m: ["chest", [0.014, 0.205, 0.036], [0.054, 0.345, -0.012], 0.014, 0.015, F, null], k: 0.02 },
   // Bassin
   { m: ["pelvis", [0.062, 0.035, -0.055], [0.085, -0.125, -0.042], 0.078, 0.062, [0.25, 0, -1], "fessiers"], k: 0.016, g: { T: 0.55, L: 0.45 } },
   { m: ["pelvis", [0.11, 0.065, -0.012], [0.135, -0.055, -0.005], 0.055, 0.036, [1, 0, -0.35], "moyenFessier"], k: 0.018, g: { T: 0.7, L: 0.3 } },
   { m: ["pelvis", [0.085, 0.02, 0.06], [0, -0.09, 0.052], 0.034, 0.024, F, "flechisseurs"], to: "hip", k: 0.02, g: { T: 0.4, L: 0.6 } },
   // Bras
-  { c: ["sh", [-0.012, 0.004, -0.002], [0.002, -0.07, 0], 0.05, 0.042], g: { A: 1 }, k: 0.025 },
-  { m: ["sh", [-0.012, 0.036, 0.024], [0.012, -0.12, 0.014], 0.034, 0.03, [0.3, 0, 1], "deltAnt"], g: { A: 1 }, k: 0.009 },
-  { m: ["sh", [0.008, 0.044, 0], [0.03, -0.135, 0], 0.036, 0.03, OUT, "deltLat"], g: { A: 1 }, k: 0.009 },
-  { m: ["sh", [-0.012, 0.034, -0.026], [0.012, -0.12, -0.016], 0.034, 0.03, [0.3, 0, -1], "deltPost"], g: { A: 1 }, k: 0.009 },
-  { c: ["sh", [0, -0.07, 0], [0, -0.28, 0], 0.036, 0.034], g: { A: 1 }, k: 0.02 },
-  { m: ["sh", [0.002, -0.075, 0.018], [0.002, -0.262, 0.018], 0.033, 0.031, F, "biceps"], g: { A: 1 }, k: 0.01 },
-  { m: ["sh", [0.018, -0.06, -0.02], [0.012, -0.225, -0.018], 0.03, 0.03, [0.35, 0, -1], "triceps"], g: { A: 1 }, k: 0.008 },
-  { m: ["sh", [-0.014, -0.08, -0.018], [-0.008, -0.25, -0.016], 0.027, 0.028, [-0.35, 0, -1], "triceps"], g: { A: 1 }, k: 0.008 },
-  { c: ["el", [0, 0.01, -0.008], [0, -0.03, 0], 0.035, 0.034], g: { A: 1 }, k: 0.02, bare: true },
-  { c: ["el", [0, -0.03, 0], [0, -WRIST - 0.005, 0], 0.033, 0.022], g: { A: 1 }, k: 0.02 },
-  { m: ["el", [0.018, 0.03, 0.01], [0.006, -0.165, 0.01], 0.026, 0.027, [1, 0, 0.6], "avantBras"], g: { A: 1 }, k: 0.012 },
-  { m: ["el", [-0.02, 0.005, 0.006], [-0.004, -0.17, 0.004], 0.027, 0.026, [-1, 0, 0.3], "avantBras"], g: { A: 1 }, k: 0.012 },
-  { m: ["el", [0.006, -0.01, -0.018], [0.002, -0.19, -0.008], 0.025, 0.02, BACK, "avantBras"], g: { A: 1 }, k: 0.012 },
+  { c: ["sh", [-0.008, 0.006, 0], [0.008, -0.075, 0], 0.056, 0.05], g: { A: 1 }, k: 0.025 },
+  { m: ["sh", [-0.006, 0.044, 0.034], [0.028, -0.13, 0.026], 0.044, 0.04, [0.3, 0, 1], "deltAnt"], g: { A: 1 }, k: 0.009 },
+  { m: ["sh", [0.022, 0.056, 0], [0.052, -0.148, 0], 0.046, 0.042, OUT, "deltLat"], g: { A: 1 }, k: 0.009 },
+  { m: ["sh", [-0.006, 0.042, -0.034], [0.028, -0.13, -0.026], 0.044, 0.038, [0.3, 0, -1], "deltPost"], g: { A: 1 }, k: 0.009 },
+  { c: ["sh", [0.004, -0.07, 0], [0, -0.28, 0], 0.042, 0.036], g: { A: 1 }, k: 0.02 },
+  { m: ["sh", [0.008, -0.08, 0.028], [0.004, -0.266, 0.024], 0.043, 0.044, F, "biceps"], g: { A: 1 }, k: 0.01 },
+  { m: ["sh", [0.034, -0.07, -0.026], [0.02, -0.24, -0.022], 0.038, 0.042, [0.35, 0, -1], "triceps"], g: { A: 1 }, k: 0.008 },
+  { m: ["sh", [-0.004, -0.08, -0.03], [-0.004, -0.255, -0.02], 0.035, 0.041, [-0.35, 0, -1], "triceps"], g: { A: 1 }, k: 0.008 },
+  { c: ["el", [0, 0.01, -0.016], [0, -0.024, -0.01], 0.036, 0.034], g: { A: 1 }, k: 0.02, bare: true },
+  { c: ["el", [0, -0.03, 0], [0, -WRIST - 0.005, 0], 0.037, 0.0235], g: { A: 1 }, k: 0.02 },
+  { m: ["el", [0.024, 0.036, 0.012], [0.008, -0.17, 0.012], 0.033, 0.036, [1, 0, 0.6], "avantBras"], g: { A: 1 }, k: 0.012 },
+  { m: ["el", [-0.023, 0.005, 0.008], [-0.005, -0.175, 0.005], 0.033, 0.034, [-1, 0, 0.3], "avantBras"], g: { A: 1 }, k: 0.012 },
+  { m: ["el", [0.008, -0.01, -0.022], [0.002, -0.19, -0.01], 0.031, 0.027, BACK, "avantBras"], g: { A: 1 }, k: 0.012 },
   // Jambe
   { c: ["hip", [0, 0, 0], [-0.002, -0.38, 0.004], 0.076, 0.05], g: { L: 1 }, k: 0.025 },
-  { m: ["hip", [0.004, -0.03, 0.046], [0, -0.38, 0.036], 0.041, 0.038, F, "quadriceps"], g: { L: 1 }, k: 0.01 },
-  { m: ["hip", [0.05, -0.045, 0.014], [0.033, -0.385, 0.022], 0.047, 0.037, [1, 0, 0.55], "quadriceps"], g: { L: 1 }, k: 0.01 },
-  { m: ["hip", [-0.03, -0.19, 0.026], [-0.028, -0.41, 0.024], 0.034, 0.033, [-0.8, 0, 1], "quadriceps"], g: { L: 1 }, k: 0.01 },
-  { m: ["hip", [0.024, -0.085, -0.044], [0.028, -0.405, -0.024], 0.034, 0.038, [0.35, 0, -1], "ischios"], g: { L: 1 }, k: 0.01 },
-  { m: ["hip", [-0.02, -0.085, -0.048], [-0.026, -0.405, -0.024], 0.034, 0.038, [-0.35, 0, -1], "ischios"], g: { L: 1 }, k: 0.01 },
+  { m: ["hip", [0.006, -0.03, 0.054], [0.002, -0.385, 0.044], 0.05, 0.054, F, "quadriceps"], g: { L: 1 }, k: 0.01 },
+  { m: ["hip", [0.066, -0.045, 0.016], [0.044, -0.388, 0.028], 0.06, 0.054, [1, 0, 0.55], "quadriceps"], g: { L: 1 }, k: 0.01 },
+  { m: ["hip", [-0.029, -0.19, 0.034], [-0.029, -0.415, 0.029], 0.041, 0.045, [-0.8, 0, 1], "quadriceps"], g: { L: 1 }, k: 0.01 },
+  { m: ["hip", [0.03, -0.085, -0.045], [0.031, -0.405, -0.026], 0.038, 0.042, [0.35, 0, -1], "ischios"], g: { L: 1 }, k: 0.017 },
+  { m: ["hip", [-0.018, -0.085, -0.049], [-0.025, -0.405, -0.026], 0.035, 0.042, [-0.35, 0, -1], "ischios"], g: { L: 1 }, k: 0.017 },
   { m: ["hip", [-0.045, -0.02, 0], [-0.03, -0.27, 0.002], 0.05, 0.028, [-1, 0, 0], "adducteurs"], g: { L: 1 }, k: 0.02 },
   { c: ["kn", [0, 0.02, 0.004], [0, -0.03, 0.002], 0.049, 0.045], g: { L: 1 }, k: 0.02, bare: true },
   { m: ["kn", [0, 0.03, 0.038], [0, -0.028, 0.04], 0.024, 0.017, F, null], g: { L: 1 }, k: 0.012, bare: true },
   { c: ["kn", [0, -0.03, 0.004], [0, -SHIN, 0], 0.041, 0.028], g: { L: 1 }, k: 0.02 },
-  { m: ["kn", [-0.022, -0.0, -0.03], [-0.019, -0.22, -0.024], 0.034, 0.037, [-0.3, 0, -1], "mollets"], g: { L: 1 }, k: 0.009 },
-  { m: ["kn", [0.024, -0.0, -0.028], [0.02, -0.2, -0.024], 0.033, 0.036, [0.3, 0, -1], "mollets"], g: { L: 1 }, k: 0.009 },
-  { m: ["kn", [0, -0.12, -0.014], [0, -0.33, -0.018], 0.036, 0.024, BACK, "mollets"], g: { L: 1 }, k: 0.014 },
-  { m: ["kn", [0.014, -0.04, 0.018], [0.006, -0.3, 0.014], 0.021, 0.02, [0.5, 0, 1], "tibial"], g: { L: 1 }, k: 0.012 },
+  { m: ["kn", [-0.028, 0.002, -0.04], [-0.022, -0.225, -0.03], 0.044, 0.051, [-0.3, 0, -1], "mollets"], g: { L: 1 }, k: 0.017 },
+  { m: ["kn", [0.034, 0.002, -0.038], [0.026, -0.205, -0.03], 0.043, 0.049, [0.3, 0, -1], "mollets"], g: { L: 1 }, k: 0.017 },
+  { m: ["kn", [0, -0.12, -0.016], [0, -0.335, -0.02], 0.042, 0.028, BACK, "mollets"], g: { L: 1 }, k: 0.017 },
+  { m: ["kn", [0.017, -0.04, 0.02], [0.007, -0.3, 0.015], 0.024, 0.024, [0.5, 0, 1], "tibial"], g: { L: 1 }, k: 0.012 },
   { c: ["kn", [0, -0.3, -0.024], [0, -SHIN - 0.01, -0.03], 0.012, 0.014], g: { L: 1 }, k: 0.02 },
 ];
 const HEAD = [
-  { c: ["neck", [0, -0.03, 0.002], [0, 0.07, 0.006], 0.0525, 0.051], k: 0.02 },
-  { m: ["head", [0, 0.098, -0.006], [0, -0.07, 0.002], 0.074, 0.088, F, null], k: 0.03 },
-  { m: ["head", [0, 0.05, 0.026], [0, -0.104, 0.036], 0.058, 0.06, F, null], k: 0.03 },
-  { c: ["head", [-0.014, -0.082, 0.064], [0.014, -0.082, 0.064], 0.019, 0.019], k: 0.04 },
-  { c: ["head", [0, 0.012, 0.086], [0, -0.026, 0.097], 0.005, 0.0105], k: 0.016 },
-  { m: ["head", [0.074, 0.006, -0.012], [0.069, -0.04, -0.004], 0.017, 0.008, [1, 0, -0.4], null], k: 0.01, both: true },
-  { m: ["head", [0, 0.109, -0.018], [0, -0.045, -0.034], 0.0795, 0.083, F, "cheveux"], k: 0.006 },
+  { c: ["neck", [0, -0.03, 0], [0, 0.07, 0.006], 0.065, 0.058], k: 0.03 },
+  { m: ["head", [0, 0.092, -0.01], [0, -0.066, -0.002], 0.068, 0.082, F, null], k: 0.03 },
+  { m: ["head", [0, 0.046, 0.02], [0, -0.098, 0.03], 0.054, 0.056, F, null], k: 0.04 },
+  { c: ["head", [-0.016, -0.077, 0.055], [0.016, -0.077, 0.055], 0.019, 0.019], k: 0.04 },
+  { m: ["head", [0.068, 0.006, -0.014], [0.064, -0.034, -0.006], 0.015, 0.007, [1, 0, -0.4], null], k: 0.01, both: true },
+  { m: ["head", [0, 0.103, -0.02], [0, -0.04, -0.034], 0.0725, 0.0765, F, "cheveux"], k: 0.006 },
 ];
 // Main gauche, repère du poignet : doigts vers −Y, pouce vers +Z, paume vers −X.
 const finger = (z, pts, r = 0.0092) => pts.slice(1).map((p, i) => ({ c: ["", [pts[i][0], pts[i][1], z[i]], [p[0], p[1], z[i + 1]], r - i * 0.0005, r - (i + 1) * 0.0005], k: 0.004 }));
@@ -233,6 +232,26 @@ function top4(w, si, sw, o) {
   for (let n = 0; n < 4; n++) sw[o + n] /= sum || 1;
 }
 
+/** Creux (< 0) et bosses (> 0) de la surface, de -1 à 1 : assombrit les sillons entre les muscles. */
+function relief({ position: p, normal: n, index, count }) {
+  let sum = new Float32Array(count), near = new Uint16Array(count);
+  const add = (a, b) => {
+    const dx = p[b * 3] - p[a * 3], dy = p[b * 3 + 1] - p[a * 3 + 1], dz = p[b * 3 + 2] - p[a * 3 + 2];
+    sum[a] -= (dx * n[a * 3] + dy * n[a * 3 + 1] + dz * n[a * 3 + 2]) / (dx * dx + dy * dy + dz * dz + 1e-9); near[a]++;
+  };
+  const smooth = () => {
+    const out = new Float32Array(count), k = new Uint16Array(count);
+    for (let i = 0; i < index.length; i += 3) for (let e = 0; e < 3; e++) { const a = index[i + e], b = index[i + ((e + 1) % 3)]; out[a] += sum[b]; out[b] += sum[a]; k[a]++; k[b]++; }
+    for (let i = 0; i < count; i++) out[i] = 0.5 * sum[i] + (0.5 * out[i]) / (k[i] || 1);
+    sum = out;
+  };
+  for (let i = 0; i < index.length; i += 3) for (let e = 0; e < 3; e++) { add(index[i + e], index[i + ((e + 1) % 3)]); add(index[i + ((e + 1) % 3)], index[i + e]); }
+  for (let i = 0; i < count; i++) sum[i] /= near[i] || 1;
+  for (let n = 0; n < 4; n++) smooth();
+  // Une surface de 6 cm de rayon est neutre ; un sillon de 2 cm de rayon est au plus sombre.
+  return sum.map((c) => Math.max(-1, Math.min(1, (c - 7) / 26)));
+}
+
 /** Sculpte le corps ou la tête, et note pour chaque sommet ses os et ses deux muscles principaux. */
 function skin(rig, prims, step) {
   const m = sculpt(prims, step), si = new Uint16Array(m.count * 4), sw = new Float32Array(m.count * 4);
@@ -267,29 +286,41 @@ function skin(rig, prims, step) {
       if (bi >= 0) { mi[i * 2 + n] = bi; mw[i * 2 + n] = (best / msum) * cover; part[bi] = 0; }
     }
   }
-  return { ...m, skinIndex: si, skinWeight: sw, names, mi, mw };
+  return { ...m, skinIndex: si, skinWeight: sw, names, mi, mw, relief: relief(m) };
 }
 
 let cache = null;
-/** Toutes les pièces du mannequin, calculées une seule fois par ouverture de l'app. */
-export function buildBody() {
-  if (cache) return cache;
+/** La partie longue : tout ce qui se sculpte. Que des nombres et des noms, pour passer d'un fil à l'autre. */
+export function sculptParts() {
   const rig = createRig();
   applyPose(rig, BIND);
   const both = (list) => list.flatMap((x) => [place(rig, x, 1), place(rig, x, -1)]);
-  const body = skin(rig, [...CENTER.map((x) => place(rig, x, 1)), ...both(SIDE)], 0.011);
-  const head = skin(rig, HEAD.flatMap((x) => (x.both ? [place(rig, x, 1), place(rig, x, -1)] : [place(rig, x, 1)])), 0.0075);
+  const local = (list, step, clip) => sculpt(list.map((x) => place(null, x, 1)), step, clip);
+  const plain = ({ near: _, ...m }) => m; // `near` : une fonction, utile à la sculpture seulement
+  return {
+    body: plain(skin(rig, [...CENTER.map((x) => place(rig, x, 1)), ...both(SIDE)], 0.011)),
+    head: plain(skin(rig, HEAD.flatMap((x) => (x.both ? [place(rig, x, 1), place(rig, x, -1)] : [place(rig, x, 1)])), 0.0075)),
+    hands: Object.fromEntries(Object.entries(HANDS).map(([k, l]) => [k, plain(local(l, 0.0045))])),
+    shoe: plain(local(SHOE, 0.0075, -0.085)),
+  };
+}
+/** Tampons des tableaux, à transférer sans copie. */
+export const buffersOf = ({ body, head, hands, shoe }) =>
+  [body, head, ...Object.values(hands), shoe].flatMap((m) => Object.values(m).filter(ArrayBuffer.isView).map((a) => a.buffer));
+
+/** Complète le corps sculpté (squelette de repos, repères du short) et le garde en mémoire. */
+export function adoptBody(parts) {
+  if (cache) return cache;
+  const rig = createRig();
+  applyPose(rig, BIND);
   const { bones, update } = createBones(rig);
   update();
   const inverses = bones.map((b) => new Matrix4().copy(b.matrixWorld).invert());
-  const local = (list, step, clip) => {
-    const prims = list.map((x) => place(null, x, 1));
-    return sculpt(prims, step, clip);
-  };
-  const hands = Object.fromEntries(Object.entries(HANDS).map(([k, l]) => [k, local(l, 0.0045)]));
-  const shoe = local(SHOE, 0.0075, -0.085);
   const P = (n) => rig.j[n].getWorldPosition(new Vector3());
   const marks = { waist: P("pelvis").y + 0.055, hip: P("hipL"), leg: P("anL").sub(P("hipL")).normalize(), neck: P("neck").y };
-  cache = { body, head, hands, shoe, inverses, marks };
+  cache = { ...parts, inverses, marks };
   return cache;
 }
+export const bodyReady = () => !!cache;
+/** Toutes les pièces du mannequin, calculées une seule fois par ouverture de l'app. */
+export const buildBody = () => cache || adoptBody(sculptParts());

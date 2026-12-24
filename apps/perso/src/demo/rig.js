@@ -193,7 +193,8 @@ function setScapula(rig, side, arm, manual) {
  *   main décrit un arc autour de l'épaule (élévations, écartés, soulevé de terre) ;
  * - `gripL/gripR: [x, y, z]` : main serrée sur une poignée, côté du pouce ; `palmL/palmR: [x, y, z]` :
  *   main à plat, sens des doigts (la cible est alors le poignet), `palmNL/palmNR` : vers où regarde
- *   la paume (le sol par défaut) ; `cup: 1` : mains arrondies (ballon) ;
+ *   la paume (le sol par défaut) ; `cup: 1` : mains arrondies (ballon) ; `fist: 1` : main fermée sur une
+ *   poignée, le poignet restant posé à la cible pendant que `palm` le plie (curls poignets) ;
  * - `tipL/tipR` : talon levé de tant de degrés, l'avant du pied restant au sol ; `toes: 1` : les
  *   orteils restent à plat quand le talon se lève ; `toeL/toeR` : pli des orteils, en degrés ;
  * - `looseL/looseR` (0 à 1) : pied guidé qui se couche sur le côté avec le tibia ;
@@ -277,7 +278,7 @@ export function applyPose(rig, pose, opts = {}) {
     } else if (grip || palm) {
       orientHand(rig, side, palm || DOWN.clone().applyQuaternion(j["el" + side].getWorldQuaternion(new Quaternion())), grip, palmN);
     }
-    rig.hand[side] = palm && !pose["frame" + side] && !pose.cup ? "flat" : grip ? "grip" : "relax"; // sur la tête ou le ballon : main arrondie
+    rig.hand[side] = pose.fist ? "grip" : palm && !pose["frame" + side] && !pose.cup ? "flat" : grip ? "grip" : "relax"; // sur la tête ou le ballon : main arrondie
     rig.twist[side] = foreTwist(rig, side);
     if (pose["foot" + side]) {
       const pole = pose["kneePole" + side] ? v3(pose["kneePole" + side]) : new Vector3(s * 0.08, 0, 1);
