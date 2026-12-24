@@ -205,3 +205,4 @@ Une ligne par section, dans l'ordre des dates. Chercher ici d'abord, puis ouvrir
 - Douleurs notées sur 10, soins de fin de séance, Mobilité refaite (24/12/2026, apps/perso v3.224.0)
 - Bord : grosses tuiles de retour ; Nutrition : tous les repas sur une page (24/12/2026, apps/perso v3.225.0)
 - Les quatre douleurs avec JEFFREY, côté PROTOCOLE (24/12/2026, apps/perso v3.226.0)
+- Médecin, urgences et 15 : seulement à partir de 9 sur 10 (24/12/2026, apps/perso v3.227.0)

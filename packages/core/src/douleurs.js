@@ -182,18 +182,28 @@ export const PAIN_NOTES = {
   },
 };
 
-/* ---- Signes d'alerte (sources dans la note de recherche) ---- */
+/* ---- Alarme à partir de 9 (signes : sources dans la note de recherche) ---- */
+/** Choix de Yoann (24/12/2026) : 7 et 8 sont sa limite connue, aucun mot sur le médecin ni sur le 15.
+ *  À 9 et 10, l'app s'alarme pour les quatre zones. Un signe grave se note 9 au moins. */
+export const DOCTOR_NOTE = 9;
+export const SEE_DOCTOR = "Va voir un médecin aujourd'hui, ou aux urgences s'il ne peut pas te recevoir.";
 export const PAIN_ALERTS = {
-  dos: {
-    urgence: "Appelle le 15 si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle.",
-    medecin: "Vois un médecin rapidement si tu as : fièvre, perte de force dans une jambe, douleur qui s'aggrave vite.",
-  },
-  achille: { medecin: "Vois un médecin tout de suite si tu as senti un claquement soudain au talon ou au mollet, ou si tu ne peux pas monter sur la pointe du pied." },
-  coude: { medecin: "Vois un médecin rapidement si tu as : claquement au pli du coude, bleu, creux ou boule sur le biceps, perte de force." },
+  dos: "Appelle le 15 tout de suite si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle.",
+  achille: "Vas-y tout de suite si tu as senti un claquement soudain au talon ou au mollet, ou si tu ne peux pas monter sur la pointe du pied.",
+  coude: "Vas-y tout de suite si tu as : claquement au pli du coude, bleu, creux ou boule sur le biceps, perte de force.",
 };
 
-/** Les signes à surveiller de ces zones, en un texte (dit par JEFFREY), ou null. */
-export const alertWords = (zones) => zones.filter((k) => PAIN_ALERTS[k]).map((k) => `${zoneLabel(k)} : ${Object.values(PAIN_ALERTS[k]).join(" ")}`).join(" ") || null;
+/** À l'écran, pour une zone : la consigne, puis ses signes graves ; vide sous 9. */
+export const alertLines = (zone, note) => (note >= DOCTOR_NOTE ? [SEE_DOCTOR, PAIN_ALERTS[zone]].filter(Boolean) : []);
+
+/** Dit par JEFFREY pour ces notes ({ dos: 9 }), la consigne une seule fois ; null si tout est sous 9. */
+export function alertWords(notes) {
+  const zones = [...ADAPT_ZONES.map((z) => z.key), "genou"].filter((k) => notes?.[k] >= DOCTOR_NOTE);
+  if (!zones.length) return null;
+  const name = (k) => (k === "genou" ? "Genou" : zoneLabel(k));
+  const signs = zones.filter((k) => PAIN_ALERTS[k]).map((k) => (zones.length > 1 ? `${name(k)} : ${PAIN_ALERTS[k]}` : PAIN_ALERTS[k]));
+  return [`${zones.map((k) => `${name(k)} à ${notes[k]} sur 10`).join(", ")}.`, SEE_DOCTOR, ...signs].join(" ");
+}
 
 /* ---- État du jour ---- */
 

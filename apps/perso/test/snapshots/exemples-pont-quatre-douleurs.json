@@ -192,8 +192,7 @@
       "puis_oui": {
         "fait": true,
         "resume": "Noté : le dos à 8 sur 10 et le genou à 1 sur 10 (revenu à la base)",
-        "brief_du_jour": "a_faire",
-        "signes_a_surveiller": "Bas du dos : Appelle le 15 si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle. Vois un médecin rapidement si tu as : fièvre, perte de force dans une jambe, douleur qui s'aggrave vite."
+        "brief_du_jour": "a_faire"
       },
       "signaux": [
         {
@@ -243,8 +242,7 @@
       },
       "puis_oui": {
         "fait": true,
-        "resume": "Noté : le dos à 8 sur 10",
-        "signes_a_surveiller": "Bas du dos : Appelle le 15 si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle. Vois un médecin rapidement si tu as : fièvre, perte de force dans une jambe, douleur qui s'aggrave vite."
+        "resume": "Noté : le dos à 8 sur 10"
       },
       "signaux": [
         {
@@ -310,7 +308,7 @@
       "puis_oui": {
         "fait": true,
         "resume": "Noté : le tendon d'Achille à 7 sur 10 et le coude à 9 sur 10",
-        "signes_a_surveiller": "Tendon d'Achille : Vois un médecin tout de suite si tu as senti un claquement soudain au talon ou au mollet, ou si tu ne peux pas monter sur la pointe du pied. Coude : Vois un médecin rapidement si tu as : claquement au pli du coude, bleu, creux ou boule sur le biceps, perte de force."
+        "signes_a_surveiller": "Coude à 9 sur 10. Va voir un médecin aujourd'hui, ou aux urgences s'il ne peut pas te recevoir. Vas-y tout de suite si tu as : claquement au pli du coude, bleu, creux ou boule sur le biceps, perte de force."
       },
       "signaux": [
         {
@@ -389,8 +387,7 @@
       "puis_oui": {
         "fait": true,
         "resume": "Noté : le dos à 8 sur 10",
-        "brief_du_jour": "a_faire",
-        "signes_a_surveiller": "Bas du dos : Appelle le 15 si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle. Vois un médecin rapidement si tu as : fièvre, perte de force dans une jambe, douleur qui s'aggrave vite."
+        "brief_du_jour": "a_faire"
       },
       "signaux": [
         {
@@ -813,5 +810,5 @@
       ]
     }
   },
-  "regle_douleurs": "DOULEURS : « douleurs_zones » = notes de 0 à 10 du dos, du tendon d'Achille et du coude ; le genou est dans « genou ». null = pas noté, jamais zéro ; « mot » = ancien matin sans chiffre, à ne pas convertir. Le texte « douleurs » peut reprendre la veille : ne le dites pas du jour. « adaptation » : à dire ou résumer, sans en inventer. « adaptee_douleur » : un exercice de « retires » n'est pas sauté. « adapte » : ni baisse, ni tendance, ni plateau ; un record compte. « soin » : soin de la zone, sans objectif de charge. Pour ces trois zones, « a_eviter » = déconseillé, Monsieur décide. Pas de diagnostic ; « a_consulter » : une fois par jour."
+  "regle_douleurs": "DOULEURS : « douleurs_zones » = notes de 0 à 10 du dos, du tendon d'Achille et du coude ; le genou est dans « genou ». null = pas noté, jamais zéro ; « mot » = ancien matin sans chiffre, à ne pas convertir. Le texte « douleurs » peut reprendre la veille : ne le dites pas du jour. « adaptation » : à dire ou résumer, sans en inventer. « adaptee_douleur » : un exercice de « retires » n'est pas sauté. « adapte » : ni baisse, ni tendance, ni plateau ; un record compte. « soin » : soin de la zone, sans objectif de charge. Pour ces trois zones, « a_eviter » = déconseillé, Monsieur décide. Pas de diagnostic ; « a_consulter » : une fois par jour. Sinon, pour elles, ni médecin, ni urgences, ni 15 sous 9 sur 10 ; à 9 ou 10, genou compris : voir un médecin aujourd'hui."
 }

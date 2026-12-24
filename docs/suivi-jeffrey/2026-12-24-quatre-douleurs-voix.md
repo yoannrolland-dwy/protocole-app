@@ -74,8 +74,10 @@ PROTOCOLE demande dans cet ordre, une chose à la fois. JEFFREY renvoie à chaqu
 
 `{ fait: true, resume, brief_du_jour?, signes_a_surveiller? }`, ou `{ fait: false, raison }` comme aujourd'hui.
 - Seules les zones dites (et `reste` ou `rien`) sont écrites. Les notes déjà là pour les autres zones restent.
-- `signes_a_surveiller` : texte des signes qui doivent faire consulter, présent quand une zone (dos, Achille, coude) est notée
-  7 ou plus, comme à l'écran. JEFFREY le dit après `resume`, tel quel ou résumé, sans enlever le « appelle le 15 ».
+- `signes_a_surveiller` : l'alarme, présente quand une des quatre zones (genou compris, aussi avec `noter_genou` et
+  `corriger_genou`) est notée **9 ou 10** aujourd'hui, comme à l'écran (v3.227.0, choix de Yoann après son essai ; avant : 7, sans
+  le genou). Note, « va voir un médecin aujourd'hui », puis signes graves. JEFFREY le dit après `resume`, tel quel.
+  À 7 ou 8 : ni médecin, ni urgences, ni 15 ; l'alerte du §6 reste à 7.
   Ce n'est pas l'avertissement « ceci n'est pas un avis médical », que Yoann ne veut plus.
 
 ## 3. Corriger ou effacer un jour : `corriger_douleur`
@@ -93,7 +95,7 @@ PROTOCOLE demande dans cet ordre, une chose à la fois. JEFFREY renvoie à chaqu
 - Effacer une zone ne touche pas aux autres : leurs notes, leurs 0 et leurs anciens mots restent. Effacer celle d'aujourd'hui rouvre
   le bilan à l'écran pour cette zone. Effacer la dernière zone notée d'un jour retire le bilan de ce jour.
 - Refus (`raison`) : rien à effacer, rien ne change, jour hors limite. `besoin` : `zones` ou `note`.
-- Corriger **aujourd'hui** à 7 ou plus rend aussi `signes_a_surveiller`.
+- Corriger **aujourd'hui** à 9 ou 10 rend aussi `signes_a_surveiller`.
 - Une correction ne lance jamais le brief. Elle peut déclencher l'alerte du §6 si c'est la note la plus récente.
 
 ## 4. Lire

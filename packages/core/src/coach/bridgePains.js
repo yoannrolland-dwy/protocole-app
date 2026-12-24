@@ -5,7 +5,8 @@
 // - Une zone dont Monsieur n'a pas parlé n'est jamais écrite ni lue à 0 : « pas notée » (null).
 // - Le matin, le genou se note en dernier : dit ou déjà noté, on ne demande pas le reste ; sinon PROTOCOLE
 //   le demande une seule fois (`besoin: "reste"`), et le brief part même si Monsieur ne sait pas.
-// - Alerte à 7 et plus pour ces trois zones (choix de Yoann, 24/12/2026).
+// - Alerte à 7 et plus pour ces trois zones : séances à éviter. Médecin, urgences et 15 : seulement à 9
+//   et 10, pour les quatre zones (choix de Yoann, 24/12/2026 ; `alertWords`, douleurs.js).
 //
 // Module pur : il vérifie, décrit et met en forme ; l'écriture est `applyActionStored`.
 
@@ -92,11 +93,12 @@ export function painsDone(act) {
   return `Noté : ${list(parts)}`;
 }
 
-/** Signes à surveiller, comme à l'écran : une zone (dos, Achille, coude) notée 7 ou plus aujourd'hui. */
+/** L'alarme dite par JEFFREY : une zone, genou compris, notée 9 ou 10 aujourd'hui ; sinon null. */
 export function signsOf(act, today) {
   if (act.date !== today) return null;
-  const notes = act.kind === "douleurs" ? act.notes : act.kind === "douleur_modif" ? { [act.zone]: act.note } : {};
-  return alertWords(KEYS.filter((k) => notes[k] >= ALERT_NOTE));
+  if (act.kind === "douleurs") return alertWords({ ...act.notes, genou: act.genou?.pain });
+  if (act.kind === "douleur_modif") return alertWords({ [act.zone]: act.note });
+  return act.kind === "genou" ? alertWords({ genou: act.pain }) : null;
 }
 
 /* ---- Corriger ou effacer : `corriger_douleur` ---- */

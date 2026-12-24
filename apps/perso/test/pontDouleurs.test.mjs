@@ -146,14 +146,33 @@ test("alerte : à 7 et pas à 6, une par zone ; le matin elle porte le brief ; u
   const { ecriture } = await oui("noter_douleurs", { coude: 7, dos: 8 });
   assert.deepEqual(signals.map((s) => [s.zone, s.douleur, s.douleur_precedente_du_jour]), [["dos", 8, null], ["coude", 7, 6]]);
   assert.ok(signals.every((s) => !("base_ok" in s) && !("brief_du_jour" in s) && s.etat === "rouge"));
-  assert.match(ecriture.signes_a_surveiller, /^Bas du dos : Appelle le 15 .* Coude : /);
+  assert.ok(!("signes_a_surveiller" in ecriture), "ni médecin ni 15 sous 9");
   mem.clear(); signals = []; clock(7, 30);
   await oui("noter_douleurs", { achille: 9, reste: "inconnu" });
   assert.deepEqual(signals.map((s) => [s.zone, s.brief_du_jour]), [["achille", "a_faire"]]);
   signals = [];
   const c = await oui("corriger_douleur", { zone: "achille", douleur: 10 });
   assert.ok(!("brief_du_jour" in c.ecriture) && !("brief_du_jour" in signals[0]));
-  assert.match(c.ecriture.signes_a_surveiller, /^Tendon d'Achille : /);
+  assert.match(c.ecriture.signes_a_surveiller, /^Tendon d'Achille à 10 sur 10\. Va voir un médecin aujourd'hui/);
+});
+
+test("alarme : médecin et 15 à partir de 9 seulement, les quatre zones, jamais pour un autre jour", async () => {
+  clock(15);
+  const dit = async (action, p) => (await oui(action, p)).ecriture.signes_a_surveiller;
+  assert.equal(await dit("noter_douleurs", { dos: 8, coude: 7, achille: 8 }), undefined);
+  assert.match(await dit("corriger_douleur", { zone: "dos", douleur: 9 }), /^Bas du dos à 9 sur 10\. Va voir un médecin .*Appelle le 15 /);
+  assert.equal(await dit("corriger_douleur", { zone: "dos", douleur: 9, jour: "hier" }), undefined);
+  assert.equal(await dit("noter_genou", { douleur: 8, retour_base: true }), undefined);
+  assert.equal(await dit("corriger_genou", { douleur: 9, retour_base: false }), "Genou à 9 sur 10. Va voir un médecin aujourd'hui, ou aux urgences s'il ne peut pas te recevoir.");
+  mem.clear();
+  assert.match(await dit("noter_genou", { douleur: 9, retour_base: true }), /^Genou à 9 sur 10\. Va voir un médecin/);
+  mem.clear();
+  assert.match(await dit("noter_douleurs", { genou: 10, retour_base: false }), /^Genou à 10 sur 10\. Va voir un médecin/);
+  mem.clear();
+  const deux = await dit("noter_douleurs", { dos: 9, coude: 10, achille: 8 });
+  assert.match(deux, /^Bas du dos à 9 sur 10, Coude à 10 sur 10\. Va voir .* Bas du dos : Appelle le 15 .* Coude : Vas-y/);
+  assert.equal(deux.match(/Va voir un médecin/g).length, 1);
+  assert.doesNotMatch(deux, /Achille/);
 });
 
 test("ancien JEFFREY : noter_genou, corriger_genou et le signal du genou inchangés", async () => {

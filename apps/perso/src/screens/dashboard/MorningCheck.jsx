@@ -12,7 +12,7 @@
 // corps (BodyMap). `onDark` faux : la carte est citron (rien ne fait mal, séance normale).
 import { useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
-import { ADAPT_ZONES, PAIN_LEVELS, PAIN_ALERTS, checkInDone, entryOf, isNoted, levelOf, painEntry, painState, painValue, painWords, replaceDay, zoneLabel, zoneOf, zoneShort } from "@rawcare/core/douleurs";
+import { ADAPT_ZONES, PAIN_LEVELS, alertLines, checkInDone, entryOf, isNoted, levelOf, painEntry, painState, painValue, painWords, replaceDay, zoneLabel, zoneOf, zoneShort } from "@rawcare/core/douleurs";
 import { shiftDateKey } from "@rawcare/core/dateUtils";
 import { today, upsert } from "../../ui.jsx";
 import { T } from "../../design/tokens.js";
@@ -20,6 +20,18 @@ import { Chip, Button, Eyebrow } from "../../design/primitives.jsx";
 import { BodyMap } from "./BodyMap.jsx";
 
 const center = { flex: 1, justifyContent: "center", padding: "0 8px", whiteSpace: "nowrap" };
+
+/** À 9 ou 10 seulement : va voir un médecin, puis les signes graves de la zone. */
+function DoctorAlert({ zone, note }) {
+  const lines = alertLines(zone, note);
+  if (!lines.length) return null;
+  return (
+    <div role="alert" style={{ display: "flex", gap: 8, alignItems: "flex-start", color: T.c.danger, fontSize: 14, lineHeight: 1.4 }}>
+      <AlertTriangle size={18} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} />
+      <div style={{ minWidth: 0 }}><strong>{lines[0]}</strong>{lines[1] ? ` ${lines[1]}` : ""}</div>
+    </div>
+  );
+}
 
 /** Note de 0 à 10, onze touches : la même pour toutes les zones. */
 function NoteGrid({ value, onPick, zone }) {
@@ -116,9 +128,7 @@ export function MorningCheck({ knee, saveKnee, painLog, savePain, onDark = true,
             <Eyebrow>{zoneLabel(k)}, de 0 à 10{recalled.includes(k) ? ` · ${said(k) ? "noté" : "hier"} ${painValue(before(k))}` : ""}</Eyebrow>
             <NoteGrid value={v} zone={zoneLabel(k)} onPick={(n) => setNotes((x) => ({ ...x, [k]: n }))} />
             {level > 0 && <span style={{ fontSize: 13, color: T.c.text2 }}>{PAIN_LEVELS[level - 1].aide}</span>}
-            {level === 3 && Object.entries(PAIN_ALERTS[k]).map(([kind, text]) => (
-              <div key={kind} role="note" style={{ fontSize: 13, lineHeight: 1.4, color: kind === "urgence" ? T.c.danger : T.c.warn }}>{text}</div>
-            ))}
+            <DoctorAlert zone={k} note={v} />
           </div>
         );
       })}
@@ -127,6 +137,7 @@ export function MorningCheck({ knee, saveKnee, painLog, savePain, onDark = true,
         <div style={{ display: "grid", gap: 6 }}>
           <Eyebrow>Genou, de 0 à 10</Eyebrow>
           <NoteGrid value={pain} zone="Genou" onPick={(i) => { setPain(i); if (i === 0) setBaseline(null); }} />
+          <DoctorAlert zone="genou" note={pain} />
           {pain >= 1 && (
             <>
               <span style={{ fontSize: 14, color: T.c.text2 }}>Retour à la douleur de base sous 24 h ?</span>
