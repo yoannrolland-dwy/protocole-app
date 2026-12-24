@@ -8,7 +8,7 @@
 //   - DEMAIN : qu'est-ce qui est prévu ? (prévision — sommeil/énergie de demain inconnus)
 // Les deux appellent `recommendSessions` (une seule logique de score), `asOf` changeant la
 // date de référence. Le planning idéal vit côté app : l'appelant fournit `planFor(dateKey)`.
-import { localDateKey, shiftDateKey } from "./dateUtils.js";
+import { localDateKey, shiftDateKey, isBasketPlanned } from "./dateUtils.js";
 import { recommendSessions } from "./recommender.js";
 import { painState, painWords } from "./douleurs.js";
 import { previewAdaptation } from "./session/adaptation.js";
@@ -80,11 +80,9 @@ export const SLOTS = { MORNING_END: 12, MIDDAY_END: 14 };
 
 const isMuscuType = (type) => /^(Upper|Lower|Full Body)/.test(type);
 const isRestType = (type) => type === "Mobilité";
-const dowOf = (dateKey) => { const [y, m, d] = dateKey.split("-").map(Number); return new Date(y, m - 1, d).getDay(); };
 
 /** Basket prévu ce jour-là (jour hebdo fixe ou date de match) — même règle que le recommandeur. */
-export const isBasketPlanned = (basketSchedule, dateKey) =>
-  !!(basketSchedule?.matchDates?.includes(dateKey) || basketSchedule?.weekly?.includes(dowOf(dateKey)));
+export { isBasketPlanned };
 
 /** Un match loggé aujourd'hui = une séance Basket à une date du calendrier de matchs. */
 export const matchLogged = (training, basketSchedule, dateKey) =>
@@ -130,10 +128,10 @@ export function nextSessions({ now = new Date(), base, planFor, draft }) {
   const plan = (d) => (planFor ? planFor(d) : {}) || {};
   // Douleurs du matin (23/12/2026) : chaque séance proposée dit ce qui y change, dans un champ à part
   // (`adaptation`) ; `type` et `reason` ne bougent pas. Demain : les douleurs d'aujourd'hui comptent un
-  // jour de plus (painState). Sans `base.painLog`, la sortie est identique à avant.
+  // jour de plus (painState). Le genou n'y ajoute que ses soins (24/12/2026).
   const withPain = (day) => {
-    if (!base.painLog?.length) return day;
-    const state = painState(base.painLog, day.date, { training });
+    if (!base.painLog?.length && !base.knee?.length) return day;
+    const state = painState(base.painLog, day.date, { training, knee: base.knee, basket: isBasketPlanned(base.basketSchedule, day.date) });
     const mots = painWords(state);
     return { ...day, ...(mots ? { douleurs: mots } : {}), suggestions: day.suggestions.map((s) => {
       const a = previewAdaptation(s.type, state, { training, hsrWeek: base.hsrWeek ?? 1 });

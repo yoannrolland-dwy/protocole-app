@@ -21,6 +21,8 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   séance neuve ; la liste entière est à une touche (même état, `useCarnet`) et reste l'écran d'une séance rouverte.
   Superset : une série de l'un, une série de l'autre, sans réordonner. Pas de − et + : 2,5 kg (1 kg en haltères), 1 rep,
   5 s ; le nombre se tape aussi. Images fixes : `public/demo/`, écrites par `scripts/demo-images.mjs` (testé).
+  Depuis la v3.222.0, le geste s'anime seul (`demo/DemoLive.jsx`) : en pause pendant le repos, sous une feuille et en
+  arrière-plan ; jamais deux dessins 3D à la fois.
 - **Carnet de musculation série par série** (`MuscuLogger`, découpé dans `screens/train/carnet/`) : grille
   kg × reps (ou secondes pour les exos en mode "temps"), mémoire de la
   dernière perf **par série** (pas juste par exercice — si la 3e série était
@@ -107,10 +109,12 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   voir la tuile "Basket" (échauffement en carnet, progressif) et "Mobilité" (choix
   d'exercices, genou/coude inclus) dans le chantier dédié plus bas.
 - **Bilan des douleurs du matin** (23/12/2026, carte de la séance du Bord) : genou, bas du dos, tendon
-  d'Achille, coude. « Rien ne fait mal » en un geste, sinon un niveau par zone (Un peu, Moyen, Fort) ; le genou
-  garde sa note de 0 à 10 et toutes ses règles. Journal `painLog`. La séance est adaptée (exercice
+  d'Achille, coude. « Rien ne fait mal » en un geste, sinon une note de 0 à 10 par zone (24/12/2026 ; paliers 1 à 3,
+  4 à 6, 7 à 10) ; le genou garde toutes ses règles. Courbes sur 30 jours ou 3 mois : Corps › Analyser › Douleurs. Journal `painLog`. La séance est adaptée (exercice
   retiré, remplacé, allégé ou ajouté), jamais annulée ; raison visible, refus en un geste. Un exercice adapté
-  ne compte ni dans la tendance, ni dans le plateau, ni dans la force. Règles et sources : `docs/douleurs/`.
+  ne compte ni dans la tendance, ni dans le plateau, ni dans la force. Tant qu'une zone fait mal (genou compris) :
+  environ 10 minutes de soin en plus à la fin d'une séance Upper, Lower ou Full Body, une fois par jour, et une
+  Mobilité refaite (30 minutes pour la douleur, puis du général). Règles et sources : `docs/douleurs/`.
 - **Recommandeur "Prochaine séance"** (`recommendSessions`) : analyse tout
   l'historique des séances et des douleurs (pas de jours fixes — je n'ai
   plus de rythme figé). Retourne `{ suggestions, avoid }` : 3 suggestions

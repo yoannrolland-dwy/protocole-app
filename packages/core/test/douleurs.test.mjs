@@ -1,9 +1,11 @@
-// Douleurs du matin et séances adaptées (23/12/2026, docs/douleurs/2026-12-23-cadre.md).
+// Douleurs du matin et séances adaptées (23/12/2026, docs/douleurs/2026-12-23-cadre.md). `log` écrit des
+// matins d'AVANT la note sur 10 (1 un peu, 2 moyen, 3 fort) : ils doivent rester lisibles. La note, les
+// soins et la Mobilité refaite (24/12/2026) sont dans soins.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { T0, d, at, fixClock, planFor, BS, kneeOk, kneeRed, session } from "./_helpers.mjs";
 import { painState, activeZones, checkInDone, consultAdvice, avoidReason, painWords, PAIN_RULES, painTags } from "../src/douleurs.js";
-import { sessionSeconds, changeWords, buildSession, adaptationChanges, canRestore, restoreExercise, restoreRemoved, restoreAll, previewAdaptation, decide } from "../src/session/adaptation.js";
+import { buildSession, adaptationChanges, canRestore, restoreExercise, restoreRemoved, restoreAll, previewAdaptation, decide } from "../src/session/adaptation.js";
 import { buildExercises, sessionRecord, substituteExercise, toggleSet, substitutionCandidates } from "../src/session/engine.js";
 import { TEMPLATES } from "../src/session/templates.js";
 import { catalogEntry } from "../src/session/exoCatalog.js";
@@ -75,7 +77,7 @@ test("dos moyen et fort : ni squat ni roumain, le remplaçant garde sa prescript
 test("dos fort + Upper A : tout reste, le rowing passe sur la machine à poitrine appuyée", () => {
   const r = open("Upper A", { dos: 3 });
   assert.deepEqual(names(r), TEMPLATES["Upper A"].exos.map((e) => (e.n === "Rowing barre ou machine" ? "Rowing machine à disques" : e.n)));
-  assert.deepEqual(adaptationChanges(r.exos, r.adaptation).map((c) => c.exercice), ["Rowing barre ou machine"]);
+  assert.deepEqual(adaptationChanges(r.exos, r.adaptation).map((c) => c.exercice), ["Rowing barre ou machine", "Soins"]);
 });
 
 test("Achille : un peu = consigne seule, moyen = une série de moins, fort = tenue sans bouger", () => {
@@ -119,18 +121,7 @@ test("aucune séance n'est jamais vidée, quel que soit le cumul", () => {
     assert.ok(names(r).length >= TEMPLATES[type].exos.length - 3, `${type} ${dos}${achille}${coude}`);
     assert.ok(r.exos.every((e) => e.series.length > 0), type);
     assert.equal(new Set(r.exos.map((e) => e.nom)).size, r.exos.length, `doublon ${type} ${dos}${achille}${coude}`);
-    assert.ok(r.exos.filter((e) => e.soin).length <= 2);
   }
-});
-
-test("soins : en option, deux au plus, un par zone d'abord, rien en Mobilité ni au Basket", () => {
-  const care = (r) => r.exos.filter((e) => e.soin).map((e) => e.nom);
-  assert.deepEqual(care(open("Upper A", { dos: 2 })), ["Levée de jambe tendue, allongé", "Chat-vache"]);
-  assert.deepEqual(care(open("Upper A", { dos: 2, coude: 3 })), ["Iso flexion coude prise marteau + supination", "Levée de jambe tendue, allongé"]);
-  assert.deepEqual(care(open("Lower B", { achille: 2 })), [], "mollets déjà au programme");
-  assert.deepEqual(care(open("Mobilité", { dos: 3 })), []);
-  assert.deepEqual(care(open("Basket", { dos: 3 })), []);
-  assert.ok(open("Upper A", { dos: 2 }).exos.filter((e) => e.soin).every((e) => e.opt));
 });
 
 test("bilan pas rempli : le niveau de la veille compte un jour de plus, puis s'efface", () => {
@@ -257,9 +248,9 @@ test("prochaine séance : adaptation dans un champ à part, types et raisons inc
   const strip = (day) => day.suggestions.map(({ type, score, reason }) => ({ type, score, reason }));
   assert.deepEqual(strip(r.today), strip(ref.today));
   assert.equal(r.today.douleurs, "Dos moyen");
-  assert.ok(r.today.suggestions.some((s) => s.adaptation?.resume.startsWith("Séance adaptée (Dos moyen)")));
+  assert.ok(r.today.suggestions.some((s) => s.adaptation?.resume.startsWith("Séance adaptée (Dos moyen, genou")));
   assert.match(previewAdaptation("Lower A", painState(log({ dos: 3 }), T0)).resume, /Presse à cuisses à la place de Squat sur sécurités/);
-  assert.equal(previewAdaptation("Upper A", painState(log({ achille: 2 }), T0)), null);
+  assert.equal(previewAdaptation("Upper A", painState(log({ achille: 2 }), T0)).resume, "Séance adaptée (Achille moyen) : environ 10 minutes de soin pour le tendon d'Achille en fin de séance.");
   assert.match(previewAdaptation("Escalade", painState(log({ coude: 2 }), T0)).resume, /voies faciles/);
 });
 
@@ -285,98 +276,15 @@ test("brief : attend le bilan à l'écran, inchangé pour la voix", () => {
   assert.equal(briefInApp({ ...args, checkDone: true }), "brief");
 });
 
-/* ---- Séance Mobilité (choix de Yoann du 23/12/2026) ---- */
-const MOB = TEMPLATES["Mobilité"].exos.map((e) => e.n);
 const retired = (r) => r.adaptation.retires.map((x) => x.nom);
-
-test("Mobilité, dos : le gainage doux remplace le crunch ; fort, aussi sans charnière ni squat profond", () => {
-  for (const dos of [1, 2]) {
-    const r = open("Mobilité", { dos });
-    assert.deepEqual(retired(r), ["Core — Crunch machine"]);
-    assert.equal(sets(r, "Bird dog"), 2);
-    assert.equal(sets(r, "Gainage latéral"), 4);
-  }
-  const f = open("Mobilité", { dos: 3 });
-  assert.deepEqual(retired(f), ["Squat profond assisté", "Charnière de hanche", "Core — Crunch machine"]);
-  assert.equal(sets(f, "Bird dog"), 1);
-  assert.equal(sets(f, "Gainage latéral"), 2);
-});
-
-test("Mobilité, Achille : mollets tenus dès « un peu », deux exercices en option laissent la place", () => {
-  const r = open("Mobilité", { achille: 1 });
-  const e = r.exos.find((x) => x.nom === "Iso mollets debout");
-  assert.equal(e.series.length, 5);
-  assert.equal(e.zone, "chevilles");
-  assert.equal(r.exos[r.exos.indexOf(e) + 1].nom, "Cheville : genou au mur");
-  assert.deepEqual(retired(r), ["Hanche 90/90 avec transitions", "Rotation externe épaule poulie basse"]);
-  const f = open("Mobilité", { achille: 3 });
-  assert.ok(retired(f).includes("Cheville : genou au mur"));
-  const i = f.exos.findIndex((x) => x.nom === "Iso mollets debout");
-  assert.equal(f.exos[i + 1].nom, "Iso flexion coude prise marteau + supination", "gardé à la place de la cheville");
-  // Dos fort libère déjà une partie de la place : un seul exercice en option à retirer en plus.
-  assert.deepEqual(retired(open("Mobilité", { achille: 1, dos: 3 })),
-    ["Squat profond assisté", "Charnière de hanche", "Rotation externe épaule poulie basse", "Core — Crunch machine"]);
-  assert.match(previewAdaptation("Mobilité", painState(log({ achille: 1 }), T0)).resume, /avec Iso mollets debout/);
-});
-
-test("Mobilité, coude : la tenue du coude passe en premier, et retrouve sa place si c'est refusé", () => {
-  const r = open("Mobilité", { coude: 1 });
-  assert.equal(r.exos[0].nom, "Iso flexion coude prise marteau + supination");
-  assert.equal(r.exos[0].opt, false);
-  assert.deepEqual(restoreExercise(r.exos, 0).map((e) => e.nom), MOB);
-  assert.deepEqual(adaptationChanges(r.exos, r.adaptation).map(changeWords), ["Iso flexion coude prise marteau + supination en premier"]);
-});
-
-test("Mobilité : jamais plus longue, le genou intact, et « séance normale » rend le gabarit exact", () => {
-  const ref = buildExercises({ type: "Mobilité", training: [], hsrWeek: 4 });
-  for (const dos of [0, 1, 2, 3]) for (const achille of [0, 1, 2, 3]) for (const coude of [0, 1, 2, 3]) {
-    if (!dos && !achille && !coude) continue;
-    const r = open("Mobilité", { dos, achille, coude });
-    const cas = `${dos}${achille}${coude}`;
-    assert.ok(sessionSeconds(r.exos) <= sessionSeconds(ref) + 60, `durée ${cas}`);
-    assert.deepEqual(r.exos.find((e) => e.tendon === "genou"), ref[0], `genou ${cas}`);
-    assert.deepEqual(restoreAll(r.exos, r.adaptation).exos, ref.map((e) => (e.nom === "Gainage latéral" && coude >= 2 ? { ...e, conseil: r.exos.find((x) => x.nom === e.nom).conseil } : e)), `refus ${cas}`);
-  }
-});
-
-test("Mobilité enregistrée : mollets tenus gardés s'ils sont faits, réouverture stable", () => {
-  const r = open("Mobilité", { achille: 2, coude: 2 });
-  const rec = sessionRecord({ id: "m", date: T0, type: "Mobilité", start: "08:00", exos: doAll(r.exos), adaptation: r.adaptation });
-  assert.ok(rec.exercices.some((e) => e.nom === "Iso mollets debout"));
-  const again = buildSession({ type: "Mobilité", training: [rec], hsrWeek: 4, initial: rec, painLog: log({ achille: 2 }), date: T0 });
-  assert.deepEqual(new Set(again.exos.map((e) => e.nom)), new Set(rec.exercices.map((e) => e.nom)));
-  assert.deepEqual(again.adaptation.retires.map((x) => x.nom), retired(r));
-});
-
 test("refus un par un, dans n'importe quel ordre : l'ordre du gabarit est retrouvé", () => {
-  for (const [type, zones] of [["Mobilité", { dos: 3, achille: 3, coude: 3 }], ["Lower C", { dos: 3 }], ["Upper B", { coude: 3 }]]) {
+  for (const [type, zones] of [["Lower C", { dos: 3 }], ["Upper B", { coude: 3 }]]) {
     for (const reverse of [false, true]) {
       let { exos, adaptation } = open(type, zones);
-      const lead = exos.findIndex((e) => e.adapte?.action === "avancer");
-      if (lead >= 0) exos = restoreExercise(exos, lead);
       const list = retired({ adaptation });
       for (const nom of reverse ? list.reverse() : list) ({ exos, adaptation } = restoreRemoved(exos, adaptation, nom));
       assert.deepEqual(exos.filter((e) => !e.soin).map((e) => e.adapte?.prevu?.nom ?? e.nom), TEMPLATES[type].exos.map((e) => e.n), `${type} ${reverse}`);
       assert.equal(adaptation.retires.length, 0);
     }
   }
-});
-
-test("Mobilité : un coude moyen ou fort bloque les séries de plus au gainage latéral (appui sur l'avant-bras)", () => {
-  for (const dos of [1, 2]) for (const coude of [2, 3]) {
-    const r = open("Mobilité", { dos, coude });
-    assert.equal(sets(r, "Gainage latéral"), 2, `${dos}${coude}`);
-    assert.match(r.exos.find((e) => e.nom === "Gainage latéral").conseil, /appui/);
-    assert.equal(sets(r, "Bird dog"), 2);
-  }
-  assert.equal(sets(open("Mobilité", { dos: 1, coude: 1 }), "Gainage latéral"), 4);
-});
-
-test("Mobilité : la tenue du coude passée en premier n'est pas marquée, la charge reste la « dernière fois »", () => {
-  const nom = "Iso flexion coude prise marteau + supination";
-  const r = open("Mobilité", { coude: 2 });
-  const exos = doAll(r.exos).map((e) => (e.nom === nom ? { ...e, series: e.series.map((s) => ({ ...s, poids: 12, val: 30 })) } : e));
-  const rec = sessionRecord({ id: "m", date: d(1), type: "Mobilité", start: "08:00", exos, adaptation: r.adaptation });
-  assert.ok(!("adapte" in rec) && rec.exercices.every((e) => !("adapte" in e)));
-  assert.equal(lastPerf([rec], nom).poids, 12);
 });

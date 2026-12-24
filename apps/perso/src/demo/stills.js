@@ -1,5 +1,5 @@
 // Images fixes des démonstrations 3D (piste B, lot 2b, 23/12/2026) : une image par exercice, montrée
-// tout de suite dans la séance ; le modèle animé ne se charge qu'au toucher. Écrites par
+// tout de suite dans la séance, en attendant le modèle animé (DemoLive.jsx), ou à sa place. Écrites par
 // `node apps/perso/scripts/demo-images.mjs`, à relancer quand une démonstration change.
 import { hasDemo } from "./demos.js";
 

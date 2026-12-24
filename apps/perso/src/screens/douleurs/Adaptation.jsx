@@ -2,7 +2,7 @@
 // change sans toucher aux règles : elles sont dans @rawcare/core (douleurs.js, session/adaptation.js).
 // Le bilan du matin est dans screens/dashboard/MorningCheck.jsx.
 import { RotateCcw } from "lucide-react";
-import { canRestore } from "@rawcare/core/session/adaptation";
+import { adaptationChanges, canRestore, changeWords } from "@rawcare/core/session/adaptation";
 import { consultAdvice, painState, avoidReason, sessionNotes, zoneShort } from "@rawcare/core/douleurs";
 import { T } from "../../design/tokens.js";
 import { Panel, Eyebrow, Button } from "../../design/primitives.jsx";
@@ -38,7 +38,7 @@ export function AdaptReason({ e, onRestore }) {
       {e.adapte?.raison && <Note>{e.adapte.raison}</Note>}
       {canRestore(e) && (
         <Button variant="outline" onClick={onRestore}>
-          <RotateCcw size={18} aria-hidden="true" />{e.adapte.action === "avancer" ? "Remettre à sa place" : back.nom === e.nom ? `Remettre ${back.scheme}` : `Revenir à ${back.nom}`}
+          <RotateCcw size={18} aria-hidden="true" />{back.nom === e.nom ? `Remettre ${back.scheme}` : `Revenir à ${back.nom}`}
         </Button>
       )}
       {e.conseil && <div role="note" className="p-sec">{e.conseil}</div>}
@@ -52,11 +52,13 @@ export function AdaptBanner({ adaptation, exos, onRestore, onAll }) {
   const { retires, notes, enregistree } = adaptation;
   const zones = [...new Set((adaptation.zones || []).map((z) => zoneShort(z.zone).toLowerCase()))].join(", ");
   const canAll = !enregistree && (retires.length > 0 || exos.some((e) => canRestore(e) || (e.soin && !e.opt)));
+  const care = exos.some((e) => e.soin) && adaptationChanges(exos, adaptation).find((c) => c.action === "soigner");
   if (!retires.length && !notes.length && !exos.some((e) => e.adapte || e.conseil || e.soin)) return null;
   return (
     <Panel aria-label="Séance adaptée" style={{ gap: 10 }}>
       <Eyebrow style={{ color: WARN }}>Séance adaptée · {adaptation.mots || zones}</Eyebrow>
       {notes.map((t) => <div key={t} className="p-sec">{t}</div>)}
+      {care && <div className="p-sec">En plus : {changeWords(care)}.</div>}
       {retires.map((r) => (
         <div key={r.nom} style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div style={{ flex: 1, minWidth: 0 }}>

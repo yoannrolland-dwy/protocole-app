@@ -130,6 +130,7 @@ function sessionOut(t) {
       unite: e.mode === "temps" ? "secondes" : "repetitions",
       ...(e.perLeg ? { par_jambe: true } : {}),
       ...(e.adapte ? { adapte: true } : {}),
+      ...(e.soin ? { soin: e.soin } : {}),
       series: (e.series || []).map((s) => ({ poids_kg: s.poids, val: s.val, fait: !!s.fait, ...(s.leg ? { jambe: s.leg } : {}) })),
     })),
   };

@@ -53,7 +53,7 @@ protocole-app/                    (racine = workspaces npm uniquement)
         version.js                 # APP_VERSION (à bumper à chaque livraison)
         lib/navigation.js          # onglets, faces Agir / Analyser, anciennes clés d'écran
         lib/focus.js               # exercice montré dans la séance
-        demo/                      # démonstrations 3D ; stills.js : images fixes (public/demo/)
+        demo/                      # démonstrations 3D ; stills.js : images fixes (public/demo/) ; DemoLive.jsx : animation dans la séance
         lib/helpers.js, lib/plan.js # utilitaires partagés, planning idéal / semaine de match
         lib/jeffrey*.js, brief.js, # Jeffrey : phrases fixes, tour de conversation, brief,
           voice*.js, ai.js...       #   notification, voix, fournisseur IA (voir en tête)

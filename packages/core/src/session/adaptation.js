@@ -11,30 +11,36 @@
 // sur la séance. Un exercice adapté ne compte ni dans la tendance, ni dans le plateau, ni dans la
 // force, et n'est pas proposé comme « dernière fois » d'une séance normale (training.js, perf.js).
 //
+// Soins (24/12/2026, soins.js) : environ 10 min ajoutées à la fin d'Upper, Lower et Full Body
+// (`soin: zone` sur l'exercice, `adaptation.soins: { zones, minutes }`). Mobilité d'un matin de douleur :
+// entièrement refaite (`adaptation.refaite` = nombre d'exercices, `normale` = la séance habituelle).
+// Le genou ne passe ici que pour ses soins : aucune règle d'exercice ne le concerne.
+//
 // Plusieurs zones : le plus prudent gagne, exercice par exercice (retirer > remplacer > moins de
 // séries > rien). Un remplaçant refusé par une autre zone n'est pas proposé.
 
 import { TEMPLATES } from "./templates.js";
 import { catalogEntry } from "./exoCatalog.js";
-import { buildExercises, makeExercise, makeAddedExercise } from "./engine.js";
-import { seriesTarget } from "./perf.js";
-import { PAIN_RULES, PAIN_LIGHT, PAIN_CARE, CARE_NOTE, CARE_MAX, painState, activeZones, painTags, painWords, avoidReason, sessionNotes, zoneShort, levelWord } from "../douleurs.js";
+import { buildExercises, makeExercise } from "./engine.js";
+import { careBlock, mobilityExercises, zonesText, careWords, PAIN_MINUTES } from "./soins.js";
+import { isBasketPlanned } from "../dateUtils.js";
+import { PAIN_RULES, painState, activeZones, painTags, painWords, painValue, avoidReason, sessionNotes, zoneShort } from "../douleurs.js";
 
 const defOf = (nom) => catalogEntry(nom)?.ex ?? null;
 
 /** Règles des zones actives qui visent cet exercice : [{ zone, niveau, ...règle }]. */
 function rulesFor(e, zones) {
   const tags = painTags(e);
-  return zones.flatMap(({ zone, niveau }) => tags
+  return zones.flatMap(({ zone, niveau, note }) => tags
     .map((t) => PAIN_RULES[zone]?.[niveau]?.[t])
     .filter(Boolean)
-    .map((r) => ({ zone, niveau, ...r })));
+    .map((r) => ({ zone, niveau, note, ...r })));
 }
 
 const uniq = (list) => [...new Set(list)];
-const zoneWords = ({ zone, niveau }) => (niveau === "reprise" ? `${zoneShort(zone)}, reprise` : `${zoneShort(zone)} ${levelWord(niveau)}`);
+const zoneWords = (z) => (z.niveau === "reprise" ? `${zoneShort(z.zone)}, reprise` : `${zoneShort(z.zone)} ${painValue(z)}`);
 const cap = (t) => t[0].toUpperCase() + t.slice(1);
-/** « Dos fort : pas de barre sur le dos. Moins de volume. » : chaque zone nommée une seule fois. */
+/** « Dos 8/10 : pas de barre sur le dos. Moins de volume. » : chaque zone nommée une seule fois. */
 const reasonOf = (rules) => uniq(rules.map(zoneWords)).map((z) => {
   const why = uniq(rules.filter((r) => zoneWords(r) === z).map((r) => r.pourquoi));
   return `${z} : ${why.map((t, i) => `${i ? cap(t) : t}.`).join(" ")}`;
@@ -43,7 +49,7 @@ const reasonOf = (rules) => uniq(rules.map(zoneWords)).map((z) => {
 /** Décision pour une définition d'exercice `def` prévue en `planned` séries. `names` : exercices déjà
  *  dans la séance ; `cap` : plafond du superset. Les baisses de séries de plusieurs zones ne
  *  s'additionnent pas : la plus forte suffit.
- *  → { action: "retirer" | "remplacer" | "alleger" | "renforcer" | "garder", nom?, count?, zones?, raison?, conseil? }. */
+ *  → { action: "retirer" | "remplacer" | "alleger" | "garder", nom?, count?, charge?, zones?, raison?, conseil? }. */
 export function decide(def, planned, zones, { names = new Set(), cap = planned } = {}) {
   const rules = rulesFor(def, zones);
   const out = rules.filter((r) => r.retirer);
@@ -65,60 +71,25 @@ export function decide(def, planned, zones, { names = new Set(), cap = planned }
   }
   const cuts = rules.filter(isCut);
   const n = cut(cuts);
-  if (cuts.length && n < planned) return { action: "alleger", count: n, zones: uniq(cuts.map((r) => r.zone)), raison: reasonOf(cuts), ...tipsOf(rules) };
-  const more = rules.filter((r) => r.plus);
-  // Une autre zone a une règle sur cet exercice, même une simple consigne : pas de série en plus.
-  if (more.length === rules.length && more.length) return { action: "renforcer", count: planned + Math.max(...more.map((r) => r.plus)), zones: uniq(more.map((r) => r.zone)), raison: reasonOf(more), ...tipsOf(rules) };
+  if (cuts.length && n < planned) return { action: "alleger", count: n, ...(cuts.some((r) => r.charge) ? { charge: Math.min(...cuts.map((r) => r.charge ?? 1)) } : {}), zones: uniq(cuts.map((r) => r.zone)), raison: reasonOf(cuts), ...tipsOf(rules) };
   return { action: "garder", ...tipsOf(rules) };
 }
 
-/** Durée d'un exercice, estimée en secondes (3 s par répétition, repos compris) : sert seulement à
- *  comparer deux versions de la même séance Mobilité. */
-const seconds = (e) => {
-  const work = seriesTarget(e.target, e.mode) * (e.mode === "temps" ? 1 : 3) * (/^par côté/.test(e.consigne || "") ? 2 : 1);
-  return e.series.length * (work + (e.rest || 0));
-};
-export const sessionSeconds = (exos) => exos.reduce((n, e) => n + seconds(e), 0);
-const SAME_LENGTH = 60; // écart toléré, en secondes
-
-/** Séance Mobilité : la zone douloureuse y gagne un exercice utile, à durée égale (`PAIN_LIGHT`). */
-function helpInLight(exos, out, zones, retires, ctx) {
-  let next = out;
-  for (const z of zones) {
-    const help = PAIN_LIGHT[z.zone];
-    if (!help || z.niveau === "reprise") continue;
-    if (help.ajoute && !next.some((e) => e.nom === help.ajoute)) {
-      const made = { ...makeAddedExercise(catalogEntry(help.ajoute), ctx), zone: help.zone, soin: z.zone, conseil: help.conseil };
-      // Dans son bloc du corps ; bloc vidé par les retraits : à la place du premier exercice retiré.
-      const order = exos.map((e) => e.nom);
-      const from = exos.findIndex((e) => e.zone === help.zone);
-      const i = next.findIndex((e) => order.indexOf(e.nom) >= from);
-      next = i < 0 ? [...next, made] : [...next.slice(0, i), made, ...next.slice(i)];
-      for (const nom of help.place) {
-        if (sessionSeconds(next) <= sessionSeconds(exos) + SAME_LENGTH) break;
-        const e = next.find((x) => x.nom === nom);
-        if (!e) continue;
-        const at = exos.findIndex((x) => x.nom === nom);
-        retires.push({ nom, raison: reasonOf([{ ...z, pourquoi: help.pourquoi }]), zones: [z.zone], at, avant: namesBefore(exos, at), prevu: exos[at] });
-        next = next.filter((x) => x !== e);
-      }
-    }
-    const lead = help.premier && next.find((e) => e.nom === help.premier);
-    if (lead) {
-      const at = exos.findIndex((x) => x.nom === lead.nom);
-      next = [{ ...lead, opt: false, adapte: { zones: [z.zone], action: "avancer", raison: reasonOf([{ ...z, pourquoi: help.pourquoi }]), at, avant: namesBefore(exos, at), prevu: exos[at] } }, ...next.filter((x) => x !== lead)];
-    }
-  }
-  return next;
-}
-
 const namesBefore = (exos, at) => exos.slice(0, at).map((e) => e.nom);
+/** Séries à `part` de la charge de la dernière séance normale, arrondies à 2,5 kg. */
+const lighter = (e, part) => ({ ...e, series: e.series.map((s) => (+s.poids > 0 ? { ...s, poids: Math.round((s.poids * part) / 2.5) * 2.5 } : s)) });
 const seriesPerSide = (e) => (e.perLeg ? e.series.filter((s) => s.leg === "G").length : e.series.length);
 
 /** Applique les douleurs à une liste d'exercices neuve. → { exos, adaptation | null }. */
 export function adaptExercises(exos, { type, state, training = [], hsrWeek }) {
   const zones = activeZones(state);
-  if (!zones.length) return { exos, adaptation: null };
+  if (TEMPLATES[type].light) {
+    const made = mobilityExercises(state, { training, hsrWeek });
+    if (!made) return { exos, adaptation: null };
+    return { exos: made.exos, adaptation: { zones: made.zones.map(({ zone, niveau }) => ({ zone, niveau })), mots: careWords(made.zones), retires: [],
+      notes: [`${PAIN_MINUTES} minutes pour ${zonesText(made.zones)}, puis de la mobilité générale.`], refaite: made.exos.length, normale: exos } };
+  }
+  if (!zones.length && !state?.genou) return { exos, adaptation: null };
   const template = TEMPLATES[type];
   const ctx = { training, hsrWeek, adapted: true };
   const names = new Set(exos.map((e) => e.nom));
@@ -151,54 +122,35 @@ export function adaptExercises(exos, { type, state, training = [], hsrWeek }) {
     if (n < planned) {
       const zonesOf = d.zones ?? zones.map((z) => z.zone);
       const raison = d.raison ?? `Autant de séries que ${def.supersetAvec}.`;
-      out.push({ ...makeExercise(def, template, { ...ctx, nSeries: n }), adapte: { zones: zonesOf, action: "alleger", raison, prevu: e }, ...(d.conseil ? { conseil: d.conseil } : {}) });
-      return;
-    }
-    if (d.action === "renforcer") {
-      out.push({ ...makeExercise(def, template, { ...ctx, nSeries: d.count }), adapte: { zones: d.zones, action: "renforcer", raison: d.raison, prevu: e }, ...(d.conseil ? { conseil: d.conseil } : {}) });
+      // Reprise après un jour à 7 ou plus : part de la dernière séance NORMALE, pas d'une séance déjà allégée.
+      const made = d.charge ? lighter(makeExercise(def, template, { training, hsrWeek, nSeries: n }), d.charge) : makeExercise(def, template, { ...ctx, nSeries: n });
+      out.push({ ...made, adapte: { zones: zonesOf, action: "alleger", raison, prevu: e }, ...(d.conseil ? { conseil: d.conseil } : {}) });
       return;
     }
     out.push(d.conseil ? { ...e, conseil: d.conseil } : e);
   });
-  if (template.light) {
-    out = helpInLight(exos, out, zones, retires, ctx);
-    retires.sort((a, b) => a.at - b.at);
-  }
-
-  // Soins en option : deux exercices au plus, un par zone à tour de rôle, la plus douloureuse d'abord.
-  // Le soin d'Achille ne s'ajoute pas à une séance qui travaille déjà les mollets.
-  if (!template.light && !template.withMeta) {
-    const painful = zones.filter((z) => z.niveau !== "reprise");
-    const inSession = new Set(out.map((e) => e.nom));
-    const calves = out.some((e) => e.groupe === "mollets");
-    const picks = [];
-    for (let i = 0; i < CARE_MAX; i++) for (const { zone } of painful) {
-      const nom = PAIN_CARE[zone][i];
-      if (nom && !inSession.has(nom) && !(zone === "achille" && calves)) picks.push({ zone, nom });
-    }
-    picks.slice(0, CARE_MAX).forEach(({ zone, nom }) => {
-      const { zone: _bodyZone, ...made } = makeAddedExercise(catalogEntry(nom), { training, hsrWeek });
-      out.push({ ...made, opt: true, soin: zone, conseil: CARE_NOTE[zone] });
-    });
-  }
+  // Soins : environ 10 minutes en plus, à la fin (soins.js).
+  const care = careBlock(state, { type, training, hsrWeek, names: new Set(out.map((e) => e.nom)) });
+  if (care) out = [...out, ...care.exos];
   const notes = [avoidReason(state, type), ...sessionNotes(state, type)].filter(Boolean);
-  const changed = retires.length || notes.length || out.some((e) => e.adapte || e.conseil || e.soin);
-  return { exos: out, adaptation: changed ? { zones: zones.map(({ zone, niveau }) => ({ zone, niveau })), mots: painWords(state), retires, notes } : null };
+  const changed = retires.length || notes.length || care || out.some((e) => e.adapte || e.conseil);
+  return { exos: out, adaptation: changed ? { zones: zones.map(({ zone, niveau }) => ({ zone, niveau })), mots: [painWords(state), care?.zones.filter((z) => z.zone === "genou").map((z) => careWords([z]))[0]].filter(Boolean).join(", "), retires, notes,
+    ...(care ? { soins: { zones: care.zones.map((z) => z.zone), minutes: care.minutes } } : {}) } : null };
 }
 
 /**
- * Exercices d'une séance à l'ouverture, adaptés si la séance est neuve. `painLog` absent : même
+ * Exercices d'une séance à l'ouverture, adaptés si la séance est neuve. Ni `painLog` ni `knee` : même
  * résultat qu'avant. Une séance rouverte en modification n'est jamais réadaptée : elle garde ce qui a
  * été fait, et ses exercices retirés restent retirés.
  */
-export function buildSession({ type, training = [], hsrWeek, initial, painLog, date }) {
+export function buildSession({ type, training = [], hsrWeek, initial, painLog, knee, basketSchedule, date }) {
   const exos = buildExercises({ type, training, hsrWeek, initial });
   if (initial) {
     const a = initial.adapte;
-    return { exos, adaptation: a ? { zones: (a.zones || []).map((zone) => ({ zone })), mots: "", retires: (a.retires || []).map((nom) => ({ nom })), notes: [], enregistree: true } : null };
+    return { exos, adaptation: a ? { zones: (a.zones || []).map((zone) => ({ zone })), mots: "", retires: (a.retires || []).map((nom) => ({ nom })), notes: [], enregistree: true, ...(a.refaite ? { refaite: a.refaite } : {}) } : null };
   }
-  if (!painLog?.length || !date) return { exos, adaptation: null };
-  return adaptExercises(exos, { type, state: painState(painLog, date, { training }), training, hsrWeek });
+  if ((!painLog?.length && !knee?.length) || !date) return { exos, adaptation: null };
+  return adaptExercises(exos, { type, state: painState(painLog, date, { training, knee, basket: isBasketPlanned(basketSchedule, date) }), training, hsrWeek });
 }
 
 /* ---- Refus : l'adaptation est une proposition ---- */
@@ -211,16 +163,11 @@ const plannedName = (e) => e.adapte?.prevu?.nom ?? e.origine ?? e.nom;
 /** Remet `e` juste après le dernier exercice qui le précédait à l'origine, quoi qu'on ait refusé avant. */
 function putBack(list, avant, e) {
   const before = new Set(avant);
-  const i = list.findLastIndex((x) => x.adapte?.action !== "avancer" && before.has(plannedName(x))) + 1;
+  const i = list.findLastIndex((x) => !x.soin && before.has(plannedName(x))) + 1;
   return [...list.slice(0, i), e, ...list.slice(i)];
 }
-/** Remet l'exercice prévu à la place de l'exercice adapté (à sa place d'origine s'il a été avancé). */
-export function restoreExercise(exos, ei) {
-  const e = exos[ei];
-  if (!canRestore(e)) return exos;
-  if (e.adapte.action !== "avancer") return exos.map((x, i) => (i === ei ? e.adapte.prevu : x));
-  return putBack(exos.filter((_, i) => i !== ei), e.adapte.avant, e.adapte.prevu);
-}
+/** Remet l'exercice prévu à la place de l'exercice adapté. */
+export const restoreExercise = (exos, ei) => (canRestore(exos[ei]) ? exos.map((x, i) => (i === ei ? x.adapte.prevu : x)) : exos);
 
 /** Remet un exercice retiré, à sa place d'origine. → { exos, adaptation }. */
 export function restoreRemoved(exos, adaptation, nom) {
@@ -234,11 +181,16 @@ export function restoreRemoved(exos, adaptation, nom) {
 
 /** « Séance normale » : tout ce qui n'est pas commencé revient au gabarit, soins compris. */
 export function restoreAll(exos, adaptation) {
-  const moved = exos.filter((e) => canRestore(e) && e.adapte.action === "avancer");
-  let next = { exos: exos.filter((e) => !moved.includes(e)).map((e) => (canRestore(e) ? e.adapte.prevu : e)).filter((e) => !(e.soin && untouched(e))), adaptation };
-  [...(adaptation?.retires || []), ...moved.map((e) => e.adapte)].sort((a, b) => a.at - b.at).forEach((r) => {
-    next = r.action === "avancer" ? { ...next, exos: putBack(next.exos, r.avant, r.prevu) } : restoreRemoved(next.exos, next.adaptation, r.nom);
-  });
+  if (adaptation?.normale) {
+    const started = exos.filter((e) => !untouched(e));
+    const names = new Set(started.map((e) => e.nom));
+    const { normale, ...rest } = adaptation;
+    const next = [...started, ...normale.filter((e) => !names.has(e.nom))];
+    return { exos: next, adaptation: started.length ? { ...rest, refaite: next.length, notes: [] } : null };
+  }
+  const { soins: _soins, ...rest } = adaptation || {};
+  let next = { exos: exos.map((e) => (canRestore(e) ? e.adapte.prevu : e)).filter((e) => !(e.soin && untouched(e))), adaptation: adaptation ? rest : adaptation };
+  [...(adaptation?.retires || [])].sort((a, b) => a.at - b.at).forEach((r) => { next = restoreRemoved(next.exos, next.adaptation, r.nom); });
   return next;
 }
 
@@ -254,26 +206,26 @@ export function adaptationChanges(exos, adaptation) {
       ...(e.adapte.action === "remplacer" ? { par: e.nom } : {}),
       series: seriesPerSide(e), raison: e.adapte.raison,
     })),
-    // Soin ajouté d'office (Mobilité) ; les soins en option des autres séances ne sont pas annoncés.
-    ...exos.filter((e) => e.soin && !e.opt).map((e) => ({ exercice: e.nom, action: "ajouter", series: seriesPerSide(e), raison: e.conseil })),
     ...adaptation.retires.map((r) => ({ exercice: r.nom, action: "retirer", raison: r.raison })),
+    ...(adaptation.refaite ? [{ exercice: "Mobilité", action: "refaire", zones: (adaptation.zones || []).map((z) => z.zone), minutes: PAIN_MINUTES }] : []),
+    ...(adaptation.soins ? [{ exercice: "Soins", action: "soigner", ...adaptation.soins }] : []),
   ];
 }
 export const changeWords = (c) => (c.action === "remplacer" ? `${c.par} à la place de ${c.exercice}`
   : c.action === "retirer" ? `sans ${c.exercice}`
-  : c.action === "ajouter" ? `avec ${c.exercice}`
-  : c.action === "avancer" ? `${c.exercice} en premier` : `${c.exercice} à ${setsWord(c.series)}`);
+  : c.action === "refaire" ? `${c.minutes} minutes pour ${zonesText(c.zones.map((zone) => ({ zone })))}, puis de la mobilité générale`
+  : c.action === "soigner" ? `environ ${c.minutes} minutes de soin pour ${zonesText(c.zones.map((zone) => ({ zone })))} en fin de séance` : `${c.exercice} à ${setsWord(c.series)}`);
 
 /** Ce que les douleurs changent à une séance proposée. → { mots, resume, changements, notes } ou null. */
 export function previewAdaptation(type, state, { training = [], hsrWeek } = {}) {
-  if (!activeZones(state).length) return null;
+  if (!activeZones(state).length && !state?.genou) return null;
   const isLog = TEMPLATES[type]?.kind === "muscu";
   const { exos, adaptation } = isLog
     ? adaptExercises(buildExercises({ type, training, hsrWeek }), { type, state, training, hsrWeek })
     : { exos: [], adaptation: { retires: [] } };
   const changements = adaptationChanges(exos, adaptation);
-  const notes = sessionNotes(state, type);
+  const notes = sessionNotes(state, type); // l'avis « déconseillé » est déjà dit par le recommandeur
   if (!changements.length && !notes.length) return null;
-  const mots = painWords(state) || "Reprise en douceur";
+  const mots = adaptation?.mots || painWords(state) || "Reprise en douceur";
   return { mots, changements, notes, resume: [changements.length ? `Séance adaptée (${mots}) : ${changements.map(changeWords).join(", ")}.` : null, ...notes].filter(Boolean).join(" ") };
 }

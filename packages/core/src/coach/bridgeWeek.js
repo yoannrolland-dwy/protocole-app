@@ -6,6 +6,7 @@
 // faits, Jeffrey les juge et parle.
 
 import { TEMPLATES } from "../session/templates.js";
+import { metaFor } from "../session/exoMeta.js";
 import { groupOf, MUSCLE_OF } from "../volume.js";
 import { isTimeMode } from "../training.js";
 import { isBasketPlanned } from "../nextSession.js";
@@ -75,9 +76,11 @@ export function sessionLine(t) {
     // l'escalade du jour) est nommé à part, jamais compté dans le « faits ».
     const names = new Set(TEMPLATES.Mobilité.exos.map((x) => x.n));
     const done = (t.exercices || []).filter((e) => doneCount(e) > 0);
-    const inTpl = done.filter((e) => names.has(e.nom) || names.has(e.origine));
-    const added = done.filter((e) => !names.has(e.nom) && !names.has(e.origine));
-    out.exercices_faits = `${inTpl.length}/${names.size}`;
+    // Mobilité refaite un matin de douleur, ou séance d'avant le 24/12/2026 (gabarit plus long) : les
+    // soins et les exercices de mobilité sortis du gabarit sont « faits », pas « ajoutés ».
+    const own = (e) => names.has(e.nom) || names.has(e.origine) || !!e.soin || metaFor(e.nom)?.groupe === "mobilite";
+    const added = done.filter((e) => !own(e));
+    out.exercices_faits = `${done.length - added.length}/${t.adapte?.refaite ?? Math.max(names.size, (t.exercices || []).filter(own).length)}`;
     if (added.length) out.ajoutes = added.map((e) => ({ nom: e.nom, muscle: muscleOfEntry(e), series: `${doneCount(e)}/${(e.series || []).length}`, meilleure: bestSet(e) }));
     return out;
   }
@@ -87,7 +90,7 @@ export function sessionLine(t) {
       nom: e.nom, muscle: muscleOfEntry(e), series: `${doneCount(e)}/${(e.series || []).length}`, meilleure: bestSet(e),
       ...(e.origine ? { remplace: e.origine } : {}),
       ...(e.adapte ? { adapte: true } : {}),
-      ...(!e.origine && !names.has(e.nom) ? { ajoute: true } : {}),
+      ...(e.soin ? { soin: e.soin } : !e.origine && !names.has(e.nom) ? { ajoute: true } : {}),
     }));
     out.sautes = skippedExercises(t);
     return out;

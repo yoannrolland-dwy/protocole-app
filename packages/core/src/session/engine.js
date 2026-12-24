@@ -20,10 +20,10 @@ const hsrReps = (hsrWeek) => hsrParse(hsrForWeek(hsrWeek).scheme).reps;
 
 /** Séries préremplies : la même série de la dernière séance, sinon la dernière perf, sinon le
  *  poids par défaut ; reps = médiane de la fourchette cible, durée = sa borne haute. */
-function prefill({ training, nom, target, perLeg, nSeries, mode, adapted = false }) {
-  const last = lastPerf(training, nom, { adapted });
-  const lastSets = lastExerciseSets(training, nom, { adapted });
-  const def = DEFAULT_WEIGHTS[nom];
+function prefill({ training, nom, target, perLeg, nSeries, mode, adapted = false, soin = false }) {
+  const last = lastPerf(training, nom, { adapted, soin });
+  const lastSets = lastExerciseSets(training, nom, { adapted, soin });
+  const def = soin ? undefined : DEFAULT_WEIGHTS[nom]; // soin jamais fait : Yoann choisit, léger
   const medVal = seriesTarget(target, mode); // durée : borne haute (planche 60 s, 11/11/2026)
   const mk = (leg, k) => {
     const pool = lastSets ? (leg == null ? lastSets : lastSets.filter((s) => s.leg === leg)) : null;
@@ -37,10 +37,11 @@ function prefill({ training, nom, target, perLeg, nSeries, mode, adapted = false
 }
 
 /** Exercice neuf. `tpl` : gabarit qui le prescrit (séries d'un HSR ou d'un superset), null pour
- *  une variante de la bibliothèque. `nSeries`, `adapted` : séance adaptée à une douleur (adaptation.js). */
-export function makeExercise(ex, tpl, { training = [], hsrWeek, nSeries = exoSeriesCount(tpl, ex, hsrWeek), adapted = false } = {}) {
+ *  une variante de la bibliothèque. `nSeries`, `adapted` : séance adaptée à une douleur (adaptation.js) ;
+ *  `soin` : exercice de soin (soins.js). */
+export function makeExercise(ex, tpl, { training = [], hsrWeek, nSeries = exoSeriesCount(tpl, ex, hsrWeek), adapted = false, soin = false } = {}) {
   const target = ex.hsr ? `${hsrReps(hsrWeek)}` : ex.r;
-  const { last, def, series } = prefill({ training, nom: ex.n, target, perLeg: ex.perLeg, nSeries, mode: ex.mode, adapted });
+  const { last, def, series } = prefill({ training, nom: ex.n, target, perLeg: ex.perLeg, nSeries, mode: ex.mode, adapted, soin });
   return { nom: ex.n, mode: ex.mode, perLeg: !!ex.perLeg, opt: !!ex.opt, rest: ex.rest,
     target, scheme: ex.hsr ? hsrForWeek(hsrWeek).scheme : `${nSeries} × ${ex.r}`, consigne: ex.c, def, last,
     groupe: ex.groupe, mouvement: ex.mouvement, materiel: ex.materiel, tendon: ex.tendon, famille: ex.famille, zone: ex.zone, alerte: ex.alerte, rir: null, series };
@@ -68,6 +69,21 @@ function reopenAdapted(saved, ex, template, ctx) {
 export function buildExercises({ type, training = [], hsrWeek, initial }) {
   const template = TEMPLATES[type];
   const ctx = { training, hsrWeek };
+  // Exercice enregistré hors gabarit : ajouté en cours de séance, ou soin (24/12/2026).
+  const reopenOther = (se) => {
+    const c = catalogEntry(se.origine && !catalogEntry(se.nom) ? se.origine : se.nom);
+    const base = c ? makeAddedExercise(c, ctx) : { nom: se.nom, mode: se.mode, rest: 90, target: "", scheme: "", consigne: "", last: lastPerf(training, se.nom), added: true };
+    const n = se.perLeg ? se.series.filter((s) => s.leg === "G").length : se.series.length;
+    return { ...base, nom: se.nom, ...(base.target ? { scheme: `${n} × ${base.target}` } : {}), mode: se.mode ?? base.mode, perLeg: !!se.perLeg, origine: se.origine, rir: se.rir ?? null, ...(se.soin ? { soin: se.soin } : {}),
+      series: se.series.map((s) => ({ poids: s.poids, val: s.val, fait: s.fait, leg: s.leg })) };
+  };
+  // Mobilité refaite un matin de douleur, ou d'avant le 24/12/2026 (gabarit de 20) : ses exercices, dans
+  // leur ordre ; le gabarit ne revient pas.
+  const own = new Set(template.exos.map((x) => x.n));
+  const moved = (se) => !own.has(se.nom) && catalogEntry(se.nom)?.ex.groupe === "mobilite";
+  if (initial && (initial.adapte?.refaite || (template.light && initial.exercices?.some(moved)))) {
+    return (initial.exercices || []).map((se) => ({ ...reopenOther(se), added: !!se.soin || (!own.has(se.nom) && !moved(se)), zone: se.soin ? "douleur" : "general" }));
+  }
   // Exercice retiré pour une douleur (23/12/2026) : il reste retiré quand on rouvre la séance.
   const removed = new Set(initial?.adapte?.retires || []);
   const planned = removed.size ? template.exos.filter((ex) => !removed.has(ex.n) || initial.exercices?.some((e) => e.nom === ex.n || e.origine === ex.n)) : template.exos;
@@ -77,7 +93,7 @@ export function buildExercises({ type, training = [], hsrWeek, initial }) {
     const def = DEFAULT_WEIGHTS[ex.n];
     // Un exercice substitué (01/09/2026) est enregistré sous un AUTRE nom que celui du gabarit :
     // `origine` porte le nom du gabarit, sinon la substitution disparaîtrait à la réouverture.
-    const savedEx = initial?.exercices?.find((e) => e.nom === ex.n || e.origine === ex.n);
+    const savedEx = initial?.exercices?.find((e) => !e.soin && (e.nom === ex.n || e.origine === ex.n));
     if (savedEx?.adapte) return reopenAdapted(savedEx, ex, template, ctx);
     if (savedEx) {
       const wasSubstituted = savedEx.nom !== ex.n;
@@ -98,12 +114,7 @@ export function buildExercises({ type, training = [], hsrWeek, initial }) {
   // Exercices enregistrés qui ne viennent pas du gabarit (ni directement ni par substitution) :
   // ajoutés en cours de séance, remis à la fin.
   const names = new Set(template.exos.map((x) => x.n));
-  const added = (initial?.exercices || []).filter((e) => !names.has(e.nom) && !names.has(e.origine)).map((se) => {
-    const c = catalogEntry(se.nom);
-    const base = c ? makeAddedExercise(c, ctx) : { nom: se.nom, mode: se.mode, rest: 90, target: "", scheme: "", consigne: "", last: lastPerf(training, se.nom), added: true };
-    return { ...base, nom: se.nom, mode: se.mode ?? base.mode, perLeg: !!se.perLeg, origine: se.origine, rir: se.rir ?? null,
-      series: se.series.map((s) => ({ poids: s.poids, val: s.val, fait: s.fait, leg: s.leg })) };
-  });
+  const added = (initial?.exercices || []).filter((e) => e.soin || (!names.has(e.nom) && !names.has(e.origine))).map(reopenOther);
   return fromTemplate.concat(added);
 }
 
@@ -171,7 +182,7 @@ export function substitutionCandidates(e, template) {
 export const substituteExercise = (exos, ei, lib, { training = [] } = {}) => mapExo(exos, ei, (e) => {
   if (e.adapte?.prevu?.nom === lib.n) return e.adapte.prevu;
   const nSeries = e.perLeg ? e.series.filter((s) => s.leg === "G").length : e.series.length;
-  const { last, def, series } = prefill({ training, nom: lib.n, target: e.target, perLeg: e.perLeg, nSeries, mode: e.mode, adapted: !!e.adapte });
+  const { last, def, series } = prefill({ training, nom: lib.n, target: e.target, perLeg: e.perLeg, nSeries, mode: e.mode, adapted: !!e.adapte, soin: !!e.soin });
   const origin = e.origine ?? e.nom;
   return { ...e, rir: null, nom: lib.n, consigne: lib.c, groupe: lib.groupe, mouvement: lib.mouvement,
     materiel: lib.materiel, tendon: lib.tendon, famille: lib.famille, def, last, series,
@@ -243,11 +254,11 @@ export const isLightSession = (type) => !!TEMPLATES[type]?.light;
 /**
  * Le champ poids est-il montré pour cet exercice ? Toujours, sauf en séance simple : là, seuls les
  * exercices marqués `poids` dans le gabarit (retrouvés aussi après une substitution, par `origine`)
- * et les exercices ajoutés en cours de séance le gardent. Un soin (douleur, 23/12/2026) suit la règle
- * de la séance Mobilité, d'où il vient.
+ * et les exercices ajoutés en cours de séance le gardent. Un soin (douleur) le montre selon sa
+ * définition, quelle que soit la séance : `poids` s'il est écrit, sinon tout sauf le poids du corps.
  */
 export function showsWeight(type, e) {
-  if (e?.soin) return showsWeight("Mobilité", { nom: e.nom });
+  if (e?.soin) { const ex = catalogEntry(e.nom)?.ex; return !ex || (ex.poids ?? ex.materiel !== "aucun"); }
   const tpl = TEMPLATES[type];
   if (!tpl?.light || e?.added) return true;
   const ex = tpl.exos.find((x) => x.n === (e?.origine ?? e?.nom));
@@ -259,22 +270,23 @@ export function showsWeight(type, e) {
  * Séries vides retirées (ni poids, ni reps, ni cochée), exercice sans série retiré ; RIR et
  * `origine` seulement s'ils existent ; durée et RPE pour les gabarits `withMeta` (Basket).
  * Douleurs (23/12/2026) : `adapte` = zones, sur l'exercice adapté ; sur la séance, zones et exercices
- * retirés. Un soin proposé et pas fait n'est pas enregistré.
+ * retirés. Un soin proposé et pas fait n'est pas enregistré ; fait, il porte `soin` = sa zone
+ * (24/12/2026). Mobilité refaite pour une douleur : `refaite` = nombre d'exercices prévus.
  */
 export function sessionRecord({ id, date, type, start, duration, rpe, exos, adaptation = null }) {
   const template = TEMPLATES[type];
   const retires = (adaptation?.retires || []).map((r) => r.nom);
-  // Exercice seulement passé en premier (Mobilité, coude) : même travail, donc pas de marque.
-  const marked = (e) => e.adapte && e.adapte.action !== "avancer";
-  const adapted = retires.length || exos.some(marked);
+  const refaite = adaptation?.refaite;
+  const adapted = refaite || retires.length || exos.some((e) => e.adapte);
   return {
     id, date, type, start,
     ...(template.withMeta ? { duration: round(Number(duration) || 0), rpe: Number(rpe) || 0 } : {}),
-    ...(adapted ? { adapte: { zones: [...new Set([...(adaptation?.zones || []).map((z) => z.zone), ...exos.flatMap((e) => e.adapte?.zones || [])])], retires } } : {}),
+    ...(adapted ? { adapte: { zones: [...new Set([...(adaptation?.zones || []).map((z) => z.zone), ...exos.flatMap((e) => e.adapte?.zones || [])])], retires, ...(refaite ? { refaite } : {}) } } : {}),
     exercices: exos.filter((e) => !e.soin || e.series.some((s) => s.fait)).map((e) => ({
       nom: e.nom, mode: e.mode, perLeg: e.perLeg, origine: e.origine,
       ...(e.rir != null ? { rir: e.rir } : {}),
-      ...(marked(e) ? { adapte: e.adapte.zones } : {}),
+      ...(e.adapte ? { adapte: e.adapte.zones } : {}),
+      ...(e.soin ? { soin: e.soin } : {}),
       series: e.series
         .filter((s) => s.poids !== "" || s.val !== "" || s.fait)
         .map((s) => ({ poids: s.poids === "" ? 0 : +s.poids, val: s.val === "" ? 0 : +s.val, fait: s.fait, leg: s.leg })),

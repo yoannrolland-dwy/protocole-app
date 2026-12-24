@@ -70,7 +70,7 @@ export function Sheet({ title, onClose, children }) {
       <button type="button" aria-label="Fermer" tabIndex={-1} onClick={onClose} style={{ position: "absolute", inset: 0, border: "none", background: "rgba(0,0,0,.6)" }} />
       <div ref={box} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} style={{
         position: "relative", maxHeight: "86%", overflowY: "auto", overscrollBehavior: "contain", outline: "none",
-        background: T.c.card, borderRadius: "var(--r-lg) var(--r-lg) 0 0", display: "grid", gap: 14, gridTemplateColumns: "minmax(0, 1fr)",
+        background: T.c.card, borderRadius: "var(--r-lg) var(--r-lg) 0 0", display: "grid", gap: 14, gridTemplateColumns: "minmax(0, 1fr)", gridAutoRows: "max-content", // sinon une feuille pleine tasse ses lignes
         padding: "16px 16px calc(20px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

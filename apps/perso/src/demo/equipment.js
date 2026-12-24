@@ -78,6 +78,9 @@ function plateInto(b, M, y, r, w) {
   return b;
 }
 
+// Haltère : demi-poignée, rayon des têtes d'angle à angle, longueur d'une tête.
+export const DUMBBELL = { grip: 0.07, r: 0.0875, head: 0.105 };
+const LIGHT = { grip: 0.065, r: 0.062, head: 0.06 }; // curls poignets
 const GLIDE = 0.115; // du centre du buste à la peau du dos
 export function buildEquipment(p, ctx) {
   const M = materials(), group = new Group(), updates = [], points = [], fades = [];
@@ -156,8 +159,8 @@ export function buildEquipment(p, ctx) {
   };
 
   if (p.mat) {
-    const len = Math.max(1.85, bounds.size.z + 0.25), w = p.mat.width || 0.72;
-    still.add(new RoundedBoxGeometry(w, 0.02, len, 2, 0.009), M.mat, new Matrix4().makeTranslation(0, 0.0, bounds.center.z));
+    const side = p.mat.across, w = 0.72, len = Math.max(1.85, (side ? bounds.size.x : bounds.size.z) + 0.25); // `across` : couché sur le côté
+    still.add(new RoundedBoxGeometry(side ? len : w, 0.02, side ? w : len, 2, 0.009), M.mat, new Matrix4().makeTranslation(side ? bounds.center.x : 0, 0, bounds.center.z));
   }
 
   // Rack : quatre montants, traverses, et les sécurités à leur hauteur.
@@ -192,12 +195,12 @@ export function buildEquipment(p, ctx) {
       const sleeve = new Matrix4().makeTranslation(0, k * (0.67 + 0.215), 0);
       b.add(new CylinderGeometry(0.025, 0.025, 0.43, 16), M.chrome, sleeve);
       b.add(new CylinderGeometry(0.036, 0.036, 0.022, 18), M.steel, new Matrix4().makeTranslation(0, k * 0.67, 0));
-      b.add(new CylinderGeometry(0.038, 0.038, 0.035, 18), M.steel, new Matrix4().makeTranslation(0, k * (BAR.plateAt + BAR.plateW * 1.25), 0));
+      b.add(new CylinderGeometry(0.038, 0.038, 0.035, 18), M.steel, new Matrix4().makeTranslation(0, k * (BAR.plateAt + BAR.plateW * 2.3), 0));
     }
     b.build(bar);
     const plates = [-1, 1].map((k) => {
       const g = new Group();
-      plateInto(new Batch(), M, 0, BAR.plate, BAR.plateW).build(g);
+      plateInto(plateInto(new Batch(), M, 0, BAR.plate, BAR.plateW), M, k * BAR.plateW * 1.05, BAR.plate, BAR.plateW).build(g); // deux disques de 45 cm par côté
       const mats = [];
       g.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); mats.push(o.material); } });
       g.position.y = k * BAR.plateAt;
@@ -227,6 +230,13 @@ export function buildEquipment(p, ctx) {
   }
   if (p.step) still.pad([0, p.step.h / 2 - 0.006, p.step.z], [p.step.w, p.step.h - 0.012, p.step.d], M.steel, 0, 0.012).pad([0, p.step.h - 0.006, p.step.z], [p.step.w - 0.01, 0.014, p.step.d - 0.01], M.rubber, 0, 0.005);
 
+  // Banc plat posé en travers, sous les mollets.
+  if (p.cross) {
+    const { z, d, w, h } = p.cross;
+    still.pad([0, h - 0.035, z], [w, 0.07, d], M.pad).beam([-w / 2 + 0.1, h - 0.1, z], [w / 2 - 0.1, h - 0.1, z], 0.06, M.steel);
+    for (const x of [-w / 2 + 0.2, w / 2 - 0.2]) still.beam([x, 0.03, z], [x, h - 0.1, z], 0.06, M.steel).beam([x, 0.03, z - 0.2], [x, 0.03, z + 0.2], 0.055, M.steel);
+  }
+
   // Banc réglable : à plat (tout le corps), ou assise et dossier incliné.
   if (p.bench) {
     const y = 0.45, flat = p.bench.back === 0, lying = at("chest").z < -0.1;
@@ -243,14 +253,14 @@ export function buildEquipment(p, ctx) {
     }
   }
 
-  // Haltères hexagonaux, tenus par le milieu de la poignée.
+  // Haltères hexagonaux lourds, tenus par le milieu de la poignée : têtes de 17,5 cm sur 10,5 cm.
   if (p.dumbbells) for (const S of ["L", "R"]) inHand(S, (b) => {
-    b.tube([0, 0, -0.08], [0, 0, 0.08], 0.0155, M.chrome, 14);
-    const Z = new Vector3(0, 0, 1), turn = new Matrix4().makeRotationZ(Math.PI / 6);
+    const { grip, r, head } = p.dumbbells === "legers" ? LIGHT : DUMBBELL, Z = new Vector3(0, 0, 1), turn = new Matrix4().makeRotationZ(Math.PI / 6), bevel = 0.016;
+    b.tube([0, 0, -grip - 0.01], [0, 0, grip + 0.01], 0.0165, M.chrome, 14);
+    const hex = (r0, r1, h, z, k) => b.add(new CylinderGeometry(r1, r0, h, 6).applyMatrix4(new Matrix4().makeRotationX((k * Math.PI) / 2)).applyMatrix4(turn), M.plate, new Matrix4().makeTranslation(0, 0, k * z));
     for (const k of [-1, 1]) {
-      const hex = new CylinderGeometry(0.068, 0.068, 0.07, 6).applyMatrix4(new Matrix4().makeRotationX(Math.PI / 2)).applyMatrix4(turn);
-      const cap = new CylinderGeometry(0.052, 0.068, 0.014, 6).applyMatrix4(new Matrix4().makeRotationX((k * Math.PI) / 2)).applyMatrix4(turn);
-      b.add(hex, M.plate, new Matrix4().makeTranslation(0, 0, k * 0.105)).add(cap, M.plate, new Matrix4().makeTranslation(0, 0, k * 0.147)).wheel([0, 0, k * 0.156], 0.03, M.rim, Z, 0.006);
+      hex(r - bevel, r, bevel, grip + bevel / 2, k); hex(r, r, head - 2 * bevel, grip + head / 2, k); hex(r, r - bevel, bevel, grip + head - bevel / 2, k);
+      b.wheel([0, 0, k * (grip - 0.004)], 0.03, M.rim, Z, 0.012).wheel([0, 0, k * (grip + head)], r * 0.52, M.rim, Z, 0.005);
     }
   });
 
@@ -465,6 +475,40 @@ const STATIONS = {
       });
     }
     points.push(new Vector3(0, 0, zc), new Vector3(0, y + 0.08, 0.2));
+  },
+
+  // Mollets assis : avant des pieds sur la cale, boudin sur les genoux, disques sur le bras.
+  molletsAssis({ still: b, M, points, at, moving, lever, seat, plates }) {
+    seat(0.52, -0.2, 0.2, 0.36);
+    b.beam([0, 0.035, -0.12], [0, 0.035, 1.0], 0.08, M.steel).beam([-0.28, 0.035, -0.1], [0.28, 0.035, -0.1], 0.06, M.steel).beam([-0.28, 0.035, 0.98], [0.28, 0.035, 0.98], 0.06, M.steel);
+    b.pad([0, 0.105, 0.565], [0.48, 0.03, 0.15], M.rubber, 0, 0.008).beam([0, 0.04, 0.565], [0, 0.09, 0.565], 0.09, M.steel);
+    const pivot = [0, 0.62, 0.95], knee = () => { const k = at("knL"); return new Vector3(0, k.y + 0.105, k.z - 0.02); };
+    b.beam([0, 0.04, 0.95], [0, 0.6, 0.95], 0.07, M.steel);
+    moving((g) => {
+      g.tube([-0.23, 0, 0], [0.23, 0, 0], 0.05, M.pad, 22).tube([-0.25, 0, 0], [0.25, 0, 0], 0.013, M.chrome);
+      for (const k of [-1, 1]) g.beam([k * 0.07, 0.03, 0.02], [k * 0.07, 0.1, 0.07], 0.022, M.steel);
+      g.tube([-0.22, 0.105, 0.075], [0.22, 0.105, 0.075], 0.0155, M.rubber, 14);
+    }, (g) => g.position.copy(knee()));
+    lever(knee, pivot, 0.6, { extra: (g) => { for (const k of [-1, 1]) plates(g, [k * 0.02, 0.3, 0], k, 2, 0.14); } });
+    points.push(new Vector3(0, 0, 1.0), new Vector3(0, 0.7, 1.0));
+  },
+
+  // Banc à lombaires : coussin sous le bassin, plateau et boudin qui bloquent les pieds, à 45°.
+  lombaires({ still: b, M, points, at }) {
+    const hip = at("hipL").add(at("hipR")).multiplyScalar(0.5), an = at("anL").add(at("anR")).multiplyScalar(0.5);
+    const u = hip.clone().sub(an).normalize(), n = new Vector3(0, -u.z, u.y), deg = MathUtils.radToDeg(Math.atan2(u.z, u.y)); // n : devant le corps
+    const on = (o, a, c) => { const v = o.clone().addScaledVector(u, a).addScaledVector(n, c); return [0, v.y, v.z]; };
+    const c = on(hip, -0.1, 0.15), foot = on(an, -0.105, 0.03), roll = on(an, 0.05, -0.095);
+    for (const k of [-1, 1]) b.pad([k * 0.105, c[1], c[2]], [0.19, 0.24, 0.075], M.pad, deg);
+    b.beam(on(hip, -0.1, 0.205), on(an, -0.02, 0.205), 0.07, M.steel);
+    b.pad(foot, [0.46, 0.03, 0.3], M.rubber, deg, 0.008).beam(on(an, -0.13, 0.03), on(an, -0.13, 0.2), 0.05, M.steel).beam(on(an, -0.02, 0.2), on(an, -0.14, 0.2), 0.06, M.steel);
+    b.tube([-0.2, roll[1], roll[2]], [0.2, roll[1], roll[2]], 0.045, M.pad, 22).tube([-0.25, roll[1], roll[2]], [0.25, roll[1], roll[2]], 0.013, M.chrome);
+    const low = on(an, -0.12, 0.03);
+    for (const k of [-1, 1]) b.beam([k * 0.245, roll[1], roll[2]], [k * 0.245, low[1], low[2]], 0.035, M.steel);
+    b.beam([0, 0.035, an.z - 0.15], [0, 0.035, c[2] + 0.12], 0.08, M.steel).beam([-0.3, 0.035, an.z - 0.12], [0.3, 0.035, an.z - 0.12], 0.06, M.steel).beam([-0.3, 0.035, c[2] + 0.1], [0.3, 0.035, c[2] + 0.1], 0.06, M.steel);
+    const top = on(hip, -0.14, 0.22), bas = on(an, -0.1, 0.2);
+    b.beam([0, 0.04, top[2] + 0.02], top, 0.07, M.steel).beam([0, 0.04, bas[2]], bas, 0.06, M.steel);
+    points.push(new Vector3(0, 0, an.z - 0.15), new Vector3(0, 0, c[2] + 0.12));
   },
 
   // Leg extension et leg curl assis : l'axe de la machine est en face du genou, le rouleau tourne avec lui.

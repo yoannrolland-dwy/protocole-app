@@ -53,6 +53,7 @@ export function heavyPullDoneOn(training, dateKey) {
   const names = new Set();
   (training || []).filter((t) => t.date === dateKey).forEach((t) => (t.exercices || []).forEach((e) => {
     if (t.type === "Mobilité" && MOBILITE_OWN.has(e.nom)) return;
+    if (e.soin && e.mode === "temps") return; // tenue de soin du coude (24/12/2026) : pas un tirage
     if ((isHeavyPull(e.nom) || isHeavyPull(e.origine)) && (e.series || []).some((x) => x.fait)) names.add(e.nom);
   }));
   return [...names];

@@ -31,6 +31,8 @@
 // mécaniquement toujours un câble (on tire vers le bas), il n'existe pas de version à disques
 // dans une salle de sport standard — pas de faux doublon inventé.
 
+import { KNEE_DEEP_WARNING } from "./templates.js";
+
 export const EXERCISE_LIBRARY = [
   // ---- Presse à cuisses ----
   { n: "Presse à cuisses (poulie)", s: 4, r: "8-10", rest: 180, mode: "reps", c: "contrôlé, reps + hautes",
@@ -145,4 +147,35 @@ export const EXERCISE_LIBRARY = [
   // en soin. Sans `famille` : une tenue en secondes ne remplace pas des répétitions dans « Remplacer ».
   { n: "Iso mollets debout", s: 5, r: "30 s", rest: 60, mode: "temps", c: "talons à mi-hauteur, genoux tendus · une jambe si c'est indolore",
     groupe: "mollets", mouvement: "isolation", materiel: "aucun", tendon: null },
+
+  // ---- Soins des douleurs (24/12/2026, docs/douleurs/2026-12-24-proposition-soins.md) ----
+  // Doses et choix du jour dans soins.js. Le nom est la clé d'historique. Le curl lent charge la flexion
+  // du coude : il écarte l'escalade du jour, comme un curl normal (`heavyPullDoneOn`).
+  { n: "Mollets assis (machine)", s: 3, r: "12", rest: 60, mode: "reps", c: "monter 3 s, descendre 3 s, sans rebond",
+    groupe: "mollets", mouvement: "isolation", materiel: "machine", tendon: null },
+  { n: "Extension au banc à lombaires", s: 2, r: "12", rest: 60, mode: "reps", c: "bassin sur le coussin, dos droit · remonter jusqu'à l'alignement avec les jambes, sans cambrer",
+    groupe: "core", mouvement: "isolation", materiel: "aucun", tendon: null },
+  { n: "Repos jambes sur un banc", s: 1, r: "2 min", rest: 0, mode: "temps", c: "sur le dos, mollets posés sur un banc, hanches et genoux à 90° · sans bouger, respiration lente",
+    groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
+  { n: "Équilibre sur une jambe", s: 3, r: "30 s", rest: 15, mode: "temps", c: "par côté · l'autre genou un peu levé, bassin droit, un appui à portée de main",
+    groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
+  { n: "Curl marteau, descente lente", s: 3, r: "10", rest: 60, mode: "reps", c: "léger, prise neutre · monter normalement, descendre en 3 s, coudes contre le corps",
+    groupe: "biceps", mouvement: "isolation", materiel: "halteres", tendon: "coude" },
+
+  // ---- Sortis de la séance Mobilité le 24/12/2026, sous leur nom d'origine (historique) ----
+  { n: "Bascule vers les talons", s: 1, r: "10", rest: 15, mode: "reps", alerte: KNEE_DEEP_WARNING,
+    c: "à quatre pattes · reculer les fesses vers les talons, dos long, puis revenir · s'arrêter avant que le bas du dos s'arrondisse",
+    groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: "genou" },
+  { n: "Essuie-glaces de hanches", s: 1, r: "10", rest: 15, mode: "reps",
+    c: "sur le dos, genoux pliés, pieds écartés · laisser tomber les deux genoux d'un côté puis de l'autre, épaules au sol · 5 par côté",
+    groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
+  { n: "Pont fessier", s: 1, r: "12", rest: 20, mode: "reps",
+    c: "sur le dos, pieds à plat · monter le bassin en serrant les fessiers, 2 s en haut, redescendre lentement · côtes basses, sans cambrer",
+    groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
+  { n: "Charnière de hanche", s: 1, r: "10", rest: 15, mode: "reps",
+    c: "debout, genoux déverrouillés · reculer les fesses, dos plat, jusqu'à sentir l'arrière des cuisses, puis se redresser · le geste du soulevé de terre roumain, sans charge",
+    groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
+  { n: "Grands cercles de bras", s: 1, r: "10", rest: 15, mode: "reps",
+    c: "debout · grands cercles lents, bras tendus, 5 vers l'avant puis 5 vers l'arrière · côtes basses, sans cambrer",
+    groupe: "mobilite", mouvement: "mobilite", materiel: "aucun", tendon: null },
 ];
