@@ -1,4 +1,6 @@
-// Signal de santé vers JEFFREY (11/12/2026) : genou au rouge après une douleur enregistrée.
+// Signal de santé vers JEFFREY (11/12/2026) : genou au rouge après une douleur enregistrée. Depuis le
+// 24/12/2026, aussi le dos, l'Achille et le coude à 7 ou plus (`afterPainWrite`, un signal par zone ; contrat
+// docs/suivi-jeffrey/2026-12-24-quatre-douleurs-voix.md).
 // Décision et contenu : @rawcare/core/coach/santeSignal (kneeHealthSignal). Contrat :
 // docs/suivi-jeffrey/2026-12-11-proactivite-sante-rythme.md.
 //
@@ -11,6 +13,7 @@
 // Le natif envoie même sans casque (S36). Jamais d'erreur remontée : un signal ne bloque rien.
 import { today } from "@rawcare/core/dateUtils";
 import { kneeHealthSignal } from "@rawcare/core/coach/santeSignal";
+import { painHealthSignals } from "@rawcare/core/coach/bridgePains";
 import { briefAfterKnee } from "@rawcare/core/coach/brief";
 import { checkInDone } from "@rawcare/core/douleurs";
 import { getSync } from "../store.js";
@@ -43,7 +46,7 @@ export function afterKneeWrite(before, after, { send = sendSante, briefEnabled }
     const t = today();
     const page = typeof window !== "undefined" ? window.JeffreyBridgePage : null;
     // 23/12/2026 : à l'écran, le brief attend le bilan des douleurs ; à la voix (page du pont), il part
-    // dès le genou, comme avant, tant que JEFFREY ne sait pas demander les autres zones.
+    // dès le genou (choix de Yoann, confirmé le 24/12/2026).
     const enabled = (briefEnabled ?? (page?.briefEnabled ? page.briefEnabled() : true)) && (!!page || checkInDone(getSync("painLog", []), t));
     const payload = kneeHealthSignal({
       before, after, today: t, heure: hhmm(),
@@ -55,5 +58,27 @@ export function afterKneeWrite(before, after, { send = sendSante, briefEnabled }
   } catch (e) {
     console.warn("santé", e);
     return null;
+  }
+}
+
+/**
+ * Après une écriture du bilan (`before` → `after`, déjà enregistré) : un signal par zone à 7 ou plus.
+ * `brief` : () => « a_faire » ou null, donné par le pont ; à l'écran, le brief part quand le bilan et le
+ * genou sont là (le genou est enregistré dans le même geste, avant cet appel). → les contenus envoyés.
+ */
+export function afterPainWrite(before, after, { send = sendSante, briefEnabled = true, brief = null } = {}) {
+  try {
+    const t = today();
+    const onScreen = () => briefAfterKnee({ now: new Date(), today: t, knee: getSync("kneeLog", []), state: getSync("jeffreyBrief", {}) || {}, enabled: briefEnabled && checkInDone(after, t) });
+    const payloads = painHealthSignals({
+      before, after, today: t, heure: hhmm(),
+      nextSession: () => makeCoach({ ...loadData(), painLog: after }).nextSession(),
+      brief: brief ?? onScreen,
+    });
+    payloads.forEach((p) => send(p));
+    return payloads;
+  } catch (e) {
+    console.warn("santé", e);
+    return [];
   }
 }

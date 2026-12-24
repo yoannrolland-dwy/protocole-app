@@ -31,4 +31,12 @@ class SanteSignalUnitTest {
         assertEquals(false, o.getBoolean("base_ok"))
         assertEquals("pas revenu à la base sous 24 h", o.getString("raison"))
     }
+
+    @Test fun autreZoneSansRetourALaBase() {
+        val o = JSONObject(JeffreySignal.santeTestJson(8, null, day, "15:00", "coude"))
+        assertEquals("coude", o.getString("zone"))
+        assertEquals("douleur 8/10", o.getString("raison"))
+        assertTrue(!o.has("base_ok") && !o.has("base_ok_precedente_du_jour") && o.getBoolean("essai"))
+        assertEquals("Escalade", o.getJSONObject("consequence").getJSONObject("aujourdhui").getJSONArray("a_eviter").getJSONObject(0).getString("type"))
+    }
 }

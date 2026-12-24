@@ -16,7 +16,7 @@ import { makeCoach } from "./coachInputs.js";
 import { checkAgir, doneSummary, paramsKey } from "@rawcare/core/coach/bridgeActions";
 import { searchCiqual, getCiqual } from "@rawcare/core/nutrition/ciqual";
 import { applyActionStored } from "./jeffreyNotify.js";
-import { afterKneeWrite } from "./santeSignal.js";
+import { afterKneeWrite, afterPainWrite } from "./santeSignal.js";
 import { readDraft, writeDraft } from "./sessionDraft.js";
 import { nativeRest } from "./bridgeRest.js";
 import { clearAppNotifications } from "../timerNotify.js";
@@ -24,7 +24,8 @@ import { readSession, finishCheck, abandonCheck, editStartCheck, editSetCheck } 
 import { SESSION_NOW, sessionCtx, runSessionNow } from "./sessionGestures.js";
 import { AGIR_KEY, AGIR_TTL_MS, pendingAgir, newJeton, keptAgir } from "./agirTokens.js";
 import { byDate } from "@rawcare/core/dateUtils";
-import { briefAfterKnee } from "@rawcare/core/coach/brief";
+import { briefAfterKnee, briefAfterPains } from "@rawcare/core/coach/brief";
+import { signsOf } from "@rawcare/core/coach/bridgePains";
 import { jeffreyTurn, newId, hhmm } from "./jeffreyTurn.js";
 import { dispatchBridge } from "./restoreGuard.js";
 import { aiMissing, recordSpend } from "./ai.js";
@@ -150,10 +151,16 @@ function runVerseOp(args, transport) {
 // Jetons en attente : clé `jeffreyAgir`, hors DATA_KEYS (marqueur du moment, jamais exporté) ;
 // lib/agirTokens.js.
 
+/** Réglage « brief du matin », lu par le natif ; absent (aperçu) = activé. */
+const briefEnabled = () => (window.JeffreyBridgePage?.briefEnabled ? window.JeffreyBridgePage.briefEnabled() : true);
+
 /** Données lues au moment de la demande (mêmes clés que les écrans). */
-export function agirContext() {
+export function agirContext(now = Date.now()) {
   return {
     today: today(),
+    // Les quatre douleurs (24/12/2026) : le bilan, et le brief du matin s'il reste à faire.
+    painLog: getSync("painLog", []),
+    brief: () => briefAfterPains({ now: new Date(now), today: today(), state: getSync("jeffreyBrief", {}) || {}, enabled: briefEnabled() }),
     weight: getSync("weightLog", []), knee: getSync("kneeLog", []), macros: getSync("macroLog", []),
     foodLog: getSync("foodLog", []), overrides: getSync("foodOverrides", {}),
     mealPins: getSync("foodMealPins", {}), mealMuted: getSync("foodMealMuted", {}),
@@ -171,10 +178,10 @@ export function agirContext() {
 /**
  * `agir { action, parametres, verifier, jeton? }`.
  * verifier: true → { ok: true, resume, jeton } ou { ok: false, raison, choix?, besoin? }.
- * verifier: false → { fait: true, resume, brief_du_jour?, ouvrir? } ou { fait: false, raison }.
+ * verifier: false → { fait: true, resume, brief_du_jour?, signes_a_surveiller?, ouvrir? } ou { fait: false, raison }.
  * `brief_du_jour: "a_faire"` : genou noté et brief du jour à faire (voir briefAfterKnee).
  */
-export async function runAgir(args, { now = Date.now(), ctx = agirContext() } = {}) {
+export async function runAgir(args, { now = Date.now(), ctx = agirContext(now) } = {}) {
   const action = args?.action;
   const parametres = args?.parametres && typeof args.parametres === "object" ? args.parametres : {};
   const key = paramsKey(action, parametres);
@@ -213,7 +220,10 @@ export async function runAgir(args, { now = Date.now(), ctx = agirContext() } = 
   // `compte_rendu` (17/11/2026) : JEFFREY dit `compte_rendu.phrase` à la place de `resume`.
   if (res.apply) { res.apply(); return { fait: true, resume: res.done, ...(res.compteRendu ? { compte_rendu: res.compteRendu } : {}) }; }
   // 11/12/2026 : genou au rouge → signal de santé vers JEFFREY (lib/santeSignal.js).
-  const change = applyActionStored(res.act, { onKnee: afterKneeWrite });
+  // 24/12/2026 : dos, Achille, coude à 7 ou plus → un signal par zone. `noter_douleurs` enchaîne le brief du
+  // matin même sans le genou (checkPains a posé la question du reste avant) ; une correction jamais.
+  const brief = res.act.kind === "douleurs" ? ctx.brief() : null;
+  const change = applyActionStored(res.act, { onKnee: afterKneeWrite, onPain: (before, after) => afterPainWrite(before, after, { brief: () => brief }) });
   const out = { fait: true, resume: doneSummary(res.act, change) };
   // G4-A : séance démarrée → JEFFREY ouvre PROTOCOLE (le service ne peut pas lancer une activité
   // depuis l'arrière-plan). L'app ouvre le carnet d'elle-même (clé jeffreyStart) ; l'extra
@@ -225,10 +235,13 @@ export async function runAgir(args, { now = Date.now(), ctx = agirContext() } = 
   // app fermée). Réglage Activé / Désactivé lu par le natif ; absent (aperçu) = activé.
   // Une correction d'un autre jour (25/11/2026) ne lance pas le brief d'aujourd'hui.
   if (res.act.kind === "genou" && res.act.date === ctx.today) {
-    const enabled = window.JeffreyBridgePage?.briefEnabled ? window.JeffreyBridgePage.briefEnabled() : true;
+    const enabled = briefEnabled();
     const b = briefAfterKnee({ now: new Date(now), today: ctx.today, knee: getSync("kneeLog", []), state: getSync("jeffreyBrief", {}) || {}, enabled });
     if (b) out.brief_du_jour = b;
   }
+  if (brief) out.brief_du_jour = brief;
+  const signes = signsOf(res.act, ctx.today);
+  if (signes) out.signes_a_surveiller = signes;
   return out;
 }
 

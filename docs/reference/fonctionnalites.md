@@ -115,6 +115,8 @@ Fiche de référence, sortie de CLAUDE.md le 16/11/2026. À lire avant de modifi
   ne compte ni dans la tendance, ni dans le plateau, ni dans la force. Tant qu'une zone fait mal (genou compris) :
   environ 10 minutes de soin en plus à la fin d'une séance Upper, Lower ou Full Body, une fois par jour, et une
   Mobilité refaite (30 minutes pour la douleur, puis du général). Règles et sources : `docs/douleurs/`.
+  Par JEFFREY (24/12/2026) : noter, corriger, effacer et lire les quatre zones ; une zone pas dite reste « pas notée », jamais 0 ;
+  un bilan commencé à la voix se finit sur le Bord. Contrat : `docs/suivi-jeffrey/2026-12-24-quatre-douleurs-voix.md`.
 - **Recommandeur "Prochaine séance"** (`recommendSessions`) : analyse tout
   l'historique des séances et des douleurs (pas de jours fixes — je n'ai
   plus de rythme figé). Retourne `{ suggestions, avoid }` : 3 suggestions

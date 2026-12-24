@@ -25,6 +25,7 @@ import {
 import { TEMPLATES } from "../session/templates.js";
 import { GENE_ZONES } from "../sessionLoad.js";
 import { EDIT_ACTIONS, checkEdit } from "./bridgeEdits.js";
+import { checkPains, painsDone } from "./bridgePains.js";
 
 export const MEAL_ACTIONS = new Set(["reprendre_repas", "ajouter_habituel", "ajouter_aliment"]);
 
@@ -34,6 +35,8 @@ export const AGIR_ACTIONS = [
   "reprendre_repas", "ajouter_habituel", "ajouter_aliment",
   // G4-A (05/11/2026) : séances.
   "demarrer_seance", "noter_seance_faite",
+  // Les quatre douleurs en une phrase (24/12/2026, bridgePains.js) ; `noter_genou` reste tel quel.
+  "noter_douleurs",
   // Modifier à la voix, lots 2 et 3 (25/11/2026) : corriger un aliment, les mesures d'un jour (bridgeEdits.js).
   ...EDIT_ACTIONS,
 ];
@@ -229,7 +232,7 @@ const namesOf = (items) => {
  * Vérifie une action demandée par JEFFREY, sans rien écrire.
  * → { ok: true, act, resume } (`act` : ce que `applyActionStored` écrira, avec sa date ;
  *   `resume` : la phrase que JEFFREY relit à Monsieur) ou { ok: false, raison, choix?, besoin? }.
- * `ctx` = { today, now, nowMs, weight, knee, macros, training, draft (trainingDraft), foodLog (brut),
+ * `ctx` = { today, now, nowMs, weight, knee, painLog, brief (voir checkPains), macros, training, draft (trainingDraft), foodLog (brut),
  *   overrides, mealPins, mealMuted, recipes, ciqual: { search(q, limit), get(code) },
  *   nextSession: () => nextSessions(...) (verdict de la carte du Bord, demandé seulement au besoin) }.
  * Lève `{ code: "inconnu" }` pour une action hors catalogue.
@@ -242,6 +245,7 @@ export async function checkAgir(action, parametres, ctx) {
   if (!d.ok) return d;
   const { jour, date } = d;
 
+  if (action === "noter_douleurs") return checkPains(p, ctx);
   if (action === "noter_poids") return checkWeight(p, { weight: ctx.weight, date });
   if (action === "ajouter_aliment") return checkFood(p, ctx, d);
   if (action === "demarrer_seance") return checkStart(p, ctx, date);
@@ -276,9 +280,10 @@ export async function checkAgir(action, parametres, ctx) {
 /** Phrase de ce qui a été écrit (réponse de `agir` avec `verifier: false`). `change` : eau
  *  avant/après rendue par l'écriture. */
 export function doneSummary(act, change) {
-  if (["aliment_modif", "aliment_retrait", "poids_efface", "genou_efface", "eau_total", "note_remplace", "seance_modif", "seance_retrait"].includes(act.kind)) return "C'est corrigé dans PROTOCOLE";
+  if (["aliment_modif", "aliment_retrait", "poids_efface", "genou_efface", "eau_total", "note_remplace", "seance_modif", "seance_retrait", "douleur_modif", "douleur_efface"].includes(act.kind)) return "C'est corrigé dans PROTOCOLE";
   if (act.kind === "eau" && change) return `${act.ml} ml d'eau ajoutés : ${change.after} ml aujourd'hui`;
   if (act.kind === "genou") return `Genou noté à ${act.pain} sur 10, ${act.baseline ? "revenu à la base" : "pas revenu à la base"}`;
+  if (act.kind === "douleurs") return painsDone(act);
   if (act.kind === "note") return `Note du jour complétée : « ${act.text} »`;
   if (act.kind === "poids") return `${kgText(act.kg)} notés aujourd'hui`;
   if (act.kind === "demarrer") return `${act.type} s'ouvre dans PROTOCOLE`;

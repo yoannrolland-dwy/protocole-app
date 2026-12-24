@@ -10,6 +10,9 @@
 // - `notes` (24/12/2026) : la note de 0 à 10. `zones` : son palier (1 = 1 à 3, 2 = 4 à 6, 3 = 7 à 10).
 // - Matins d'avant le 24/12/2026 : `zones` seul, 1 un peu, 2 moyen, 3 fort. Ils gardent leur mot : aucun
 //   chiffre n'est inventé, et un ancien 2 n'est jamais lu comme 2/10.
+// - `partiel: true` (24/12/2026, notes dites à JEFFREY) : bilan incomplet. Une zone dite 0 y est écrite à 0,
+//   une zone absente veut dire « pas notée », jamais 0. Une fois les trois zones notées, la ligne redevient
+//   un bilan complet. Une ligne se remplace en entier (`replaceDay`), jamais par `upsert`, qui garderait `partiel`.
 //
 // Module pur (ni React ni stockage). L'application à une séance est dans session/adaptation.js, les
 // exercices de soin dans session/soins.js.
@@ -41,24 +44,52 @@ export const levelWord = (v) => LEVEL_WORD[v] ?? "";
 
 const cleanLevel = (v) => ([1, 2, 3].includes(Number(v)) ? Number(v) : 0);
 export const entryOf = (log, date) => (log || []).find((e) => e?.date === date) || null;
-/** Une zone d'un bilan : { niveau: 0-3, note: 0-10 ou null }. `note` null : matin d'avant les chiffres. */
+/** Une zone d'un bilan : { niveau: 0-3, note: 0-10 ou null }. `note` null : matin d'avant les chiffres, ou
+ *  zone pas notée (pas de bilan, ou bilan incomplet : voir `isNoted`). */
 export function zoneOf(entry, key) {
   const note = cleanNote(entry?.notes?.[key]);
   if (note != null) return { niveau: levelOf(note), note };
   const niveau = cleanLevel(entry?.zones?.[key]);
-  return { niveau, note: entry && !niveau ? 0 : null };
+  return { niveau, note: entry && !entry.partiel && !niveau ? 0 : null };
 }
+/** La zone a-t-elle été notée dans ce bilan, même à 0 ? */
+export const isNoted = (entry, key) => { const { niveau, note } = zoneOf(entry, key); return note != null || niveau > 0; };
+/** Le journal avec la ligne `row` à la place de celle de son jour. */
+export const replaceDay = (log, row) => [...(log || []).filter((e) => e.date !== row.date), row].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 /** Ligne de `painLog` pour des notes de 0 à 10 : `{ dos: 5, coude: 0 }`. Une zone à 0 n'est pas gardée.
- *  `notes` est toujours écrit, même vide : `upsert` fusionne, une note corrigée à 0 resterait sinon.
- *  `avant` : la ligne corrigée, s'il y en a une. */
+ *  `avant` : la ligne corrigée, s'il y en a une. Bilan complet : à écrire avec `replaceDay`. */
 export function painEntry(date, notes, avant = null) {
   const on = Object.entries(notes).filter(([, n]) => cleanNote(n));
   // Matin d'avant les chiffres qu'on corrige : une zone pas renotée garde son mot, sans chiffre.
   const kept = Object.entries(avant?.zones || {}).filter(([k, v]) => !(k in notes) && cleanLevel(v));
   return { date, zones: Object.fromEntries([...kept, ...on.map(([k, n]) => [k, levelOf(n)])]), notes: Object.fromEntries(on) };
 }
-/** Le bilan du matin est-il rempli ce jour-là ? (déclenche le brief, choix de Yoann du 23/12/2026) */
-export const checkInDone = (log, date) => !!entryOf(log, date);
+/** Ligne du jour avec seulement ces zones : { zone: { niveau, note } }. Les trois notées : bilan complet. */
+function rowOf(date, read) {
+  const list = Object.entries(read);
+  const partiel = list.length < ADAPT_ZONES.length;
+  return {
+    date,
+    zones: Object.fromEntries(list.filter(([, z]) => z.niveau).map(([k, z]) => [k, z.niveau])),
+    notes: Object.fromEntries(list.filter(([, z]) => z.note > 0 || (partiel && z.note === 0)).map(([k, z]) => [k, z.note])),
+    ...(partiel ? { partiel: true } : {}),
+  };
+}
+const readRow = (entry) => Object.fromEntries(ADAPT_ZONES.filter((z) => isNoted(entry, z.key)).map((z) => [z.key, zoneOf(entry, z.key)]));
+/** Le journal avec ces notes en plus ce jour-là : `{ dos: 4, coude: 0 }`. Les zones déjà notées restent, une
+ *  zone jamais dite reste « pas notée ». */
+export function withPains(log, date, notes) {
+  const said = Object.entries(notes || {}).filter(([k, n]) => ZONE[k] && cleanNote(n) != null).map(([k, n]) => [k, { niveau: levelOf(n), note: n }]);
+  return said.length ? replaceDay(log, rowOf(date, { ...readRow(entryOf(log, date)), ...Object.fromEntries(said) })) : log || [];
+}
+/** Le journal sans la note de cette zone ce jour-là : elle redevient « pas notée », les autres restent. */
+export function withoutPain(log, date, zone) {
+  const { [zone]: _gone, ...rest } = readRow(entryOf(log, date));
+  return Object.keys(rest).length ? replaceDay(log, rowOf(date, rest)) : (log || []).filter((e) => e.date !== date);
+}
+/** Le bilan du matin est-il rempli ce jour-là ? (déclenche le brief, choix de Yoann du 23/12/2026) Un bilan
+ *  incomplet ne l'est pas : l'écran le reprend. */
+export const checkInDone = (log, date) => { const e = entryOf(log, date); return !!e && !e.partiel; };
 
 /* ---- Ce que chaque exercice sollicite, pour la table ---- */
 
@@ -136,9 +167,9 @@ PAIN_RULES.dos[3] = {
 
 /** Séances déconseillées (jamais interdites : « l'appli déconseille, tu décides »). */
 export const PAIN_AVOID = {
-  dos: { 3: { Basket: "sauts et changements de direction déconseillés aujourd'hui." } },
-  achille: { 3: { Basket: "sauts et démarrages déconseillés aujourd'hui, c'est ce qui charge le plus le tendon." } },
-  coude: { 3: { Escalade: "escalade déconseillée aujourd'hui, c'est la séance qui charge le plus le coude." } },
+  dos: { 3: { Basket: "sauts et changements de direction déconseillés." } },
+  achille: { 3: { Basket: "sauts et démarrages déconseillés, c'est ce qui charge le plus le tendon." } },
+  coude: { 3: { Escalade: "escalade déconseillée, c'est la séance qui charge le plus le coude." } },
 };
 
 /** Rappels d'une séance qui reste proposée. */
@@ -160,6 +191,9 @@ export const PAIN_ALERTS = {
   achille: { medecin: "Vois un médecin tout de suite si tu as senti un claquement soudain au talon ou au mollet, ou si tu ne peux pas monter sur la pointe du pied." },
   coude: { medecin: "Vois un médecin rapidement si tu as : claquement au pli du coude, bleu, creux ou boule sur le biceps, perte de force." },
 };
+
+/** Les signes à surveiller de ces zones, en un texte (dit par JEFFREY), ou null. */
+export const alertWords = (zones) => zones.filter((k) => PAIN_ALERTS[k]).map((k) => `${zoneLabel(k)} : ${Object.values(PAIN_ALERTS[k]).join(" ")}`).join(" ") || null;
 
 /* ---- État du jour ---- */
 
@@ -190,22 +224,23 @@ function resuming(log, zone, date, training) {
 /**
  * Douleurs à prendre en compte à la date `date`.
  * → { levels: { dos: 0-3, achille, coude }, notes: { dos: 0-10 ou null }, reprise: [zones], reporte, genou } ;
- * `reporte` = bilan pas rempli, notes de la veille (elles comptent un seul jour de plus, puis s'effacent).
+ * Zone pas notée ce jour-là : sa note de la veille compte, un seul jour de plus (bilan entier au 23/12/2026,
+ * zone par zone depuis le 24/12/2026). `le` : jour de la note lue, par zone ; `reporte` : une douleur vient de la veille.
  * `genou` : { note, base, niveau, le } si `knee` est donné et qu'il fait mal ; ne sert qu'aux soins, ses règles
  * restent dans pain.js et recommender.js. `basket` : basket prévu ce jour-là (tendon d'Achille en tenues).
- * `date`, `noteLe`, `log`, `knee` : relus par session/soins.js pour les paliers et la dose.
+ * `date`, `le`, `log`, `knee` : relus par session/soins.js pour les paliers et la dose.
  */
 export function painState(log, date, { training = [], knee, basket = false } = {}) {
-  const own = entryOf(log, date);
-  const src = own ?? entryOf(log, shiftDateKey(date, -1));
-  const read = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, zoneOf(src, z.key)]));
+  const own = entryOf(log, date), veille = entryOf(log, shiftDateKey(date, -1));
+  const src = Object.fromEntries(ADAPT_ZONES.map(({ key }) => [key, isNoted(own, key) ? own : isNoted(veille, key) ? veille : null]));
+  const read = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, zoneOf(src[z.key], z.key)]));
   const levels = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, read[z.key].niveau]));
   const notes = Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, read[z.key].note]));
   const k = entryOf(knee, date) ?? entryOf(knee, shiftDateKey(date, -1));
   const genou = k?.pain > 0 ? { note: k.pain, base: k.baseline !== false, niveau: levelOf(k.pain), le: k.date } : null;
   const reprise = ADAPT_ZONES.map((z) => z.key).filter((k) => levels[k] <= 1 && resuming(log, k, date, training));
-  return { levels, notes, genou, reprise, reporte: !own && Object.values(levels).some(Boolean),
-    date, noteLe: src?.date ?? date, log: log || [], knee: knee || [], basket };
+  return { levels, notes, genou, reprise, reporte: ADAPT_ZONES.some(({ key }) => levels[key] && src[key] !== own),
+    date, le: Object.fromEntries(ADAPT_ZONES.map(({ key }) => [key, src[key]?.date ?? date])), log: log || [], knee: knee || [], basket };
 }
 
 /** Zones actives, la plus douloureuse d'abord : [{ zone, niveau, note }] (`niveau` 1-3 ou "reprise"). */

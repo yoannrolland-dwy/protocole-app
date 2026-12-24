@@ -8,7 +8,7 @@ import { PHASES, DEFAULT_TARGETS, targetsForDate, waterTargetFor, kcalFromMacros
 import { recommendTargets, palierWeekOf, loggedRateLastDays } from "@rawcare/core/palier";
 import { buildCoachBriefing, SEED_COACH_PROFILE } from "@rawcare/core/coach/prompt";
 import { JEFFREY_PERSONA } from "@rawcare/core/coach/jeffrey";
-import { afterKneeWrite } from "./lib/santeSignal.js";
+import { afterKneeWrite, afterPainWrite } from "./lib/santeSignal.js";
 import { FOOD_LOG_EVENT } from "./nutrition/foodStore.js";
 import { writeProfile } from "./lib/coachContext.js";
 import { syncHealthConnect } from "./healthSync.js";
@@ -338,7 +338,7 @@ export default function App({ silent = false } = {}) {
   // les Réglages réécriraient l'ancien texte.
   // 20/12/2026 : `jeffreyLog` et `jeffreyMemoryDate` ne sont plus gardés en mémoire par l'app (plus de
   // conversation à l'écran) : rien à relire, rien à écraser.
-  const EXTERNAL_KEYS = ["weightLog", "kneeLog", "macroLog", "noteLog", "foodLog", "coachJournal", "trainingLog", JEFFREY_START_KEY, "trainingDraft", "coachProfile"];
+  const EXTERNAL_KEYS = ["weightLog", "kneeLog", "macroLog", "noteLog", "foodLog", "coachJournal", "trainingLog", JEFFREY_START_KEY, "trainingDraft", "coachProfile", "painLog"];
   const reloadTimer = useRef(null);
   // G4-A : séance demandée par JEFFREY (`demarrer_seance`) → même chemin que « Démarrer ». Jamais
   // par-dessus une séance en cours (le carnet effacerait son brouillon) ; périmée au bout de 10 min.
@@ -364,6 +364,7 @@ export default function App({ silent = false } = {}) {
     consumeJeffreyStart();
     setWeight(getSync("weightLog", []));
     setKnee(getSync("kneeLog", []));
+    setPainLog(getSync("painLog", [])); // douleurs dites à JEFFREY (24/12/2026)
     setMacros(getSync("macroLog", []));
     setNotes(getSync("noteLog", []));
     setCoachJournalState(getSync("coachJournal", ""));
@@ -500,7 +501,13 @@ export default function App({ silent = false } = {}) {
       setKnee(v);
       store.set("kneeLog", v).then((ok) => { if (ok) afterKneeWrite(before, v, { briefEnabled: briefOn }); });
     },
-    pain: (v) => { setPainLog(v); store.set("painLog", v); },
+    // 24/12/2026 : dos, Achille, coude à 7 ou plus → un signal par zone. MorningCheck enregistre le genou dans
+    // le même geste : il est déjà écrit quand la suite de cette promesse s'exécute.
+    pain: (v) => {
+      const before = getSync("painLog", []);
+      setPainLog(v);
+      store.set("painLog", v).then((ok) => { if (ok) afterPainWrite(before, v, { briefEnabled: briefOn }); });
+    },
     rhr: (v) => { setRhr(v); store.set("rhrLog", v); },
     naps: (v) => { setNaps(v); store.set("napLog", v); },
     macros: (v) => { setMacros(v); store.set("macroLog", v); },

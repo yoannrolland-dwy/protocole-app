@@ -123,7 +123,7 @@ function ctx(extra = {}) {
 test("sujet semaine : forme des faits, règles CHOIX et SEMAINE, capacités annoncées", () => {
   const r = buildReading("semaine", ctx());
   assert.deepEqual(Object.keys(r), ["date", "regles", "faits", "manque"]);
-  assert.deepEqual(Object.keys(r.faits), ["heure", "fenetre", "semaine_avec_match", "basket_dimanche_precedent", "semaine_calendrier", "seances_7j", "volume_7j", "recommandeur", "seances_autorisees", "genou", "notes_7j"]);
+  assert.deepEqual(Object.keys(r.faits), ["heure", "fenetre", "semaine_avec_match", "basket_dimanche_precedent", "semaine_calendrier", "seances_7j", "volume_7j", "recommandeur", "seances_autorisees", "genou", "douleurs_zones", "notes_7j"]);
   assert.deepEqual(r.faits.fenetre, { du: d(6), au: T0 });
   assert.equal(r.faits.semaine_avec_match, true);
   assert.equal(r.faits.semaine_calendrier[0].planning_ideal, "planning du 2026-09-28");

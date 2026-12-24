@@ -45,7 +45,7 @@ test("applyActionStored : sans onKnee (ancien appel) le genou s'écrit comme ava
 test("branchement : écran (save.knee) et pont (agir) passent par afterKneeWrite", () => {
   const app = src("../src/App.jsx");
   assert.match(app, /store\.set\("kneeLog", v\)\.then\(\(ok\) => \{ if \(ok\) afterKneeWrite\(before, v, \{ briefEnabled: briefOn \}\); \}\)/);
-  assert.match(src("../src/lib/bridge.js"), /applyActionStored\(res\.act, \{ onKnee: afterKneeWrite \}\)/);
+  assert.match(src("../src/lib/bridge.js"), /applyActionStored\(res\.act, \{ onKnee: afterKneeWrite, onPain: /);
   const s = src("../src/lib/santeSignal.js");
   assert.match(s, /\? window\.JeffreyBridgePage : null/);
   assert.match(s, /knee: after/, "séances écartées recalculées avec le nouveau journal");

@@ -13,6 +13,8 @@ import { targetsForDate, kcalOfEntry, hasIntake, kcalTargetOn, waterTargetFor } 
 import { computeSleepScore } from "../energy.js";
 import { isBasketPlanned } from "../nextSession.js";
 import { shiftDateKey, daysBetween } from "../dateUtils.js";
+import { ADAPT_ZONES } from "../douleurs.js";
+import { painDay, painRow } from "./bridgePains.js";
 
 // Horaires habituels des repas de Yoann : `MEAL_WINDOWS` (nutrition/foodStore.js), partagés avec
 // la consigne du Coach. Réexportés ici pour les lecteurs du pont.
@@ -175,6 +177,7 @@ export function dayFacts(date, data, { today, heure, planFor, recommandeur = nul
     out.sieste_min = findDay(data.naps, date)?.minutes ?? null;
     out.poids_kg = findDay(data.weight, date)?.kg ?? null;
     out.genou = k ? { douleur: k.pain ?? null, base_ok: k.baseline !== false } : null;
+    out.douleurs_zones = painDay(data.painLog, date); // dos, Achille, coude ; null : pas noté (24/12/2026)
     out.fc_repos = findDay(data.rhr, date)?.bpm ?? null;
     out.note = findDay(data.notes, date)?.text || null;
     out.seances_faites = (data.training || []).filter((t) => t.date === date).map(sessionOut);
@@ -206,6 +209,7 @@ function dayRow(date, data, food, today, planFor) {
   if (s) { row.sommeil_h = round1(s.hours); if (s.quality != null) row.sommeil_qualite = s.quality; }
   if (w != null) row.poids_kg = w;
   if (k) { row.genou = k.pain ?? null; if (k.baseline === false) row.genou_hors_base = true; }
+  Object.assign(row, painRow(data.painLog, date));
   if (rhr != null) row.fc_repos = rhr;
   const seances = (data.training || []).filter((x) => x.date === date).map((x) => x.type);
   if (seances.length) row.seances = seances;
@@ -254,6 +258,7 @@ export function periodFacts(du, au, data, { today, planFor }) {
       sommeil_qualite: stat(pick((d) => findDay(data.sleep, d)?.quality)),
       poids_kg: weights.length ? { premier: weights[0].kg, dernier: weights.at(-1).kg, variation: round1(weights.at(-1).kg - weights[0].kg), ...stat(weights.map((w) => w.kg)) } : null,
       genou: knees.length ? { ...stat(knees.map((k) => k.pain)), jours_hors_base: knees.filter((k) => k.baseline === false).length } : null,
+      ...Object.fromEntries(ADAPT_ZONES.map((z) => [z.key, stat(pick((d) => painRow(data.painLog, d)[z.key]))])),
       fc_repos: stat(pick((d) => findDay(data.rhr, d)?.bpm), { digits: 0 }),
       seances: { total: sessions.length, par_type: parType },
       ...(alcool > 0 ? { alcool_g_total: round1(alcool) } : {}),

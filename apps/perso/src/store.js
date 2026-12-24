@@ -134,7 +134,8 @@ export const DATA_KEYS = [
   // "elbowLog" reste ici uniquement pour ne pas perdre l'historique déjà exporté (le coude a
   // été retiré le 05/09/2026, plus aucun code ne le lit ni ne l'écrit — voir CLAUDE.md).
   // `painLog` (23/12/2026) : bilan du matin (dos, Achille, coude), `{ date, zones: { dos: 1-3 },
-  // notes: { dos: 0-10 } }` (`notes` depuis le 24/12/2026 ; sans lui, le matin n'a qu'un mot),
+  // notes: { dos: 0-10 } }` (`notes` depuis le 24/12/2026 ; sans lui, le matin n'a qu'un mot ;
+  // `partiel: true` : dit à la voix, zones absentes pas notées),
   // voir @rawcare/core/douleurs. Le genou garde `kneeLog`.
   "painLog",
   "weightLog", "sleepLog", "trainingLog", "kneeLog", "elbowLog", "rhrLog", "napLog", "macroLog", "noteLog", "stepsLog",

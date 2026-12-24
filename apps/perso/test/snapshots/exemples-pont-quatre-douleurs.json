@@ -1,0 +1,817 @@
+{
+  "note": "Réponses réelles de PROTOCOLE (apps/perso/test/pontDouleurs.test.mjs), valeurs inventées. « JETON » remplace le jeton. « lectures » ne montre que les champs des douleurs.",
+  "version": {
+    "pont": 1,
+    "capacites": [
+      "jour",
+      "periode",
+      "notes_7j",
+      "contexte",
+      "carnet",
+      "modifier_contexte",
+      "contexte_a_revoir",
+      "contexte_vu",
+      "verser",
+      "semaine",
+      "volume_7j",
+      "rythme",
+      "signal_sante",
+      "douleurs_voix",
+      "douleurs_zones",
+      "signal_sante_zones"
+    ]
+  },
+  "agir": [
+    {
+      "cas": "besoin zones",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {},
+        "verifier": true
+      },
+      "reponse": {
+        "ok": false,
+        "raison": "demandez à Monsieur où il a mal, et combien de 0 à 10",
+        "besoin": "zones"
+      }
+    },
+    {
+      "cas": "besoin note",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 4.5
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": false,
+        "raison": "demandez à Monsieur une note entière de 0 à 10 pour le dos",
+        "besoin": "note",
+        "zones": [
+          "dos"
+        ]
+      }
+    },
+    {
+      "cas": "besoin reste (matin, genou pas dit)",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 4,
+          "coude": 2
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": false,
+        "raison": "demandez à Monsieur, une seule fois, pour le tendon d'Achille et le genou",
+        "besoin": "reste",
+        "zones": [
+          "achille",
+          "genou"
+        ]
+      }
+    },
+    {
+      "cas": "besoin retour_base",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 4,
+          "genou": 3
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": false,
+        "raison": "demandez à Monsieur si la douleur du genou est revenue à son niveau de base sous 24 heures",
+        "besoin": "retour_base"
+      }
+    },
+    {
+      "cas": "matin, le reste inconnu",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 4,
+          "coude": 2,
+          "reste": "inconnu"
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le dos à 4 sur 10 et le coude à 2 sur 10 aujourd'hui ; pas noté : le tendon d'Achille et le genou",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le dos à 4 sur 10 et le coude à 2 sur 10",
+        "brief_du_jour": "a_faire"
+      }
+    },
+    {
+      "cas": "matin, le genou seul",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "genou": 2,
+          "retour_base": true
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le genou à 2 sur 10 (revenu à la base) aujourd'hui ; pas noté : le dos, le tendon d'Achille et le coude",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le genou à 2 sur 10 (revenu à la base)",
+        "brief_du_jour": "a_faire"
+      }
+    },
+    {
+      "cas": "matin, le reste va bien",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 4,
+          "reste": "rien"
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le dos à 4 sur 10, le tendon d'Achille à 0 sur 10, le coude à 0 sur 10 et le genou à 0 sur 10 (revenu à la base) aujourd'hui",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le dos à 4 sur 10, le tendon d'Achille à 0 sur 10, le coude à 0 sur 10 et le genou à 0 sur 10 (revenu à la base)",
+        "brief_du_jour": "a_faire"
+      }
+    },
+    {
+      "cas": "matin, rien ne fait mal",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "rien": true
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter que rien ne fait mal (dos, tendon d'Achille, coude et genou à 0 sur 10) aujourd'hui",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : rien ne fait mal, les quatre zones à 0 sur 10",
+        "brief_du_jour": "a_faire"
+      }
+    },
+    {
+      "cas": "matin, dos à 8 et le genou : le signal porte brief_du_jour",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 8,
+          "genou": 1,
+          "retour_base": true
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le dos à 8 sur 10 et le genou à 1 sur 10 (revenu à la base) aujourd'hui ; pas noté : le tendon d'Achille et le coude",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le dos à 8 sur 10 et le genou à 1 sur 10 (revenu à la base)",
+        "brief_du_jour": "a_faire",
+        "signes_a_surveiller": "Bas du dos : Appelle le 15 si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle. Vois un médecin rapidement si tu as : fièvre, perte de force dans une jambe, douleur qui s'aggrave vite."
+      },
+      "signaux": [
+        {
+          "date": "2026-12-28",
+          "heure": "07:30",
+          "zone": "dos",
+          "douleur": 8,
+          "douleur_precedente_du_jour": null,
+          "etat": "rouge",
+          "raison": "douleur 8/10",
+          "consequence": {
+            "aujourdhui": {
+              "date": "2026-12-28",
+              "a_eviter": [],
+              "adaptation": {
+                "type": "Lower A",
+                "phrase": "Séance adaptée (Dos 8/10, Genou 1/10) : Hip thrust à la place de Soulevé de terre roumain, Presse à cuisses à la place de Squat sur sécurités, Mollets à la presse à la place de Mollets debout à la barre, environ 8 minutes de soin pour le dos et le genou en fin de séance."
+              }
+            },
+            "demain": {
+              "date": "2026-12-29",
+              "a_eviter": [
+                {
+                  "type": "Basket",
+                  "raison": "Dos 8/10 : sauts et changements de direction déconseillés."
+                }
+              ]
+            }
+          },
+          "brief_du_jour": "a_faire"
+        }
+      ]
+    },
+    {
+      "cas": "après-midi, dos de 4 à 8 : signal",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 8
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le dos à 8 sur 10 aujourd'hui, à la place de 4 sur 10 ; pas noté : le genou",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le dos à 8 sur 10",
+        "signes_a_surveiller": "Bas du dos : Appelle le 15 si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle. Vois un médecin rapidement si tu as : fièvre, perte de force dans une jambe, douleur qui s'aggrave vite."
+      },
+      "signaux": [
+        {
+          "date": "2026-12-28",
+          "heure": "15:02",
+          "zone": "dos",
+          "douleur": 8,
+          "douleur_precedente_du_jour": 4,
+          "etat": "rouge",
+          "raison": "douleur 8/10",
+          "consequence": {
+            "aujourdhui": {
+              "date": "2026-12-28",
+              "a_eviter": []
+            },
+            "demain": {
+              "date": "2026-12-29",
+              "a_eviter": [
+                {
+                  "type": "Basket",
+                  "raison": "Dos 8/10 : sauts et changements de direction déconseillés."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cas": "après-midi, coude à 6 : pas de signal",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "coude": 6
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le coude à 6 sur 10 aujourd'hui, à la place de 0 sur 10 ; pas noté : le genou",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le coude à 6 sur 10"
+      }
+    },
+    {
+      "cas": "après-midi, deux zones : deux signaux",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "achille": 7,
+          "coude": 9
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le tendon d'Achille à 7 sur 10 et le coude à 9 sur 10 aujourd'hui, à la place de 0 sur 10 pour le tendon d'Achille et 6 sur 10 pour le coude ; pas noté : le genou",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le tendon d'Achille à 7 sur 10 et le coude à 9 sur 10",
+        "signes_a_surveiller": "Tendon d'Achille : Vois un médecin tout de suite si tu as senti un claquement soudain au talon ou au mollet, ou si tu ne peux pas monter sur la pointe du pied. Coude : Vois un médecin rapidement si tu as : claquement au pli du coude, bleu, creux ou boule sur le biceps, perte de force."
+      },
+      "signaux": [
+        {
+          "date": "2026-12-28",
+          "heure": "15:02",
+          "zone": "coude",
+          "douleur": 9,
+          "douleur_precedente_du_jour": 6,
+          "etat": "rouge",
+          "raison": "douleur 9/10",
+          "consequence": {
+            "aujourdhui": {
+              "date": "2026-12-28",
+              "a_eviter": []
+            },
+            "demain": {
+              "date": "2026-12-29",
+              "a_eviter": [
+                {
+                  "type": "Basket",
+                  "raison": "Dos 8/10 : sauts et changements de direction déconseillés. Achille 7/10 : sauts et démarrages déconseillés, c'est ce qui charge le plus le tendon."
+                },
+                {
+                  "type": "Escalade",
+                  "raison": "Coude 9/10 : escalade déconseillée, c'est la séance qui charge le plus le coude."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "date": "2026-12-28",
+          "heure": "15:02",
+          "zone": "achille",
+          "douleur": 7,
+          "douleur_precedente_du_jour": 0,
+          "etat": "rouge",
+          "raison": "douleur 7/10",
+          "consequence": {
+            "aujourdhui": {
+              "date": "2026-12-28",
+              "a_eviter": []
+            },
+            "demain": {
+              "date": "2026-12-29",
+              "a_eviter": [
+                {
+                  "type": "Basket",
+                  "raison": "Dos 8/10 : sauts et changements de direction déconseillés. Achille 7/10 : sauts et démarrages déconseillés, c'est ce qui charge le plus le tendon."
+                },
+                {
+                  "type": "Escalade",
+                  "raison": "Coude 9/10 : escalade déconseillée, c'est la séance qui charge le plus le coude."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cas": "matin d'un jour de basket, dos à 8 : le basket d'aujourd'hui est déconseillé",
+      "question": {
+        "action": "noter_douleurs",
+        "parametres": {
+          "dos": 8,
+          "reste": "inconnu"
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Noter le dos à 8 sur 10 aujourd'hui ; pas noté : le tendon d'Achille, le coude et le genou",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "Noté : le dos à 8 sur 10",
+        "brief_du_jour": "a_faire",
+        "signes_a_surveiller": "Bas du dos : Appelle le 15 si tu as : faiblesse ou engourdissement dans les deux jambes, perte de sensation entre les jambes, trouble pour uriner ou aller à la selle. Vois un médecin rapidement si tu as : fièvre, perte de force dans une jambe, douleur qui s'aggrave vite."
+      },
+      "signaux": [
+        {
+          "date": "2026-12-28",
+          "heure": "07:30",
+          "zone": "dos",
+          "douleur": 8,
+          "douleur_precedente_du_jour": null,
+          "etat": "rouge",
+          "raison": "douleur 8/10",
+          "consequence": {
+            "aujourdhui": {
+              "date": "2026-12-28",
+              "a_eviter": [
+                {
+                  "type": "Basket",
+                  "raison": "Dos 8/10 : sauts et changements de direction déconseillés."
+                }
+              ],
+              "adaptation": {
+                "type": "Lower A",
+                "phrase": "Séance adaptée (Dos 8/10) : Hip thrust à la place de Soulevé de terre roumain, Presse à cuisses à la place de Squat sur sécurités, Mollets à la presse à la place de Mollets debout à la barre, environ 10 minutes de soin pour le dos en fin de séance."
+              }
+            },
+            "demain": {
+              "date": "2026-12-29",
+              "a_eviter": [
+                {
+                  "type": "Basket",
+                  "raison": "Dos 8/10 : sauts et changements de direction déconseillés."
+                }
+              ]
+            }
+          },
+          "brief_du_jour": "a_faire"
+        }
+      ]
+    },
+    {
+      "cas": "corriger hier",
+      "question": {
+        "action": "corriger_douleur",
+        "parametres": {
+          "zone": "dos",
+          "douleur": 3,
+          "jour": "hier"
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Corriger le dos hier : 3 sur 10, au lieu de 5 sur 10",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "C'est corrigé dans PROTOCOLE"
+      }
+    },
+    {
+      "cas": "corriger un ancien matin en mots",
+      "question": {
+        "action": "corriger_douleur",
+        "parametres": {
+          "zone": "dos",
+          "douleur": 3,
+          "jour": "2026-12-23"
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Corriger le dos le mercredi 23 décembre : 3 sur 10, au lieu de moyen",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "C'est corrigé dans PROTOCOLE"
+      }
+    },
+    {
+      "cas": "effacer hier",
+      "question": {
+        "action": "corriger_douleur",
+        "parametres": {
+          "zone": "dos",
+          "effacer": true,
+          "jour": "hier"
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": true,
+        "resume": "Effacer la douleur du dos hier, 3 sur 10",
+        "jeton": "JETON"
+      },
+      "puis_oui": {
+        "fait": true,
+        "resume": "C'est corrigé dans PROTOCOLE"
+      }
+    },
+    {
+      "cas": "rien à effacer",
+      "question": {
+        "action": "corriger_douleur",
+        "parametres": {
+          "zone": "dos",
+          "effacer": true,
+          "jour": "hier"
+        },
+        "verifier": true
+      },
+      "reponse": {
+        "ok": false,
+        "raison": "aucune douleur du dos notée hier"
+      }
+    }
+  ],
+  "lectures": {
+    "sport_du_jour": {
+      "douleurs_zones": {
+        "dos": {
+          "aujourdhui": {
+            "note": 7
+          },
+          "hier": {
+            "note": 7
+          },
+          "resume": {
+            "derniere_note": 7,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 7,
+            "moy_7j_precedents": 5,
+            "jours_7_ou_plus_14j": 3
+          }
+        },
+        "achille": {
+          "aujourdhui": {
+            "note": 0
+          },
+          "hier": {
+            "note": 0
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "coude": {
+          "aujourdhui": null,
+          "hier": {
+            "mot": "moyen"
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-26",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "a_consulter": [
+          "Bas du dos : 7/10 ou plus 3 matins de suite. Prends rendez-vous avec ton médecin ou ton kiné."
+        ]
+      }
+    },
+    "forme": {
+      "douleurs_zones": {
+        "dos": {
+          "aujourdhui": {
+            "note": 7
+          },
+          "hier": {
+            "note": 7
+          },
+          "resume": {
+            "derniere_note": 7,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 7,
+            "moy_7j_precedents": 5,
+            "jours_7_ou_plus_14j": 3
+          }
+        },
+        "achille": {
+          "aujourdhui": {
+            "note": 0
+          },
+          "hier": {
+            "note": 0
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "coude": {
+          "aujourdhui": null,
+          "hier": {
+            "mot": "moyen"
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-26",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "a_consulter": [
+          "Bas du dos : 7/10 ou plus 3 matins de suite. Prends rendez-vous avec ton médecin ou ton kiné."
+        ]
+      }
+    },
+    "brief": {
+      "douleurs_zones": {
+        "dos": {
+          "aujourdhui": {
+            "note": 7
+          },
+          "hier": {
+            "note": 7
+          },
+          "resume": {
+            "derniere_note": 7,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 7,
+            "moy_7j_precedents": 5,
+            "jours_7_ou_plus_14j": 3
+          }
+        },
+        "achille": {
+          "aujourdhui": {
+            "note": 0
+          },
+          "hier": {
+            "note": 0
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "coude": {
+          "aujourdhui": null,
+          "hier": {
+            "mot": "moyen"
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-26",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "a_consulter": [
+          "Bas du dos : 7/10 ou plus 3 matins de suite. Prends rendez-vous avec ton médecin ou ton kiné."
+        ]
+      }
+    },
+    "semaine": {
+      "douleurs_zones": {
+        "dos": {
+          "aujourdhui": {
+            "note": 7
+          },
+          "hier": {
+            "note": 7
+          },
+          "resume": {
+            "derniere_note": 7,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 7,
+            "moy_7j_precedents": 5,
+            "jours_7_ou_plus_14j": 3
+          }
+        },
+        "achille": {
+          "aujourdhui": {
+            "note": 0
+          },
+          "hier": {
+            "note": 0
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "coude": {
+          "aujourdhui": null,
+          "hier": {
+            "mot": "moyen"
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-26",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "a_consulter": [
+          "Bas du dos : 7/10 ou plus 3 matins de suite. Prends rendez-vous avec ton médecin ou ton kiné."
+        ]
+      }
+    },
+    "point": {
+      "douleurs_zones": {
+        "dos": {
+          "aujourdhui": {
+            "note": 7
+          },
+          "hier": {
+            "note": 7
+          },
+          "resume": {
+            "derniere_note": 7,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 7,
+            "moy_7j_precedents": 5,
+            "jours_7_ou_plus_14j": 3
+          }
+        },
+        "achille": {
+          "aujourdhui": {
+            "note": 0
+          },
+          "hier": {
+            "note": 0
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-28",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "coude": {
+          "aujourdhui": null,
+          "hier": {
+            "mot": "moyen"
+          },
+          "resume": {
+            "derniere_note": 0,
+            "derniere_date": "2026-12-26",
+            "moy_7j": 0,
+            "moy_7j_precedents": 0,
+            "jours_7_ou_plus_14j": 0
+          }
+        },
+        "a_consulter": [
+          "Bas du dos : 7/10 ou plus 3 matins de suite. Prends rendez-vous avec ton médecin ou ton kiné."
+        ]
+      }
+    },
+    "jour": {
+      "douleurs_zones": {
+        "dos": {
+          "note": 7
+        },
+        "achille": {
+          "note": 0
+        },
+        "coude": null
+      }
+    },
+    "periode": {
+      "totaux_et_moyennes": {
+        "dos": {
+          "moyenne": 7,
+          "min": 7,
+          "max": 7,
+          "jours": 2
+        },
+        "achille": {
+          "moyenne": 0,
+          "min": 0,
+          "max": 0,
+          "jours": 2
+        },
+        "coude": {
+          "moyenne": 0,
+          "min": 0,
+          "max": 0,
+          "jours": 1
+        }
+      },
+      "jours": [
+        {
+          "date": "2026-12-26",
+          "dos": 7,
+          "achille": 0,
+          "coude": 0
+        },
+        {
+          "date": "2026-12-27",
+          "dos": 7,
+          "achille": 0,
+          "coude_mot": "moyen"
+        },
+        {
+          "date": "2026-12-28",
+          "dos": 7,
+          "achille": 0
+        }
+      ]
+    }
+  },
+  "regle_douleurs": "DOULEURS : « douleurs_zones » = notes de 0 à 10 du dos, du tendon d'Achille et du coude ; le genou est dans « genou ». null = pas noté, jamais zéro ; « mot » = ancien matin sans chiffre, à ne pas convertir. Le texte « douleurs » peut reprendre la veille : ne le dites pas du jour. « adaptation » : à dire ou résumer, sans en inventer. « adaptee_douleur » : un exercice de « retires » n'est pas sauté. « adapte » : ni baisse, ni tendance, ni plateau ; un record compte. « soin » : soin de la zone, sans objectif de charge. Pour ces trois zones, « a_eviter » = déconseillé, Monsieur décide. Pas de diagnostic ; « a_consulter » : une fois par jour."
+}

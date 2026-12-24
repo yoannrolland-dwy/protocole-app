@@ -18,6 +18,7 @@ import { CONTEXT_MAX_CHARS, contextPhrases } from "./coachContext.js";
 import { volumeForBridge } from "../volume.js";
 import { weekSessions, skippedLast7, weekCalendar, shortReco, basketPreviousSunday, capWeek } from "./bridgeWeek.js";
 import { proteinRhythm, checkHour } from "./bridgeRhythm.js";
+import { painZones } from "./bridgePains.js";
 
 export const BRIDGE_VERSION = 1;
 // `jour` ({ date }) et `periode` ({ du, au }) : ajout du 23/11/2026 (bridgeHistory.js).
@@ -29,8 +30,10 @@ export const BRIDGE_VERSION = 1;
 // docs/suivi-jeffrey/2026-12-11-proactivite-sante-rythme.md). Additif : `pont` reste 1.
 export const BRIDGE_SUBJECTS = ["sport_du_jour", "macros", "forme", "brief", "point", "bilan", "jour", "periode", "contexte", "carnet", "semaine", "rythme"];
 /** Ce que ce PROTOCOLE sait faire en plus du contrat v1 (réponse de `version`). `signal_sante`
- *  (11/12/2026) : ce PROTOCOLE envoie la diffusion PROTOCOLE_SANTE (genou au rouge). */
-export const BRIDGE_CAPACITES = ["jour", "periode", "notes_7j", "contexte", "carnet", "modifier_contexte", "contexte_a_revoir", "contexte_vu", "verser", "semaine", "volume_7j", "rythme", "signal_sante"];
+ *  (11/12/2026) : ce PROTOCOLE envoie la diffusion PROTOCOLE_SANTE (genou au rouge). Les quatre douleurs
+ *  (24/12/2026, contrat docs/suivi-jeffrey/2026-12-24-quatre-douleurs-voix.md) : `douleurs_voix` (actions
+ *  noter_douleurs et corriger_douleur), `douleurs_zones` (lecture), `signal_sante_zones` (alerte par zone). */
+export const BRIDGE_CAPACITES = ["jour", "periode", "notes_7j", "contexte", "carnet", "modifier_contexte", "contexte_a_revoir", "contexte_vu", "verser", "semaine", "volume_7j", "rythme", "signal_sante", "douleurs_voix", "douleurs_zones", "signal_sante_zones"];
 
 // Notes des 7 derniers jours dans les lectures de tous les jours (lot 1, 28/11/2026). Plafonnées :
 // les lectures gardées par JEFFREY tiennent en 16 000 caractères.
@@ -73,6 +76,8 @@ const CONTEXTE_CARNET = "CONTEXTE ET CARNET : résumez en deux ou trois phrases 
 // 28/11/2026 : seulement quand le signal est présent.
 // 11/12/2026 : sujet `rythme` seulement.
 const RYTHME = "RYTHME DES PROTÉINES : « proteines_mangees » ne compte que le mangé d'après les horaires (repas dont l'horaire est fini, pré et post-training une fois la séance du jour enregistrée, Extra dès qu'il est saisi). « proteines_attendues » = « part_habituelle » (part des protéines de la journée mangée à cette heure, en moyenne sur les « jours_avec_repas » des 7 derniers jours) × « cible_proteines ». « ecart » = mangées − attendues : négatif, Monsieur est en retard de « retard » grammes. Une valeur null se dit absente.";
+// 24/12/2026 : sujets qui portent les douleurs ou une séance adaptée. Courte : `semaine` frôle déjà ce que JEFFREY garde.
+const DOULEURS = "DOULEURS : « douleurs_zones » = notes de 0 à 10 du dos, du tendon d'Achille et du coude ; le genou est dans « genou ». null = pas noté, jamais zéro ; « mot » = ancien matin sans chiffre, à ne pas convertir. Le texte « douleurs » peut reprendre la veille : ne le dites pas du jour. « adaptation » : à dire ou résumer, sans en inventer. « adaptee_douleur » : un exercice de « retires » n'est pas sauté. « adapte » : ni baisse, ni tendance, ni plateau ; un record compte. « soin » : soin de la zone, sans objectif de charge. Pour ces trois zones, « a_eviter » = déconseillé, Monsieur décide. Pas de diagnostic ; « a_consulter » : une fois par jour.";
 const REVUE = "CONTEXTE À REVOIR : « contexte_a_revoir » dit ce qui a changé dans PROTOCOLE depuis la dernière revue du contexte du coach, ou depuis combien de temps il n'a pas été revu. Proposez au plus une fois par conversation, en une phrase, la correction du contexte (action modifier_contexte, un seul « oui ») ; jamais pendant une séance en cours. Après un « non » : opération contexte_vu avec son « empreinte ».";
 
 /**
@@ -87,12 +92,13 @@ export function bridgeRules(coachSystem, sujet, { revue = false } = {}) {
   if (["sport_du_jour", "brief", "semaine", "point"].includes(sujet)) parts.push(CHOIX);
   if (sujet === "semaine") parts.push(SEMAINE);
   if (["sport_du_jour", "forme", "brief", "jour", "periode", "semaine"].includes(sujet)) parts.push(NOTES);
+  if (["sport_du_jour", "forme", "brief", "point", "jour", "periode", "semaine"].includes(sujet)) parts.push(DOULEURS);
   if (sujet === "contexte" || sujet === "carnet") parts.push(CONTEXTE_CARNET);
   if (sujet === "rythme") parts.push(RYTHME);
   if (revue) parts.push(REVUE);
   // Mêmes consignes de forme que le brief de PROTOCOLE (jeffreyAsk « brief ») : ordre, 150 mots,
   // texte simple, première phrase courte, donnée absente dite et jamais inventée (G2, 05/11/2026).
-  if (sujet === "brief") parts.push(`BRIEF DU MATIN : dans cet ordre, 150 mots au plus, texte simple (pas de titres, de gras ni de listes) : ${BRIEF_ORDER}. La première phrase est courte : c'est elle qu'on voit ou qu'on entend d'abord. S'il manque la nuit, la pesée ou le genou (« manque »), dites-le en une phrase et n'inventez jamais la valeur absente. Les rappels sont dans « rappels ». PROTOCOLE ne fournit pas la météo : sans météo de votre côté, n'en dites rien.`);
+  if (sujet === "brief") parts.push(`BRIEF DU MATIN : dans cet ordre, 150 mots au plus, texte simple (pas de titres, de gras ni de listes) : ${BRIEF_ORDER}. La première phrase est courte : c'est elle qu'on voit ou qu'on entend d'abord. S'il manque la nuit, la pesée ou le genou (« manque »), dites-le en une phrase et n'inventez jamais la valeur absente. Dites en une phrase les zones douloureuses du jour, et celles « pas notées » si d'autres le sont. Les rappels sont dans « rappels ». PROTOCOLE ne fournit pas la météo : sans météo de votre côté, n'en dites rien.`);
   return parts.join("\n\n");
 }
 
@@ -133,7 +139,7 @@ function macrosOf(realtime, cible) {
   return { consomme, reste };
 }
 
-function sportOf({ facts, nextSession, training, date }) {
+function sportOf({ facts, nextSession, training, date, pains }) {
   const r = facts.realtime || {};
   return {
     aujourdhui: dayOf(nextSession?.today, { isToday: true }),
@@ -141,6 +147,7 @@ function sportOf({ facts, nextSession, training, date }) {
     seances_autorisees: allowedSessions(nextSession),
     seances_faites: { aujourdhui: r.seances_aujourdhui || [], hier: r.seances_hier || [] },
     genou: { aujourdhui: r.douleur_genou_aujourdhui ?? null, hier: r.douleur_genou_hier ?? null, resume: facts.summary?.genou ?? null },
+    douleurs_zones: pains,
     seances_7j: facts.summary?.seances_7j ?? null,
     volume_hebdo_series: facts.summary?.volume_hebdo_series ?? null,
     // 10/12/2026 : séries par muscle face aux zones, et exercices sautés des 7 derniers jours.
@@ -161,7 +168,7 @@ function energyOf(energy) {
   };
 }
 
-function formeOf({ facts, energy, napMinutes }) {
+function formeOf({ facts, energy, napMinutes, pains }) {
   const r = facts.realtime || {};
   const s = facts.summary || {};
   const nuit = r.sommeil_nuit_derniere;
@@ -174,6 +181,7 @@ function formeOf({ facts, energy, napMinutes }) {
     sieste_min: napMinutes ?? null,
     poids: { ...(r.poids || {}), ...(s.poids ? { moy_7j: s.poids.moy_7j, moy_7j_precedents: s.poids.moy_7j_precedents, tendance_kg_sur_semaine: s.poids.tendance_kg_sur_semaine } : {}), phase: s.phase ?? null, poids_cible: s.poids_cible ?? null },
     genou: { aujourdhui: r.douleur_genou_aujourdhui ?? null, hier: r.douleur_genou_hier ?? null, resume: s.genou ?? null },
+    douleurs_zones: pains,
     fc_repos: rhr?.bpm != null ? { aujourdhui: rhr.bpm, moy_7j: rhr.avg7 ?? null } : null,
     energie: energyOf(energy),
     pas: { hier: r.pas_hier ?? null, aujourdhui: r.pas_aujourdhui ?? null, moy_7j: s.pas_moy_7j ?? null },
@@ -209,7 +217,8 @@ export function buildReading(sujet, ctx) {
   });
   const notes7 = () => recentNotes(ctx.data?.notes, ctx.date);
   const training = ctx.data?.training || [];
-  const sport = () => sportOf({ facts, nextSession: ctx.nextSession, training, date: ctx.date });
+  const pains = () => painZones(ctx.data?.painLog, ctx.date);
+  const sport = () => sportOf({ facts, nextSession: ctx.nextSession, training, date: ctx.date, pains: pains() });
   let faits;
   if (sujet === "sport_du_jour") {
     faits = { heure: ctx.heure, ...sport(), notes_7j: notes7() };
@@ -229,6 +238,7 @@ export function buildReading(sujet, ctx) {
       recommandeur: shortReco(ctx.nextSession),
       seances_autorisees: sp.seances_autorisees,
       genou: sp.genou,
+      douleurs_zones: sp.douleurs_zones,
       notes_7j: notes7(),
     });
   } else if (sujet === "macros") {
@@ -243,11 +253,11 @@ export function buildReading(sujet, ctx) {
       palier_semaine: s.palier_semaine ?? null,
     };
   } else if (sujet === "forme") {
-    faits = { heure: ctx.heure, ...formeOf({ facts, energy: ctx.energy, napMinutes: ctx.napMinutes }), notes_7j: notes7() };
+    faits = { heure: ctx.heure, ...formeOf({ facts, energy: ctx.energy, napMinutes: ctx.napMinutes, pains: pains() }), notes_7j: notes7() };
   } else if (sujet === "brief") {
     const sp = sport();
     faits = {
-      heure: ctx.heure, ...formeOf({ facts, energy: ctx.energy, napMinutes: ctx.napMinutes }),
+      heure: ctx.heure, ...formeOf({ facts, energy: ctx.energy, napMinutes: ctx.napMinutes, pains: sp.douleurs_zones }),
       // `a_travailler` (10/12/2026) : pecs ou épaules « pas_assez » sur 7 jours, une phrase au plus.
       seance: { aujourdhui: sp.aujourdhui, demain: sp.demain, seances_autorisees: sp.seances_autorisees, a_travailler: toWork(sp.volume_7j) },
       palier_semaine: s.palier_semaine ?? null,
@@ -279,6 +289,7 @@ export function buildReading(sujet, ctx) {
       seances_autorisees: allowedSessions(ctx.nextSession), carnet: facts.journal || null,
       cibles_du_jour: facts.cibles_du_jour ?? null,
       volume_7j: volumeForBridge(training, { asOf: ctx.date }),
+      douleurs_zones: pains(),
     };
   } else if (sujet === "jour") {
     // 23/11/2026 : un jour passé, aujourd'hui ou futur ({ date }, défaut aujourd'hui).

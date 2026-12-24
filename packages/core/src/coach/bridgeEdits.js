@@ -11,12 +11,15 @@
 
 import { shiftDateKey, upsert } from "../dateUtils.js";
 import { MEALS, isQuickRef } from "../nutrition/foodStore.js";
+import { checkPainEdit } from "./bridgePains.js";
 
 export const EDIT_ACTIONS = [
   "modifier_aliment", "retirer_aliment",
   "corriger_poids", "corriger_genou", "corriger_eau", "corriger_note",
   // Lot 4 (25/11/2026) : séances déjà enregistrées.
   "modifier_seance_passee", "supprimer_seance",
+  // 24/12/2026 : dos, tendon d'Achille ou coude d'un jour (bridgePains.js).
+  "corriger_douleur",
 ];
 export const EDIT_DAYS = 7;
 
@@ -221,7 +224,7 @@ function checkPastSession(action, p, ctx, date) {
   return { ok: true, act: { kind: "seance_modif", date, id: t.id, patch }, resume: `Corriger ${what} : ${parts.join(", ")}` };
 }
 
-/** Vérifie et décrit une correction. `ctx` : celui de `checkAgir`, plus `notes` (noteLog). */
+/** Vérifie et décrit une correction. `ctx` : celui de `checkAgir`, plus `notes` (noteLog) et `painLog`. */
 export function checkEdit(action, p, ctx) {
   const d = editDay(p, ctx.today);
   if (!d.ok) return d;
@@ -229,6 +232,7 @@ export function checkEdit(action, p, ctx) {
   if (action === "modifier_aliment" || action === "retirer_aliment") return checkFoodEdit(action, p, ctx, date);
   if (action === "corriger_poids") return checkWeightEdit(p, ctx, date);
   if (action === "corriger_genou") return checkKneeEdit(p, ctx, date);
+  if (action === "corriger_douleur") return checkPainEdit(p, ctx, date, dayWords(date, ctx.today));
   if (action === "corriger_eau") return checkWaterEdit(p, ctx, date);
   if (action === "modifier_seance_passee" || action === "supprimer_seance") return checkPastSession(action, p, ctx, date);
   return checkNoteEdit(p, ctx, date);

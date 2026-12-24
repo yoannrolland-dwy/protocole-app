@@ -4,6 +4,7 @@
 import { applyWater, applyKnee, appendNote, foodEntriesFor } from "@rawcare/core/coach/jeffrey";
 import { deriveMacroLog, resolveLog, syncMacroLog } from "@rawcare/core/nutrition/foodStore";
 import { editedFoodLog, editedTraining, withoutDay, waterTotal } from "@rawcare/core/coach/bridgeEdits";
+import { withPains, withoutPain } from "@rawcare/core/douleurs";
 import { today, upsert, byDate } from "@rawcare/core/dateUtils";
 import { getSync, store } from "../store.js";
 import { TEMPLATES } from "@rawcare/core/session/templates";
@@ -22,7 +23,7 @@ export const JEFFREY_START_MS = 10 * 60_000;
  * eau, genou, note, repas, habituel, et pour le pont poids (saisie manuelle de l'onglet Poids)
  * et aliment (aliment nommé). → changement d'eau { before, after } ou null.
  */
-export function applyActionStored(act, { onKnee = null } = {}) {
+export function applyActionStored(act, { onKnee = null, onPain = null } = {}) {
   const date = act.date || today();
   const macros = getSync("macroLog", []);
   if (act.kind === "eau") {
@@ -33,11 +34,26 @@ export function applyActionStored(act, { onKnee = null } = {}) {
   }
   // 11/12/2026 : `onKnee(avant, après)` après l'écriture du genou : signal de santé vers JEFFREY
   // (lib/santeSignal.js, passé par le pont et la page du brief ; ce fichier reste chargeable sous Node).
-  if (act.kind === "genou") {
+  const knee = (pain, baseline) => {
     const before = getSync("kneeLog", []);
-    const next = applyKnee(before, date, act.pain, act.baseline);
+    const next = applyKnee(before, date, pain, baseline);
     store.set("kneeLog", next).then((ok) => { if (ok && onKnee) onKnee(before, next); });
+  };
+  if (act.kind === "genou") knee(act.pain, act.baseline);
+  // 24/12/2026 : dos, Achille, coude (bridgePains.js). Le genou s'écrit en dernier, comme à l'écran ;
+  // `onPain(avant, après)` prévient JEFFREY, une fois les deux journaux écrits. Une zone jamais dite n'est
+  // pas écrite, et le genou seul ne crée pas de bilan.
+  const pains = (next) => {
+    const before = getSync("painLog", []);
+    const after = next(before);
+    if (after !== before) store.set("painLog", after).then((ok) => { if (ok && onPain) onPain(before, after); });
+  };
+  if (act.kind === "douleurs") {
+    pains((log) => withPains(log, date, act.notes));
+    if (act.genou) knee(act.genou.pain, act.genou.baseline);
   }
+  if (act.kind === "douleur_modif") pains((log) => withPains(log, date, { [act.zone]: act.note }));
+  if (act.kind === "douleur_efface") pains((log) => withoutPain(log, date, act.zone));
   if (act.kind === "poids") store.set("weightLog", upsert(getSync("weightLog", []), { date, kg: act.kg, source: "manual" }));
   // G4-A : séance faite sans carnet (même ligne que la séance « sport » de l'onglet Séance) ;
   // séance à démarrer : l'app ouverte la prend en charge (consumeJeffreyStart, App.jsx).

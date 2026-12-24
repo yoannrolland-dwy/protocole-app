@@ -196,7 +196,7 @@ test("branchements du pont : opérations, signal dans lire (jamais pour la séan
 
 test("app ouverte : le contexte modifié à la voix est relu, les Réglages ne réécrivent pas l'ancien texte", () => {
   const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-  assert.match(app, /const EXTERNAL_KEYS = \[[^\]]*"coachProfile"\]/);
+  assert.match(app, /const EXTERNAL_KEYS = \[[^\]]*"coachProfile", "painLog"\]/);
   assert.match(app, /const setCoachProfile = \(v\) => \{ setCoachProfileState\(v\); writeProfile\(v\); \};/);
   assert.match(app, /if \(storedProfile != null\) setCoachProfileState\(storedProfile\);/);
   const settings = readFileSync(new URL("../src/screens/settings/SettingsPanel.jsx", import.meta.url), "utf8");

@@ -3,8 +3,8 @@
 Pour la session JEFFREY. **État** : partie PROTOCOLE livrée dans la v3.219.0 (installation notée au journal
 du 23/12/2026). Partie JEFFREY à faire ; aucune installation de JEFFREY avant le 24/12/2026 à 9 h 30.
 Règles complètes : `docs/douleurs/2026-12-23-cadre.md` et `docs/douleurs/2026-12-24-proposition-soins.md`.
-**Mis à jour le 24/12/2026** (note de 0 à 10, soins de fin de séance, Mobilité refaite) : codé côté PROTOCOLE, pas encore
-installé. Seuls des textes et deux champs additifs changent.
+**Mis à jour le 24/12/2026** (note de 0 à 10, soins de fin de séance, Mobilité refaite) : installé côté PROTOCOLE depuis la
+v3.224.0 (24/12/2026). Seuls des textes et deux champs additifs changent.
 
 Tout est **additif** : `pont` reste 1, aucun champ existant ne change de forme, un ancien JEFFREY continue
 de marcher. Sans douleur notée, les réponses sont identiques à avant.
@@ -40,11 +40,10 @@ Règles pour JEFFREY :
 - un exercice `soin` n'est ni « ajouté » par Yoann, ni un objectif de charge : pas de record, pas de tendance ;
 - pas de diagnostic. Les signes d'alerte et le conseil de consulter sont affichés par PROTOCOLE.
 
-## 3. À décider plus tard : noter les zones à la voix
+## 3. Noter les zones à la voix
 
-Pas codé des deux côtés. Proposition : une action `agir` « noter_bilan_douleurs » avec
-`{ dos: 0-10, achille: 0-10, coude: 0-10 }` (0 = rien ; note entière), relue avant d'être écrite comme
-les autres actions. PROTOCOLE pourrait alors faire attendre le brief aussi à la voix. Accord de Yoann nécessaire.
+Accord de Yoann le 24/12/2026. Contrat complet : `2026-12-24-quatre-douleurs-voix.md` (noter, corriger, lire, brief, alerte).
+PROTOCOLE y ajoutera aussi les règles de lecture ci-dessus dans `regles` : JEFFREY n'aura pas à les recopier.
 
 ## 4. À vérifier en réel
 

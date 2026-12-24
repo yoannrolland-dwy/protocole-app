@@ -50,6 +50,16 @@ export function briefAfterKnee({ now, today, knee, state = {}, enabled = true })
   return briefInApp({ now, today, knee, state }) === "brief" ? "a_faire" : null;
 }
 
+/**
+ * Les quatre douleurs dites à JEFFREY (24/12/2026, `noter_douleurs`) : même fenêtre du matin et mêmes
+ * refus que le genou, mais sans l'attendre. Yoann note le genou en dernier ; s'il ne sait pas, le brief part
+ * quand même. La question du reste est posée avant, par `checkPains`. → "a_faire" ou null.
+ */
+export function briefAfterPains({ now, today, state = {}, enabled = true }) {
+  if (enabled === false) return null;
+  return briefInApp({ now, today, knee: [{ date: today }], state }) === "brief" ? "a_faire" : null;
+}
+
 // ── Étape G2 du pont JEFFREY (05/11/2026), revue le 20/12/2026 ─────────────────────────────────
 // Quand la règle ci-dessus lance le brief, PROTOCOLE prévient l'appli JEFFREY (diffusion
 // PROTOCOLE_BRIEF_READY). JEFFREY confirme par l'opération `brief_fait` du pont avant de parler.

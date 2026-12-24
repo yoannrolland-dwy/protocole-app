@@ -16,7 +16,7 @@ import { shiftDateKey, daysBetween } from "../dateUtils.js";
 import { catalogEntry } from "./exoCatalog.js";
 import { makeExercise } from "./engine.js";
 import { seriesTarget } from "./perf.js";
-import { ADAPT_ZONES, PAIN_JUMP, zoneOf, entryOf, levelOf, zoneShort, painValue } from "../douleurs.js";
+import { ADAPT_ZONES, PAIN_JUMP, zoneOf, isNoted, entryOf, levelOf, zoneShort, painValue } from "../douleurs.js";
 
 /* ---- Exercices : dose de base, et ce qui augmente quand la zone supporte ----
    `travail` : secondes par série, deux côtés compris (calcul des durées du tableau). `evolue` : "reps"
@@ -106,13 +106,13 @@ function readOn(state, zone, date) {
     return k?.pain == null ? null : { niveau: levelOf(k.pain), note: k.pain };
   }
   const e = entryOf(state.log, date);
-  return e ? zoneOf(e, zone) : null;
+  return isNoted(e, zone) ? zoneOf(e, zone) : null; // bilan incomplet : zone pas notée, pas « rien »
 }
 const PREVIOUS_DAYS = 3; // au-delà, un matin plus ancien ne compte plus comme « la veille »
 /** Palier des soins : une hausse compte tout de suite, une baisse seulement au deuxième matin de suite. */
 export function careLevel(state, zone, today) {
   for (let i = 1; i <= PREVIOUS_DAYS; i++) {
-    const r = readOn(state, zone, shiftDateKey((zone === "genou" ? state.genou?.le : state.noteLe) ?? state.date, -i));
+    const r = readOn(state, zone, shiftDateKey((zone === "genou" ? state.genou?.le : state.le?.[zone]) ?? state.date, -i));
     if (r) return Math.max(today, r.niveau);
   }
   return today;

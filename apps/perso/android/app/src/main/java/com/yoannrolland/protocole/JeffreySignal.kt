@@ -121,9 +121,11 @@ object JeffreySignal {
     /**
      * Signal de santé d'essai (SanteSignalTestReceiver) : mêmes champs que le vrai, valeurs
      * inventées, date du jour, `essai: true`. `douleur` : 0 à 10 (défaut 7) ; `baseOk` : revenu à
-     * la base (défaut vrai). Rien n'est lu ni écrit dans les données de PROTOCOLE.
+     * la base (défaut vrai). `zone` (24/12/2026) : genou (défaut), dos, achille ou coude ; ces trois-là n'ont
+     * pas de retour à la base. Rien n'est lu ni écrit dans les données de PROTOCOLE.
      */
-    fun santeTestJson(douleur: Int?, baseOk: Boolean?, today: LocalDate = LocalDate.now(), heure: String = java.time.LocalTime.now().toString().take(5)): String {
+    fun santeTestJson(douleur: Int?, baseOk: Boolean?, today: LocalDate = LocalDate.now(), heure: String = java.time.LocalTime.now().toString().take(5), zone: String = "genou"): String {
+        if (zone != "genou") return zoneTestJson(zone, (douleur ?: 7).coerceIn(0, 10), today, heure)
         val p = (douleur ?: 7).coerceIn(0, 10)
         val ok = baseOk ?: true
         val raison = if (!ok) "pas revenu à la base sous 24 h" else "douleur $p/10"
@@ -136,6 +138,20 @@ object JeffreySignal {
             .put("consequence", JSONObject()
                 .put("aujourdhui", JSONObject().put("date", today.toString()).put("a_eviter", avoid("Lower A")))
                 .put("demain", JSONObject().put("date", today.plusDays(1).toString()).put("a_eviter", avoid("Lower B"))))
+            .put("essai", true)
+            .toString()
+    }
+
+    /** Essai pour le dos, l'Achille ou le coude : mêmes champs que painHealthSignals (bridgePains.js). */
+    private fun zoneTestJson(zone: String, p: Int, today: LocalDate, heure: String): String {
+        val avoid = JSONArray().put(JSONObject().put("type", if (zone == "coude") "Escalade" else "Basket").put("raison", "Déconseillé aujourd'hui (essai)."))
+        return JSONObject()
+            .put("date", today.toString()).put("heure", heure).put("zone", zone)
+            .put("douleur", p).put("douleur_precedente_du_jour", JSONObject.NULL)
+            .put("etat", "rouge").put("raison", "douleur $p/10")
+            .put("consequence", JSONObject()
+                .put("aujourdhui", JSONObject().put("date", today.toString()).put("a_eviter", avoid))
+                .put("demain", JSONObject().put("date", today.plusDays(1).toString()).put("a_eviter", JSONArray())))
             .put("essai", true)
             .toString()
     }
@@ -190,7 +206,7 @@ class BriefSignalTestReceiver : BroadcastReceiver() {
 
 /**
  * Essai du signal de santé (11/12/2026, pour la session JEFFREY), sans toucher au journal du genou :
- *   adb shell am broadcast -n com.yoannrolland.protocole/.SanteSignalTestReceiver [--ei douleur 8] [--ez base_ok false]
+ *   adb shell am broadcast -n com.yoannrolland.protocole/.SanteSignalTestReceiver [--es zone dos] [--ei douleur 8] [--ez base_ok false]
  * Exporté mais réservé au shell d'adb (permission DUMP). Envoie le signal `essai: true`, casque
  * branché ou non, comme le vrai.
  */
@@ -198,7 +214,8 @@ class SanteSignalTestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val douleur = if (intent.hasExtra("douleur")) intent.getIntExtra("douleur", 7) else null
         val baseOk = if (intent.hasExtra("base_ok")) intent.getBooleanExtra("base_ok", true) else null
-        val r = JeffreySignal.sendSante(context, JeffreySignal.santeTestJson(douleur, baseOk))
+        val zone = intent.getStringExtra("zone")?.takeIf { it in setOf("dos", "achille", "coude") } ?: "genou"
+        val r = JeffreySignal.sendSante(context, JeffreySignal.santeTestJson(douleur, baseOk, zone = zone))
         Log.i("JeffreySignal", "signal de santé d'essai : $r")
     }
 }

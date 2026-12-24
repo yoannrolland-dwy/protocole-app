@@ -19,7 +19,10 @@ test("painLog : exportée, restaurée, forme vérifiée ; elbowLog intact", () =
 
 test("le bilan est écrit avant le genou, et le brief l'attend à l'écran seulement", () => {
   const ui = src("../src/screens/dashboard/MorningCheck.jsx");
-  assert.ok(ui.indexOf("savePain(upsert(") < ui.indexOf("saveKnee(upsert(") && ui.includes("savePain(upsert("));
+  // 24/12/2026 : bilan repris, une note déjà touchée n'est jamais remplacée par 0 avec « Le reste ne fait pas mal ».
+  assert.match(ui, /\{!touched && <Button variant="light" block onClick=\{nothing\}>/);
+  assert.match(ui, /const touched = already\.length > 0 && \(.*pain != null.*!said\(z\.key\) && notes\[z\.key\] != null/);
+  assert.ok(ui.indexOf("savePain(replaceDay(") < ui.indexOf("saveKnee(upsert(") && ui.includes("savePain(replaceDay("));
   assert.match(src("../src/App.jsx"), /checkDone: checkInDone\(painLog, date\)/);
   assert.match(src("../src/lib/santeSignal.js"), /\(!!page \|\| checkInDone\(getSync\("painLog", \[\]\), t\)\)/);
 });
