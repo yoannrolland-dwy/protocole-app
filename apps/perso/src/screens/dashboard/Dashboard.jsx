@@ -61,8 +61,9 @@ function Tile({ label, value, unit, note, extra, bar, barColor, onClick, big = f
 
 /** Les exercices de la séance proposée, tels que le carnet les ouvrira (`buildSession`). Un exercice
  *  retiré par une douleur reste écrit, barré. */
-function Plan({ type, training, hsrWeek, painLog, dark }) {
-  const { exos, adaptation } = useMemo(() => buildSession({ type, training, hsrWeek, painLog, date: today() }), [type, training, hsrWeek, painLog]);
+function Plan({ type, training, hsrWeek, painLog, knee, basketSchedule, dark }) {
+  const { exos, adaptation } = useMemo(() => buildSession({ type, training, hsrWeek, painLog, knee, basketSchedule, date: today() }),
+    [type, training, hsrWeek, painLog, knee, basketSchedule]);
   const out = adaptation?.retires ?? [];
   if (!exos.length && !out.length) return null;
   const room = Math.max(3, PLAN_MAX - out.length);
@@ -193,7 +194,7 @@ export function Dashboard({ weight, sleep, knee, rhr, naps, macros, steps, targe
           </div>
         )}
         {asked && <MorningCheck {...{ knee, saveKnee, painLog, savePain, editing, setEditing }} />}
-        {!asked && canStart && <Plan type={top.type} {...{ training, hsrWeek, painLog }} dark={!bright} />}
+        {!asked && canStart && <Plan type={top.type} {...{ training, hsrWeek, painLog, knee, basketSchedule }} dark={!bright} />}
         {/* T3 : ouvrir directement le carnet du type proposé (pas de bouton pour Repos, qui n'est pas
             un gabarit, ni quand la journée est fermée). */}
         {canStart && (
