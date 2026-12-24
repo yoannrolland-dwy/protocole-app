@@ -6,7 +6,8 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
 ## État courant (14/11/2026) : à lire en premier dans une session neuve
 
 À tenir à jour à chaque installation.
-- **Installé sur le S25** : v3.224.0, commit `0ee05f0`, le 24/12/2026 à 11 h 53 (douleurs notées de 0 à 10, environ
+- **Installé sur le S25** : v3.225.0, commit `55086e3`, le 24/12/2026 à 12 h 04 (grosses tuiles de retour sur le Bord,
+  tous les repas sur une page, soins nommés sur le Bord). Avant : v3.224.0, commit `0ee05f0`, le 24/12/2026 à 11 h 53 (douleurs notées de 0 à 10, environ
   10 minutes de soin en fin de séance, Mobilité refaite). Avant : v3.223.0, commit `da20d82`, le 24/12/2026 à 11 h 41 (démonstrations 3D : plus de blocage à la
   première animation). Avant : v3.222.0, commit `063cbac`, le 24/12/2026 à 11 h 14 (démonstrations 3D : corps massif, haltères
   plus gros, tous les exercices, animation dans la séance). Avant : v3.221.0, commit `a820f14`, le 23/12/2026 à 19 h 15 (refonte, vague 2 : Bord, Nutrition,
@@ -67,14 +68,14 @@ Le reste est rangé, voir « Où trouver le reste » en bas.
   `8dbd7bb`, le 17/11/2026 à 18 h 33, sans fil (`release.mjs install-montre`) ; inchangée en v3.177.0
   (même empreinte), elle reçoit le nouveau texte du palier par l'instantané. `adb` doit être démarré
   depuis le Terminal de macOS : lancé depuis l'app Claude, macOS lui bloque le réseau local.
-- **Git** : v3.224.0 commitée et poussée sur `dev` (`0ee05f0`) le 24/12/2026 et installée. `main` aligné
+- **Git** : v3.225.0 commitée sur `dev` (`55086e3`) le 24/12/2026 et installée, pas encore poussée. `main` aligné
   sur `dev` le 20/12/2026 (`18f9860`, v3.217.0), à la demande de Yoann ; il ne déclenche plus rien et n'est mis à
   jour que sur sa demande.
 - **Repères de retour arrière** (étiquettes poussées) : `avant-refonte`, `rawcare-final`,
   `avant-campagne-audit`, `apres-lot1-audit`, `apres-lot2-audit`, `avant-jetons-gestes`,
   `avant-piste-b` (v3.219.0) ; locale, pas poussée : `avant-vague-2` (v3.220.0). APK
   précédents : `~/Documents/protocole-sauvegardes/` (hors Git).
-- **Tests** : 629 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
+- **Tests** : 627 (`npm test`), plus les tests unitaires Android lancés par `release.mjs build`.
 - **Chantiers** : tous ceux de `ROADMAP.md` sont livrés (V, R, S, T, U, J). La campagne d'audit du
   10/11/2026 est faite (lots 1 à 3). Ce qui reste ouvert est dans « Reportés à la fin de la
   campagne » (`docs/journal/2026-11.md`).
