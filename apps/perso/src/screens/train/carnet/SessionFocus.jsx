@@ -227,7 +227,7 @@ export function SessionFocus({ s, onList, onLeave }) {
             )}
           </div>
 
-          <div style={{ padding: "10px 16px 8px", display: "grid", gap: 4 }}>
+          <div style={{ padding: "10px 16px 8px", display: "grid", gap: 4, gridTemplateColumns: "minmax(0, 1fr)" }}>
             <div style={{ display: "flex", gap: 8 }}>
               {time && cur && !cur.fait && <Button variant="plain" style={{ minHeight: 60 }} onClick={hold}><Timer size={20} aria-hidden="true" />{parseSecs(e.target)} s</Button>}
               {cur
